@@ -1,12 +1,24 @@
 /* The Hollow Veil — offline cache.
    Do not take over open pages during install: on iPhone a 19MB index can be mid-download
    or mid-parse, and claiming open pages leaves a black screen. The next launch gets
-   the new worker. Never wipe the old cache until this cache actually holds index. */
-const CACHE = 'hv-final4-125';
+   the new worker. Never wipe the old cache until this cache actually holds index.
+   hv126: the game script is versioned (./hv.js?v=<hash>, filled in by build.js) and every
+   lookup reads THIS cache only, so an older version's cache can never serve old code.
+   Art is warmed after activation, best effort, so one slow file cannot fail the install. */
+const CACHE = 'hv-final4-126';
 const ASSETS = [
   './',
   './index.html',
-  './hv.js',
+  './hv.js?v=6731360284',
+  './guide.html',
+  './manifest.webmanifest',
+  './icon-180.png',
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png',
+  './splash.png',
+];
+const ART = [
   './art/ART_FAVICON.png',
   './art/boots.webp',
   './art/boss_bolin_shade.webp',
@@ -478,13 +490,6 @@ const ASSETS = [
   './art/stamp_yarb_hand.webp',
   './art/title_keyart.webp',
   './art/title_keyart_portrait.webp',
-  './guide.html',
-  './manifest.webmanifest',
-  './icon-180.png',
-  './icon-192.png',
-  './icon-512.png',
-  './apple-touch-icon.png',
-  './splash.png',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -500,6 +505,8 @@ self.addEventListener('activate', (e) => {
       return caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))));
     })
   );
+  /* not awaited: activation must not wait on 400+ art files */
+  caches.open(CACHE).then((c) => Promise.all(ART.map((u) => c.match(u).then((h) => h || c.add(u).catch(() => null))))).catch(() => null);
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request;
@@ -517,13 +524,13 @@ self.addEventListener('fetch', (e) => {
       }).catch(() => {
         const path = new URL(req.url).pathname;
         const key = path.indexOf('guide') >= 0 ? './guide.html' : './index.html';
-        return caches.match(key).then((h) => h || caches.match('./index.html') || caches.match('./'));
+        return caches.open(CACHE).then((c) => c.match(key).then((h) => h || c.match('./index.html')).then((h) => h || c.match('./')));
       })
     );
     return;
   }
   e.respondWith(
-    caches.match(req).then((hit) => {
+    caches.open(CACHE).then((c) => c.match(req)).then((hit) => {
       if (hit) return hit;
       return fetch(req).then((res) => {
         if (res && res.ok && new URL(req.url).origin === self.location.origin) {
@@ -531,7 +538,7 @@ self.addEventListener('fetch', (e) => {
           caches.open(CACHE).then((c) => c.put(req, copy));
         }
         return res;
-      }).catch(() => caches.match('./index.html'));
+      }).catch(() => caches.open(CACHE).then((c) => c.match('./index.html')));
     })
   );
 });
