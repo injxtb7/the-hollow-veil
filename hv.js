@@ -5336,13 +5336,14 @@
          Skip caves: those '#' tiles are walls, and a boulder on every wall is a pale rock grid. */
       if (area) {
         const caveWalls = area.biome === 'cave';
+        const wall125 = caveWalls && !!(HV.hv124Ground && (HV.hv124Ground(ctx, area, camX, camY) || {}).wall);
         for (let ty = t0; ty < t1; ty++) {
           for (let tx = x0; tx < x1; tx++) {
             if (rawGet(tx, ty) !== '#') continue;
             if (!caveWalls && (tx <= 0 || ty <= 0 || tx >= area.w - 1 || ty >= area.h - 1)) continue;
             const x = tx * TILE - camX, y = ty * TILE - camY;
             /* sit the boulder on the same ground as its neighbours, never a flat square */
-            if (caveWalls) { ctx.fillStyle = '#15191C'; ctx.fillRect(x - 1, y - 1, TILE + 2, TILE + 2); }
+            if (caveWalls && !wall125) { ctx.fillStyle = '#15191C'; ctx.fillRect(x - 1, y - 1, TILE + 2, TILE + 2); }   /* hv125: skip when walls use the painted floor */
             if (caveWalls) { if ((HV.hash((area.id || '') + ':' + tx + ':' + ty) % 7) !== 0) continue; }
             this.rock(ctx, x + 16, y + 18, (area.id || '') + ':' + tx + ':' + ty);
           }
@@ -13833,6 +13834,32 @@
     const lightY = a.hip[1] + litOff[1];
     const glowR = 26 * (HV.lanternScaleMul ? HV.lanternScaleMul() : 1);
 
+    /* hv124 Lara B: the olive tier (hero_t2) draws Woodcut's own frames. They carry their own staff, so the
+       code staff and its tip glow are off for this sprite; the lantern at the hip stays. Flag HV.LARA_B_124. */
+    const tier125 = tierForCoat(coatId);
+    const laraB = !HV.hv124LaraB ? null
+      : (HV.LARA_TIERS_125 === true) ? HV.hv124LaraB(fi, tier125)     /* hv125: every coat maps to its tier's Lara */
+      : (usedBody === 'hero_t2') ? HV.hv124LaraB(fi) : null;
+    if (laraB) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(facing * scale, scale);
+      shadow(ctx);
+      if (opts.lanternLit !== false) glow(ctx, lightX, lightY, glowR, 'rgba(224,123,57,0.9)', 0.62);
+      ctx.save();
+      ctx.scale(-1, 1); /* the B art faces left */
+      const bh = laraB.h, bw = bh * laraB.im.width / laraB.im.height;
+      ctx.drawImage(laraB.im, -laraB.cx * bw, FOOT - bh, bw, bh);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(a.hip[0], a.hip[1]);
+      ctx.rotate(swing);
+      ctx.scale(lanScale, lanScale);
+      ctx.drawImage(lantern, -hang[0], -hang[1]);
+      ctx.restore();
+      ctx.restore();
+      return true;
+    }
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(facing * scale, scale);
@@ -22781,6 +22808,7 @@
       const x0 = Math.max(0, Math.floor(camX / TILE));
       const x1 = Math.min(this.area.w, Math.ceil((camX + zw) / TILE) + 1);
       const now = s.playTime || 0;
+      const g124 = HV.hv124Ground ? HV.hv124Ground(ctx, this.area, camX, camY) : null; /* hv124 painted ground */
 
       for (let ty = t0; ty < t1; ty++) {
         for (let tx = x0; tx < x1; tx++) {
@@ -22792,7 +22820,17 @@
           if (HV.Render.isLoneRock && HV.Render.isLoneRock(this.area, tx, ty, ch)) ch = HV.Render.groundFor(this.area, tx, ty);   /* rocks and gravel sit on real ground */
           const img = HV.Render.tileFor(ch, tx, ty);
           const dx = Math.floor(tx * TILE - camX), dy = Math.floor(ty * TILE - camY);
-          if (img) ctx.drawImage(img, dx, dy, TILE, TILE);
+          if (g124 && g124.chars[ch]) { ctx.fillStyle = g124.pat; ctx.fillRect(dx, dy, TILE, TILE); }
+          else if (g124 && g124.wall && g124.wall[ch]) {                  /* hv125: walls on the painted floor */
+            ctx.fillStyle = g124.pat; ctx.fillRect(dx, dy, TILE, TILE);
+            ctx.fillStyle = 'rgba(20,15,11,0.58)'; ctx.fillRect(dx, dy, TILE, TILE);
+            ctx.fillStyle = 'rgba(12,9,7,0.85)';
+            if (HV.getTile(this.area, tx, ty + 1) !== ch) ctx.fillRect(dx, dy + TILE - 4, TILE, 4);
+            if (HV.getTile(this.area, tx, ty - 1) !== ch) ctx.fillRect(dx, dy, TILE, 2);
+            if (HV.getTile(this.area, tx - 1, ty) !== ch) ctx.fillRect(dx, dy, 2, TILE);
+            if (HV.getTile(this.area, tx + 1, ty) !== ch) ctx.fillRect(dx + TILE - 2, dy, 2, TILE);
+          }
+          else if (img) ctx.drawImage(img, dx, dy, TILE, TILE);
           else {
             ctx.fillStyle = pal.forest;
             ctx.fillRect(dx, dy, TILE, TILE);
@@ -22854,7 +22892,9 @@
       (this.area.trees || []).forEach((tr) => {
         if (HV.treeBlocked && HV.treeBlocked(this.area, tr.x, tr.y)) return;
         const baseY = tr.y * TILE + 24, baseX = tr.x * TILE + 16;
-        const capA = HV.Render.coverFade(s.world.x, s.world.y, baseX - 95, baseY - 220, 190, 204, 0.35);
+        let capA = HV.Render.coverFade(s.world.x, s.world.y, baseX - 95, baseY - 220, 190, 204, 0.35);
+        const ff124 = HV.focusFoe124 ? HV.focusFoe124(this) : null; /* hv124: a targeted foe under the tree fades it too */
+        if (ff124) capA = Math.min(capA, HV.Render.coverFade(ff124.x, ff124.y, baseX - 95, baseY - 220, 190, 204, 0.35));
         const trunkA = HV.Render.coverFade(s.world.x, s.world.y, baseX - 24, baseY - 115, 48, 128, 0.35);
         sprites.push({ y: baseY, z: 1, draw: () => {
           HV.Render.tree(ctx, baseX - camX, baseY - camY, { cedar: tr.cedar, seed: tr.x + ',' + tr.y, canopyAlpha: capA, trunkAlpha: trunkA });
@@ -22880,7 +22920,7 @@
         if (near || en.hp < en.hpMax || en.boss) {
           const nd = HV.ENEMY_BY_ID[en.id];
           const nm = en.name || (nd && nd.name) || '';
-          if (nm) nameLabels.push({ en: en, x: en.x, y: en.y - 40, nm: nm });
+          if (nm) nameLabels.push({ en: en, x: en.x, y: en.y - (HV.hv122LabelLift ? HV.hv122LabelLift(en.id) : 40), nm: nm });
         }
       });
       nameLabels.sort((a, b) => a.y - b.y || a.x - b.x);
@@ -22892,6 +22932,38 @@
         }
         nameLabels[i].en._nameY = nameLabels[i].y;
       }
+      const foeLabels = (en, x, y, force) => {
+        const near = force || Math.hypot(en.x - s.world.x, en.y - s.world.y) < 150;
+        if (en.alive && (near || en.hp < en.hpMax || en.boss)) {
+          const nd = HV.ENEMY_BY_ID[en.id];
+          const nm = en.name || (nd && nd.name) || '';
+          const tagOver = (this.floaters || []).some((f) => f.kind === 'tag' && Math.abs(f.x - en.x) < 36);
+          if (nm && !tagOver && !(en._hideNameT > 0)) {
+            const ny = (en._nameY != null ? en._nameY : en.y - (HV.hv122LabelLift ? HV.hv122LabelLift(en.id) : 40)) - camY;
+            ctx.save();
+            ctx.font = 'bold 9px Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#E8DCC0';
+            /* hv123: keep the whole name on screen when the foe stands at the edge */
+            let lx = x;
+            if (HV.UI_CLEANUP_123 === true && ctx.measureText) { const hw = ctx.measureText(nm).width / 2 + 3; lx = Math.max(hw, Math.min(zw - hw, x)); }
+            ctx.strokeText(nm, lx, ny);
+            ctx.fillStyle = en.boss ? pal.blood : '#140F0C';
+            ctx.fillText(nm, lx, ny);
+            ctx.restore();
+          }
+        }
+        if (en.hp < en.hpMax && (force || HV.BATTLE_LABELS_124 !== true)) {
+          const hy = y - (HV.hv122LabelLift ? HV.hv122LabelLift(en.id) - 4 : 36);
+          ctx.fillStyle = '#140F0C';
+          ctx.fillRect(x - 14, hy, 28, 4);
+          ctx.fillStyle = pal.blood;
+          ctx.fillRect(x - 14, hy, 28 * (en.hp / en.hpMax), 4);
+          ctx.strokeStyle = pal.ink;
+          ctx.strokeRect(x - 14, hy, 28, 4);
+        }
+      };
       this.entities.forEach((en) => {
         if (!en.alive && !en._deadT) return;
         sprites.push({ y: en.y, z: 2, draw: () => {
@@ -22900,32 +22972,7 @@
             facing: en.facing, tint: en.tint, glow: en.glow, t: now, scale: en.boss ? 1 : 1,
             tags: en.tags, boss: en.boss, en: en,
           });
-          const near = Math.hypot(en.x - s.world.x, en.y - s.world.y) < 150;
-          if (en.alive && (near || en.hp < en.hpMax || en.boss)) {
-            const nd = HV.ENEMY_BY_ID[en.id];
-            const nm = en.name || (nd && nd.name) || '';
-            const tagOver = (this.floaters || []).some((f) => f.kind === 'tag' && Math.abs(f.x - en.x) < 36);
-            if (nm && !tagOver && !(en._hideNameT > 0)) {
-              const ny = (en._nameY != null ? en._nameY : en.y - 40) - camY;
-              ctx.save();
-              ctx.font = 'bold 9px Georgia, serif';
-              ctx.textAlign = 'center';
-              ctx.lineWidth = 3;
-              ctx.strokeStyle = '#E8DCC0';
-              ctx.strokeText(nm, x, ny);
-              ctx.fillStyle = en.boss ? pal.blood : '#140F0C';
-              ctx.fillText(nm, x, ny);
-              ctx.restore();
-            }
-          }
-          if (en.hp < en.hpMax) {
-            ctx.fillStyle = '#140F0C';
-            ctx.fillRect(x - 14, y - 36, 28, 4);
-            ctx.fillStyle = pal.blood;
-            ctx.fillRect(x - 14, y - 36, 28 * (en.hp / en.hpMax), 4);
-            ctx.strokeStyle = pal.ink;
-            ctx.strokeRect(x - 14, y - 36, 28, 4);
-          }
+          if (HV.BATTLE_LABELS_124 !== true) foeLabels(en, x, y, false); /* hv124: only the focus foe, drawn after the sprites */
           if (en.alive && (en.winding || en.charging > 0)) {
             const kind = en.windKind || (en.charging > 0 ? 'charge' : 'melee');
             const col = (HV.BossPhase && HV.BossPhase.tellColor) ? HV.BossPhase.tellColor(kind, pal) : (kind === 'howl' ? pal.ember : (kind === 'charge' ? pal.gold : pal.blood));
@@ -22990,8 +23037,13 @@
       }});
       sprites.sort((a, b) => (a.y - b.y) || (a.z - b.z));
       sprites.forEach((sp) => sp.draw());
+      if (HV.BATTLE_LABELS_124 === true && HV.focusFoe124) { /* hv124: on top of the canopy, focus foe only */
+        const ff = HV.focusFoe124(this);
+        if (ff) foeLabels(ff, ff.x - camX, ff.y - camY, true);
+      }
 
       this.particles.forEach((pt) => HV.Render.drawParticle(ctx, pt, camX, camY));
+      if (HV.fx124Draw) HV.fx124Draw(this, ctx, camX, camY, now); /* hv124 battle effects */
       (this.bolts || []).forEach((b) => {
         const bx = b.x - camX, by = b.y - camY;
         ctx.save();
@@ -23189,6 +23241,7 @@
         this._drawFloater(ctx, f, (f.x - camX) * zoom, (f.y - camY) * zoom, pal);
       });
 
+      HV._askMarks124 = [];
       if (this.mode === 'play' && this.area && HV.npcHasAsk && this.preview !== 'lara') {
         (this.area.npcs || []).forEach((n) => {
           if (HV.npcIsPresent ? !HV.npcIsPresent(n, s, this.isNight()) : (n.atNight && !this.isNight())) return;
@@ -23206,6 +23259,7 @@
           ctx.fillStyle = pal.gold;
           ctx.fillText('!', sx, sy - 50 * zoom);
           ctx.restore();
+          HV._askMarks124.push({ x: sx, y: sy - 50 * zoom, id: n.id });
         });
       }
 
@@ -23482,7 +23536,15 @@
         ctx.fillStyle = pal.parchment;
         ctx.font = namePx + 'px Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif';
         ctx.textAlign = 'right';
-        ctx.fillText((this.area.name || '').toUpperCase(), w - 14 - padN.r, 12 + padN.t + mhN + 16);
+        const areaTxt = (this.area.name || '').toUpperCase(), ax = w - 14 - padN.r, ay = 12 + padN.t + mhN + 16;
+        if (HV.UI_CLEANUP_123 === true && ctx.measureText) {
+          /* hv123: a dark plate under the map's place name so it never reads into a shop sign behind it */
+          const aw = ctx.measureText(areaTxt).width;
+          ctx.save(); ctx.fillStyle = 'rgba(20,15,12,0.88)'; ctx.fillRect(ax - aw - 6, ay - namePx - 1, aw + 12, namePx + 7);
+          ctx.strokeStyle = 'rgba(176,136,88,0.8)'; ctx.lineWidth = 1; ctx.strokeRect(ax - aw - 5.5, ay - namePx - 0.5, aw + 11, namePx + 6); ctx.restore();
+          ctx.fillStyle = pal.parchment;
+        }
+        ctx.fillText(areaTxt, ax, ay);
       }
 
       root.HV_PREVIEW_READY = true;
@@ -23805,14 +23867,21 @@
         ctx.font = serifSm; ctx.textAlign = 'left';
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,15,12,0.85)';
         const t1 = 'LV ' + hero.level + '  ' + (hero.gold || 0) + '¢';
+        /* hv123: phone HUD words at 13/11px (were 11/9px); the time word drops if it would touch the coin */
+        const big123 = HV.UI_CLEANUP_123 === true;
+        if (big123) ctx.font = 'bold 13px Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif';
+        const t1w = ctx.measureText ? ctx.measureText(t1).width : t1.length * 7;
         ctx.strokeText(t1, bx, by + 40); ctx.fillStyle = pal.parchment; ctx.fillText(t1, bx, by + 40);
         drawTod(bx + sw - 6, by + 36, todLbl);
-        ctx.font = '9px Palatino, "Palatino Linotype", Georgia, serif';
+        ctx.font = (big123 ? 'bold 11px' : '9px') + ' Palatino, "Palatino Linotype", Georgia, serif';
+        const todW = ctx.measureText ? ctx.measureText(todLbl).width : todLbl.length * 6;
         ctx.textAlign = 'right';
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,15,12,0.85)';
-        ctx.strokeText(todLbl, bx + sw - 16, by + 40);
-        ctx.fillStyle = todLbl === 'Night' ? '#B9C4CF' : (todLbl === 'Dusk' ? pal.ember : pal.gold);
-        ctx.fillText(todLbl, bx + sw - 16, by + 40);
+        if (!big123 || t1w + 6 + todW <= sw - 16) {
+          ctx.strokeText(todLbl, bx + sw - 16, by + 40);
+          ctx.fillStyle = todLbl === 'Night' ? '#B9C4CF' : (todLbl === 'Dusk' ? pal.ember : pal.gold);
+          ctx.fillText(todLbl, bx + sw - 16, by + 40);
+        }
         ctx.restore();
         this._drawQuestScroll(ctx, w, h, bx, by, bx + sw, by + panelH);
       } else {
@@ -27296,8 +27365,10 @@
           + '</div>'
           + '<p class="hv-credits-voice">You walked the marks by lantern-light and sat the telling out to its last word. The porch will keep the rest. Thank you for staying till the hills went quiet.</p>'
           + '<div class="hv-credits-roll">'
+          /* hv125: "Walked with you" leads the roll so its names are on screen, not cut at the scroll edge (CREDITS_ORDER_125) */
+          +   (HV.CREDITS_ORDER_125 === true ? '<div class="hv-credits-sec"><h3>Walked with you</h3><p>' + walked + '</p></div>' : '')
           +   '<div class="hv-credits-sec"><h3>The County</h3><p>Yarrow Crossing, Ila\'s spring, the Devil\'s Promenade, the drowned bells, and the limestone under the hills.</p></div>'
-          +   '<div class="hv-credits-sec"><h3>Walked with you</h3><p>' + walked + '</p></div>'
+          +   (HV.CREDITS_ORDER_125 === true ? '' : '<div class="hv-credits-sec"><h3>Walked with you</h3><p>' + walked + '</p></div>')
           +   '<div class="hv-credits-sec"><h3>The Telling</h3><p>Written in porch-light, for whoever keeps the marks next.</p></div>'
           + '</div>'
           + '</div>'
@@ -41764,6 +41835,7 @@
     const bounce = run ? (st === 'skip' ? 4.2 : 3.2) * Math.abs(Math.sin(kid.gait * 6.28)) : 0;
     const crouch = st === 'crouch';
     const cfg = Object.assign({}, kid.cfg, { hands: crouch ? [[-6.2, 8], [6.4, 8]] : hands, phase: kid.cfg.phase || 0 });
+    if (HV.hv124KidDraw && HV.hv124KidDraw(ctx, kid, kid.x - camX, kid.y - camY, bounce, crouch, run, now)) return; /* hv124 sprite */
     ctx.save();
     ctx.translate(kid.x - camX, kid.y - camY - bounce);
     if (crouch) { ctx.translate(0, 5); ctx.scale(1, 0.82); }
@@ -43091,24 +43163,24 @@
       if (helped(state, 'talk_the_fire')) {
         /* South-west of the cross, on grass at (25, 23) / (26, 23). */
         bits.push({ kind: 'fire', x: 25 * TILE + 16, y: 23 * TILE + 16, z: 1 });
-        bits.push({ kind: 'folk', x: 24 * TILE + 20, y: 23 * TILE + 22, facing: 1, coat: '#3A332C', hood: true, z: 2 });
+        bits.push({ kind: 'folk', x: 24 * TILE + 20, y: 23 * TILE + 22, facing: 1, coat: '#3A332C', hood: true, spr: 'camp_hood', z: 2 });
         /* Flag on: grey-brown coat and a kepi so this is not the same brown
            long-coat + black slouch as the man by the lamp post. */
         bits.push(folkVary()
-          ? { kind: 'folk', x: 26 * TILE + 8, y: 23 * TILE + 20, facing: -1, coat: '#5A4E44', hat: '#4A3728', hatStyle: 'kepi', z: 2 }
+          ? { kind: 'folk', x: 26 * TILE + 8, y: 23 * TILE + 20, facing: -1, coat: '#5A4E44', hat: '#4A3728', hatStyle: 'kepi', spr: 'camp_kepi', z: 2 }
           : { kind: 'folk', x: 26 * TILE + 8, y: 23 * TILE + 20, facing: -1, coat: '#6A5A44', hat: '#4A3728', z: 2 });
       }
       if (helped(state, 'congregation_lamp')) {
         /* West post of the church's south porch — (34, 15). */
         bits.push({ kind: 'lamp', x: 34 * TILE + 8, y: 15 * TILE + 18, z: 2 });
-        bits.push({ kind: 'folk', x: 33 * TILE + 16, y: 15 * TILE + 24, facing: -1, coat: '#3D4A55', hat: '#5A4030', hatStyle: folkVary() ? 'slouch' : undefined, z: 2 });
+        bits.push({ kind: 'folk', x: 33 * TILE + 16, y: 15 * TILE + 24, facing: -1, coat: '#3D4A55', hat: '#5A4030', hatStyle: folkVary() ? 'slouch' : undefined, spr: 'church', z: 2 });
       }
       if (helped(state, 'yocum_dollar')) {
-        bits.push({ kind: 'folk', x: 25 * TILE + 8, y: 17 * TILE + 20, facing: 1, coat: '#5A4030', hat: '#4A3728', hatStyle: folkVary() ? 'bowler' : undefined, apron: true, z: 2 });
-        bits.push({ kind: 'folk', x: 26 * TILE + 4, y: 15 * TILE + 16, facing: -1, coat: '#C45C26', hat: '#8A4A28', hatStyle: folkVary() ? 'wide' : undefined, z: 2 });
+        bits.push({ kind: 'folk', x: 25 * TILE + 8, y: 17 * TILE + 20, facing: 1, coat: '#5A4030', hat: '#4A3728', hatStyle: folkVary() ? 'bowler' : undefined, apron: true, spr: 'shop', z: 2 });
+        bits.push({ kind: 'folk', x: 26 * TILE + 4, y: 15 * TILE + 16, facing: -1, coat: '#C45C26', hat: '#8A4A28', hatStyle: folkVary() ? 'wide' : undefined, spr: 'rust', z: 2 });
       }
       if (helped(state, 'ilas_debt')) {
-        bits.push({ kind: 'folk', x: 24 * TILE + 16, y: 17 * TILE + 8, facing: 1, coat: '#2F4F3E', hood: true, z: 2 });
+        bits.push({ kind: 'folk', x: 24 * TILE + 16, y: 17 * TILE + 8, facing: 1, coat: '#2F4F3E', hood: true, spr: 'green_hood', z: 2 });
         /* Ila's yard, west roadside — grass at (25, 16). */
         bits.push({ kind: 'lamp', x: 25 * TILE + 16, y: 16 * TILE + 18, z: 2 });
       }
@@ -43118,7 +43190,7 @@
         /* Flag on: grey coat, no hat — not the same blue coat + black slouch
            as the man by the barrel on the church porch. */
         bits.push(folkVary()
-          ? { kind: 'folk', x: 25 * TILE + 4, y: 14 * TILE + 20, facing: -1, coat: '#4A5A68', hatStyle: 'none', z: 2 }
+          ? { kind: 'folk', x: 25 * TILE + 4, y: 14 * TILE + 20, facing: -1, coat: '#4A5A68', hatStyle: 'none', spr: 'inn', z: 2 }
           : { kind: 'folk', x: 25 * TILE + 4, y: 14 * TILE + 20, facing: -1, coat: '#5B7C99', bonnet: true, z: 2 });
       }
       return bits;
@@ -43219,6 +43291,7 @@
         HV.Campfires.drawFire(ctx, x, y, t, 1, 1);
         return;
       }
+      if (b.kind === 'folk' && HV.hv124FolkDraw && HV.hv124FolkDraw(ctx, x, y, b, t)) return; /* hv124 sprite */
       if (b.kind === 'folk' && HV.Render && HV.Render.figure) {
         HV.Render.figure(ctx, x, y, {
           kind: 'npc', facing: b.facing, coat: b.coat, hat: b.hat, hood: b.hood, apron: b.apron, bonnet: b.bonnet, hatStyle: b.hatStyle, t: t, scale: 0.8,
@@ -49072,3 +49145,912 @@
   installImgTag();
   installBattle();
 })(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* hv122 packed map/field sprites (generated by tools/pack-hv122-art.py - do not hand-edit).
+   54 final sprites (Woodcut, Dec 1, 2026): gray cut out, 2 px de-haloed edge, all face LEFT, 360 px tall. */
+(function (root) {
+  'use strict';
+  const HV = root.HV = root.HV || {};
+  HV.HV122_SPRITES = {};
+  HV.HV122_SPRITES.spr122_blind_fish_swarm = "art/spr122_blind_fish_swarm.webp";
+  HV.HV122_SPRITES.spr122_booger_dog = "art/spr122_booger_dog.webp";
+  HV.HV122_SPRITES.spr122_bolin_shade = "art/spr122_bolin_shade.webp";
+  HV.HV122_SPRITES.spr122_crossroads_fiddler = "art/spr122_crossroads_fiddler.webp";
+  HV.HV122_SPRITES.spr122_gowrow = "art/spr122_gowrow.webp";
+  HV.HV122_SPRITES.spr122_hitch_girl = "art/spr122_hitch_girl.webp";
+  HV.HV122_SPRITES.spr122_jonas_peck = "art/spr122_jonas_peck.webp";
+  HV.HV122_SPRITES.spr122_momo = "art/spr122_momo.webp";
+  HV.HV122_SPRITES.spr122_rawhead = "art/spr122_rawhead.webp";
+  HV.HV122_SPRITES.spr122_ridge_howler = "art/spr122_ridge_howler.webp";
+  HV.HV122_SPRITES.spr122_snawfus = "art/spr122_snawfus.webp";
+  HV.HV122_SPRITES.spr122_under_stone = "art/spr122_under_stone.webp";
+  HV.HV122_SPRITES.spr122_whitey = "art/spr122_whitey.webp";
+  HV.HV122_SPRITES.spr122_bushwhack_ghost = "art/spr122_bushwhack_ghost.webp";
+  HV.HV122_SPRITES.spr122_castle_keeper = "art/spr122_castle_keeper.webp";
+  HV.HV122_SPRITES.spr122_cave_creeper = "art/spr122_cave_creeper.webp";
+  HV.HV122_SPRITES.spr122_churchyard_wight = "art/spr122_churchyard_wight.webp";
+  HV.HV122_SPRITES.spr122_cottonmouth = "art/spr122_cottonmouth.webp";
+  HV.HV122_SPRITES.spr122_drowned_kin = "art/spr122_drowned_kin.webp";
+  HV.HV122_SPRITES.spr122_feral_dog = "art/spr122_feral_dog.webp";
+  HV.HV122_SPRITES.spr122_feral_hog = "art/spr122_feral_hog.webp";
+  HV.HV122_SPRITES.spr122_fiddleback = "art/spr122_fiddleback.webp";
+  HV.HV122_SPRITES.spr122_gallows_shade = "art/spr122_gallows_shade.webp";
+  HV.HV122_SPRITES.spr122_hag = "art/spr122_hag.webp";
+  HV.HV122_SPRITES.spr122_haint_wisp = "art/spr122_haint_wisp.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_B_attack = "art/spr122_hero_lara_B_attack.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_B_idle = "art/spr122_hero_lara_B_idle.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_B_walk1 = "art/spr122_hero_lara_B_walk1.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_B_walk2 = "art/spr122_hero_lara_B_walk2.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_B_walk3 = "art/spr122_hero_lara_B_walk3.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_B_walk4 = "art/spr122_hero_lara_B_walk2.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_t1_attack = "art/spr122_hero_lara_t1_attack.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_t1_idle = "art/spr122_hero_lara_t1_idle.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_t1_walk1 = "art/spr122_hero_lara_t1_walk1.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_t1_walk2 = "art/spr122_hero_lara_t1_walk2.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_t1_walk3 = "art/spr122_hero_lara_t1_walk3.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_t1_walk4 = "art/spr122_hero_lara_t1_walk2.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_t3_attack = "art/spr122_hero_lara_t3_attack.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_t3_idle = "art/spr122_hero_lara_t3_idle.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_t3_walk1 = "art/spr122_hero_lara_t3_walk1.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_t3_walk2 = "art/spr122_hero_lara_t3_walk2.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_t3_walk3 = "art/spr122_hero_lara_t3_walk3.webp";
+  HV.HV122_SPRITES.spr122_hero_lara_t3_walk4 = "art/spr122_hero_lara_t3_walk2.webp";
+  HV.HV122_SPRITES.spr122_hill_thief = "art/spr122_hill_thief.webp";
+  HV.HV122_SPRITES.spr122_hoop_snake = "art/spr122_hoop_snake.webp";
+  HV.HV122_SPRITES.spr122_howler_whelp = "art/spr122_howler_whelp.webp";
+  HV.HV122_SPRITES.spr122_joint_bit = "art/spr122_joint_bit.webp";
+  HV.HV122_SPRITES.spr122_joint_snake = "art/spr122_joint_snake.webp";
+  HV.HV122_SPRITES.spr122_karst_lurker = "art/spr122_karst_lurker.webp";
+  HV.HV122_SPRITES.spr122_mill_spark = "art/spr122_mill_spark.webp";
+  HV.HV122_SPRITES.spr122_mine_wight = "art/spr122_mine_wight.webp";
+  HV.HV122_SPRITES.spr122_moonshiner = "art/spr122_moonshiner.webp";
+  HV.HV122_SPRITES.spr122_night_captain = "art/spr122_night_captain.webp";
+  HV.HV122_SPRITES.spr122_night_rider = "art/spr122_night_rider.webp";
+  HV.HV122_SPRITES.spr122_npc_beek = "art/spr122_npc_beek.webp";
+  HV.HV122_SPRITES.spr122_npc_cald = "art/spr122_npc_cald.webp";
+  HV.HV122_SPRITES.spr122_npc_calva = "art/spr122_npc_calva.webp";
+  HV.HV122_SPRITES.spr122_npc_folk_camp_hood = "art/spr122_npc_folk_camp_hood.webp";
+  HV.HV122_SPRITES.spr122_npc_folk_camp_kepi = "art/spr122_npc_folk_camp_kepi.webp";
+  HV.HV122_SPRITES.spr122_npc_folk_church = "art/spr122_npc_folk_church.webp";
+  HV.HV122_SPRITES.spr122_npc_folk_green_hood = "art/spr122_npc_folk_green_hood.webp";
+  HV.HV122_SPRITES.spr122_npc_folk_inn = "art/spr122_npc_folk_inn.webp";
+  HV.HV122_SPRITES.spr122_npc_folk_rust = "art/spr122_npc_folk_rust.webp";
+  HV.HV122_SPRITES.spr122_npc_folk_shop = "art/spr122_npc_folk_shop.webp";
+  HV.HV122_SPRITES.spr122_npc_kid_bess = "art/spr122_npc_kid_bess.webp";
+  HV.HV122_SPRITES.spr122_npc_kid_hattie = "art/spr122_npc_kid_hattie.webp";
+  HV.HV122_SPRITES.spr122_npc_kid_jed = "art/spr122_npc_kid_jed.webp";
+  HV.HV122_SPRITES.spr122_npc_kid_tom = "art/spr122_npc_kid_tom.webp";
+  HV.HV122_SPRITES.spr122_npc_len = "art/spr122_npc_len.webp";
+  HV.HV122_SPRITES.spr122_npc_linwood = "art/spr122_npc_linwood.webp";
+  HV.HV122_SPRITES.spr122_npc_mara = "art/spr122_npc_mara.webp";
+  HV.HV122_SPRITES.spr122_npc_oldchristmas = "art/spr122_npc_oldchristmas.webp";
+  HV.HV122_SPRITES.spr122_npc_otto = "art/spr122_npc_otto.webp";
+  HV.HV122_SPRITES.spr122_npc_peddler = "art/spr122_npc_peddler.webp";
+  HV.HV122_SPRITES.spr122_npc_sexton = "art/spr122_npc_sexton.webp";
+  HV.HV122_SPRITES.spr122_npc_tamsen = "art/spr122_npc_tamsen.webp";
+  HV.HV122_SPRITES.spr122_npc_under_npc = "art/spr122_npc_under_npc.webp";
+  HV.HV122_SPRITES.spr122_npc_villager = "art/spr122_npc_villager.webp";
+  HV.HV122_SPRITES.spr122_plat_eye = "art/spr122_plat_eye.webp";
+  HV.HV122_SPRITES.spr122_porch_haint = "art/spr122_porch_haint.webp";
+  HV.HV122_SPRITES.spr122_promenade_light = "art/spr122_promenade_light.webp";
+  HV.HV122_SPRITES.spr122_survey_lost = "art/spr122_survey_lost.webp";
+  HV.HV122_SPRITES.spr122_wampus_cat = "art/spr122_wampus_cat.webp";
+  HV.HV122_SPRITE_META = {"spr122_blind_fish_swarm": {"bytes": 19782, "flipped": false, "h": 360, "kind": "monster", "w": 190}, "spr122_bolin_shade": {"bytes": 20486, "flipped": false, "h": 360, "kind": "boss", "w": 249}, "spr122_booger_dog": {"bytes": 33322, "flipped": false, "h": 360, "kind": "monster", "w": 367}, "spr122_bushwhack_ghost": {"bytes": 20414, "flipped": false, "h": 360, "kind": "monster", "w": 415}, "spr122_castle_keeper": {"bytes": 17598, "flipped": false, "h": 360, "kind": "monster", "w": 191}, "spr122_cave_creeper": {"bytes": 36888, "flipped": false, "h": 360, "kind": "monster", "w": 438}, "spr122_churchyard_wight": {"bytes": 15616, "flipped": false, "h": 360, "kind": "monster", "w": 158}, "spr122_cottonmouth": {"bytes": 27004, "flipped": true, "h": 360, "kind": "monster", "w": 336}, "spr122_crossroads_fiddler": {"bytes": 13954, "flipped": false, "h": 360, "kind": "boss", "w": 208}, "spr122_drowned_kin": {"bytes": 19956, "flipped": false, "h": 360, "kind": "monster", "w": 211}, "spr122_feral_dog": {"bytes": 32440, "flipped": false, "h": 360, "kind": "monster", "w": 436}, "spr122_feral_hog": {"bytes": 26506, "flipped": false, "h": 360, "kind": "monster", "w": 379}, "spr122_fiddleback": {"bytes": 31828, "flipped": false, "h": 360, "kind": "monster", "w": 403}, "spr122_gallows_shade": {"bytes": 15776, "flipped": false, "h": 360, "kind": "monster", "w": 171}, "spr122_gowrow": {"bytes": 43936, "flipped": false, "h": 360, "kind": "boss", "w": 440}, "spr122_hag": {"bytes": 27648, "flipped": false, "h": 360, "kind": "monster", "w": 372}, "spr122_haint_wisp": {"bytes": 24982, "flipped": false, "h": 360, "kind": "monster", "w": 284}, "spr122_hero_lara_B_attack": {"bytes": 17840, "flipped": false, "h": 360, "kind": "hero", "w": 232}, "spr122_hero_lara_B_idle": {"bytes": 16818, "flipped": false, "h": 360, "kind": "hero", "w": 183}, "spr122_hero_lara_B_walk1": {"bytes": 17248, "flipped": false, "h": 360, "kind": "hero", "w": 196}, "spr122_hero_lara_B_walk2": {"bytes": 16834, "flipped": false, "h": 360, "kind": "hero", "w": 185}, "spr122_hero_lara_B_walk3": {"bytes": 17112, "flipped": false, "h": 360, "kind": "hero", "w": 197}, "spr122_hero_lara_B_walk4": {"bytes": 16834, "flipped": false, "h": 360, "kind": "hero", "w": 185}, "spr122_hero_lara_t1_attack": {"bytes": 18720, "flipped": false, "h": 360, "kind": "hero", "w": 231}, "spr122_hero_lara_t1_idle": {"bytes": 16670, "flipped": false, "h": 360, "kind": "hero", "w": 185}, "spr122_hero_lara_t1_walk1": {"bytes": 16858, "flipped": false, "h": 360, "kind": "hero", "w": 196}, "spr122_hero_lara_t1_walk2": {"bytes": 17654, "flipped": false, "h": 360, "kind": "hero", "w": 185}, "spr122_hero_lara_t1_walk3": {"bytes": 17792, "flipped": false, "h": 360, "kind": "hero", "w": 196}, "spr122_hero_lara_t1_walk4": {"bytes": 17654, "flipped": false, "h": 360, "kind": "hero", "w": 185}, "spr122_hero_lara_t3_attack": {"bytes": 19792, "flipped": false, "h": 360, "kind": "hero", "w": 231}, "spr122_hero_lara_t3_idle": {"bytes": 18564, "flipped": false, "h": 360, "kind": "hero", "w": 182}, "spr122_hero_lara_t3_walk1": {"bytes": 19492, "flipped": false, "h": 360, "kind": "hero", "w": 195}, "spr122_hero_lara_t3_walk2": {"bytes": 18744, "flipped": false, "h": 360, "kind": "hero", "w": 185}, "spr122_hero_lara_t3_walk3": {"bytes": 19686, "flipped": false, "h": 360, "kind": "hero", "w": 196}, "spr122_hero_lara_t3_walk4": {"bytes": 18744, "flipped": false, "h": 360, "kind": "hero", "w": 185}, "spr122_hill_thief": {"bytes": 17676, "flipped": false, "h": 360, "kind": "monster", "w": 200}, "spr122_hitch_girl": {"bytes": 32458, "flipped": false, "h": 360, "kind": "boss", "w": 202}, "spr122_hoop_snake": {"bytes": 31390, "flipped": false, "h": 360, "kind": "monster", "w": 333}, "spr122_howler_whelp": {"bytes": 25822, "flipped": false, "h": 360, "kind": "monster", "w": 327}, "spr122_joint_bit": {"bytes": 34914, "flipped": false, "h": 360, "kind": "monster", "w": 411}, "spr122_joint_snake": {"bytes": 25028, "flipped": true, "h": 360, "kind": "monster", "w": 276}, "spr122_jonas_peck": {"bytes": 13068, "flipped": false, "h": 360, "kind": "boss", "w": 152}, "spr122_karst_lurker": {"bytes": 23882, "flipped": false, "h": 360, "kind": "monster", "w": 362}, "spr122_mill_spark": {"bytes": 24684, "flipped": false, "h": 360, "kind": "monster", "w": 225}, "spr122_mine_wight": {"bytes": 17508, "flipped": false, "h": 360, "kind": "monster", "w": 186}, "spr122_momo": {"bytes": 21358, "flipped": false, "h": 360, "kind": "boss", "w": 246}, "spr122_moonshiner": {"bytes": 16354, "flipped": false, "h": 360, "kind": "monster", "w": 203}, "spr122_night_captain": {"bytes": 15300, "flipped": false, "h": 360, "kind": "monster", "w": 186}, "spr122_night_rider": {"bytes": 19792, "flipped": false, "h": 360, "kind": "monster", "w": 303}, "spr122_npc_beek": {"bytes": 14180, "flipped": false, "h": 360, "kind": "npc", "w": 208}, "spr122_npc_cald": {"bytes": 14574, "flipped": false, "h": 360, "kind": "npc", "w": 180}, "spr122_npc_calva": {"bytes": 12906, "flipped": false, "h": 360, "kind": "npc", "w": 154}, "spr122_npc_folk_camp_hood": {"bytes": 11120, "flipped": false, "h": 360, "kind": "npc", "w": 177}, "spr122_npc_folk_camp_kepi": {"bytes": 10438, "flipped": false, "h": 360, "kind": "npc", "w": 133}, "spr122_npc_folk_church": {"bytes": 11180, "flipped": false, "h": 360, "kind": "npc", "w": 124}, "spr122_npc_folk_green_hood": {"bytes": 12058, "flipped": false, "h": 360, "kind": "npc", "w": 173}, "spr122_npc_folk_inn": {"bytes": 15858, "flipped": false, "h": 360, "kind": "npc", "w": 159}, "spr122_npc_folk_rust": {"bytes": 11914, "flipped": false, "h": 360, "kind": "npc", "w": 118}, "spr122_npc_folk_shop": {"bytes": 11442, "flipped": false, "h": 360, "kind": "npc", "w": 165}, "spr122_npc_kid_bess": {"bytes": 11384, "flipped": false, "h": 360, "kind": "npc", "w": 119}, "spr122_npc_kid_hattie": {"bytes": 9836, "flipped": false, "h": 360, "kind": "npc", "w": 125}, "spr122_npc_kid_jed": {"bytes": 12354, "flipped": false, "h": 360, "kind": "npc", "w": 120}, "spr122_npc_kid_tom": {"bytes": 12504, "flipped": false, "h": 360, "kind": "npc", "w": 138}, "spr122_npc_len": {"bytes": 12946, "flipped": false, "h": 360, "kind": "npc", "w": 170}, "spr122_npc_linwood": {"bytes": 13856, "flipped": false, "h": 360, "kind": "npc", "w": 157}, "spr122_npc_mara": {"bytes": 10704, "flipped": false, "h": 360, "kind": "npc", "w": 139}, "spr122_npc_oldchristmas": {"bytes": 11908, "flipped": false, "h": 360, "kind": "npc", "w": 113}, "spr122_npc_otto": {"bytes": 13568, "flipped": false, "h": 360, "kind": "npc", "w": 194}, "spr122_npc_peddler": {"bytes": 13906, "flipped": false, "h": 360, "kind": "npc", "w": 197}, "spr122_npc_sexton": {"bytes": 11846, "flipped": false, "h": 360, "kind": "npc", "w": 140}, "spr122_npc_tamsen": {"bytes": 12808, "flipped": false, "h": 360, "kind": "npc", "w": 160}, "spr122_npc_under_npc": {"bytes": 8848, "flipped": false, "h": 360, "kind": "npc", "w": 131}, "spr122_npc_villager": {"bytes": 10900, "flipped": false, "h": 360, "kind": "npc", "w": 123}, "spr122_plat_eye": {"bytes": 26668, "flipped": false, "h": 360, "kind": "monster", "w": 374}, "spr122_porch_haint": {"bytes": 23596, "flipped": false, "h": 360, "kind": "monster", "w": 213}, "spr122_promenade_light": {"bytes": 29550, "flipped": false, "h": 360, "kind": "monster", "w": 288}, "spr122_rawhead": {"bytes": 30906, "flipped": false, "h": 360, "kind": "boss", "w": 280}, "spr122_ridge_howler": {"bytes": 21738, "flipped": false, "h": 360, "kind": "boss", "w": 431}, "spr122_snawfus": {"bytes": 32772, "flipped": false, "h": 360, "kind": "boss", "w": 261}, "spr122_survey_lost": {"bytes": 22300, "flipped": false, "h": 360, "kind": "monster", "w": 262}, "spr122_under_stone": {"bytes": 30736, "flipped": false, "h": 360, "kind": "boss", "w": 382}, "spr122_wampus_cat": {"bytes": 21490, "flipped": false, "h": 360, "kind": "monster", "w": 433}, "spr122_whitey": {"bytes": 46400, "flipped": false, "h": 360, "kind": "boss", "w": 708}};
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* hv122: new map/field sprites wired in (Nick OK, Dec 1, 2026). Flag, default on:
+   HV.SPRITE_ART_122  the 54 final Woodcut sprites (72a-hv122-art.js, keys spr122_<id>) replace the code-drawn
+                      field figures: 30 monsters + 11 bosses (HV.Render.creature) and 13 villagers (HV.Render.figure).
+                      Flag off (or image not loaded yet) = the hv121 code-drawn figures.
+   Scale: a villager stands HUMAN px hat-to-boot, the same as the peddler beside the wagon plate (52.hv67) and
+   Lara; every other sprite is sized from that in HEIGHT below. All files face LEFT; foes flip when facing right.
+   Outline: a dark ink rim (OUTLINE game px, so about 4 device px on a 3x iPhone) is stamped round each sprite so it reads
+   at phone size; cached per sprite and size. Hooked under the 28-feel wrapper, so hit flash + death squash stay.
+   NPCs left on their old figures (no new sprite): ila / ila_home (rich Ila), sheriff (Wren), josie, ferryman
+   (Cole) - the hv102 companion sprites; fiddler (the crossroads NPC), jonas_peck before he turns, still_hand,
+   fireside/town folk with no id. Boss sprites are never used for an NPC. */
+(function (root) {
+  'use strict';
+  const HV = root.HV = root.HV || {};
+  if (HV.SPRITE_ART_122 == null) HV.SPRITE_ART_122 = true;
+  const HUMAN = 52;
+  const OUTLINE = 1.4, INK = '#120D0A'; /* rim width in game px (x device scale) */
+  const HEIGHT = {
+    /* monsters */
+    feral_dog: 32, booger_dog: 36, cottonmouth: 28, joint_snake: 32, joint_bit: 40, /* scaled up (Nick) */ hoop_snake: 38, fiddleback: 26,
+    feral_hog: 32, wampus_cat: 32, howler_whelp: 38, hill_thief: 52, moonshiner: 52, night_rider: 64,
+    night_captain: 56, haint_wisp: 42, porch_haint: 52, churchyard_wight: 52, drowned_kin: 52, promenade_light: 30,
+    bushwhack_ghost: 44, mine_wight: 52, survey_lost: 54, plat_eye: 36, hag: 44, cave_creeper: 26,
+    blind_fish_swarm: 46, karst_lurker: 42, gallows_shade: 56, mill_spark: 54, castle_keeper: 56,
+    /* bosses */
+    ridge_howler: 68, snawfus: 72, gowrow: 56, whitey: 44 /* hv124: new lying-down art, ~2:1 wide (was 62) */, momo: 74, rawhead: 72, jonas_peck: 56, hitch_girl: 56,
+    bolin_shade: 70, under_stone: 66, crossroads_fiddler: 58,
+  };
+  /* float: drawn off the ground with a soft bob and no contact shadow */
+  const FLOAT = { haint_wisp: 1, promenade_light: 1, mill_spark: 0, plat_eye: 0 };
+  /* faint pale rim light outside the ink rim, for the foes that sink into the night ground (Nick, Dec 1, 9:56 PM).
+     The list is every foe sprite whose mean brightness is 50/255 or less (measured on the packed files). */
+  const RIM_LIGHT = { castle_keeper: 1, momo: 1, crossroads_fiddler: 1, mill_spark: 1, night_rider: 1, booger_dog: 1,
+    howler_whelp: 1, ridge_howler: 1, jonas_peck: 1, feral_hog: 1, night_captain: 1, wampus_cat: 1, bushwhack_ghost: 1,
+    churchyard_wight: 1, plat_eye: 1, joint_bit: 1, whitey: 1, gowrow: 1 };
+  /* hv123: stronger so it reads at phone size (was 0.42 alpha, 0.9px); still a thin pale edge, not a glow */
+  const RIM_COL = 'rgba(234,224,198,0.72)', RIM_W = 1.25; /* game px, outside the ink */
+  if (HV.SPRITE_RIM_LIGHT_122 == null) HV.SPRITE_RIM_LIGHT_122 = true;
+  HV.hv122RimLight = function (id) { return HV.SPRITE_RIM_LIGHT_122 === true && RIM_LIGHT[id] === 1; };
+  const NPC = { cald: 1, mara: 1, otto: 1, len: 1, beek: 1, sexton: 1, tamsen: 1, linwood: 1, calva: 1,
+    oldchristmas: 1, under: 'under_npc', villager: 1, peddler: 1 };
+  const _rims = {};
+  /* own loader (fix round 1): file first, retried twice (a busy cold start can drop early requests), and only then
+     the hv102 loader, whose art-inline.js fallback is slow. Every entry is ours, so hv122LoadState counts truly. */
+  const _ld = {};
+  function start(key) {
+    const url = HV.HV122_SPRITES && HV.HV122_SPRITES[key];
+    if (!url || typeof Image === 'undefined') return null;
+    let e = _ld[key];
+    if (e) return e;
+    e = _ld[key] = { img: new Image(), ok: false, tries: 0, inline: false, done: null };
+    const src = (HV.ART && HV.ART[key]) || url;
+    e.img.onload = function () { e.ok = true; if (e.done) e.done(); };
+    e.img.onerror = function () {
+      if (e.tries < 2) { e.tries++; setTimeout(function () { e.img.src = src + (src.indexOf('data:') === 0 ? '' : '?r=' + e.tries); }, 300 * e.tries); return; }
+      e.inline = true;
+      if (e.done) e.done();
+    };
+    e.img.src = src;
+    return e;
+  }
+  function img(key) {
+    const e = start(key);
+    if (!e) return null;
+    if (e.ok) return e.img;
+    if (e.inline && HV.hv102Img) return HV.hv102Img(key, (HV.ART && HV.ART[key]) || HV.HV122_SPRITES[key]);
+    return null;
+  }
+  /* ink rim: silhouette stamped in a ring under the sprite, at the device size it is drawn */
+  function rimmed(key, im, wpx, hpx, r, lr) {
+    lr = lr || 0;
+    const ck = key + ':' + wpx + 'x' + hpx + ':' + r + ':' + lr;
+    let c = _rims[ck];
+    if (c) return c;
+    if (typeof document === 'undefined') return null;
+    const pad = Math.ceil(r + lr) + 1;
+    c = document.createElement('canvas'); c.width = wpx + pad * 2; c.height = hpx + pad * 2;
+    const o = c.getContext('2d');
+    const n = 16;
+    if (lr > 0) {
+      const l = document.createElement('canvas'); l.width = c.width; l.height = c.height;
+      const lo = l.getContext('2d');
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        lo.drawImage(im, pad + Math.cos(a) * (r + lr), pad + Math.sin(a) * (r + lr), wpx, hpx);
+      }
+      lo.globalCompositeOperation = 'source-in'; lo.fillStyle = RIM_COL; lo.fillRect(0, 0, l.width, l.height);
+      o.drawImage(l, 0, 0);
+    }
+    const ink = document.createElement('canvas'); ink.width = c.width; ink.height = c.height;
+    const io = ink.getContext('2d');
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      io.drawImage(im, pad + Math.cos(a) * r, pad + Math.sin(a) * r, wpx, hpx);
+    }
+    io.globalCompositeOperation = 'source-in'; io.fillStyle = INK; io.fillRect(0, 0, c.width, c.height);
+    o.drawImage(ink, 0, 0);
+    o.drawImage(im, pad, pad, wpx, hpx);
+    c._pad = pad;
+    const keys = Object.keys(_rims); if (keys.length > 160) delete _rims[keys[0]];
+    _rims[ck] = c;
+    return c;
+  }
+  HV.hv122Height = function (id) { return HEIGHT[id] || 0; };
+  HV.hv122KeyFor = function (kind, id) {
+    if (HV.SPRITE_ART_122 !== true || !id) return null;
+    if (kind === 'npc') { const v = NPC[id]; return v ? 'spr122_npc_' + (v === 1 ? id : v) : null; }
+    return HEIGHT[id] ? 'spr122_' + id : null;
+  };
+  /* draws one sprite with feet at (x, footY). Returns false when off or not loaded (caller draws the old figure). */
+  function draw(ctx, x, footY, key, h, opts) {
+    const im = img(key);
+    if (!im) return false;
+    opts = opts || {};
+    const sc = (opts.scale || 1);
+    const dh = h * sc, dw = dh * im.width / im.height;
+    const t = opts.t || 0;
+    const fl = FLOAT[opts.id] === 1;
+    const bob = fl ? Math.sin(t * 2.2 + x * 0.05) * 2.2 : 0;
+    const breathe = fl ? 1 : 1 + Math.sin(t * 2.4 + x * 0.07) * 0.012;
+    const tr = ctx.getTransform ? ctx.getTransform() : { a: 1, d: 1 };
+    const dev = Math.max(1, Math.abs(tr.a) || 1);
+    const wpx = Math.max(2, Math.round(dw * dev)), hpx = Math.max(2, Math.round(dh * breathe * dev));
+    const c = rimmed(key, im, wpx, hpx, Math.max(1.5, Math.round(OUTLINE * dev * 2) / 2),
+      opts.rimLight ? Math.max(1, Math.round(RIM_W * dev * 2) / 2) : 0);
+    ctx.save();
+    if (!fl && opts.shadow !== false) {
+      ctx.fillStyle = 'rgba(10,8,6,0.32)';
+      ctx.beginPath(); ctx.ellipse(x, footY, Math.max(8, dw * 0.36), Math.max(2.5, dh * 0.07), 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.translate(x, footY - (fl ? 6 + bob : 0));
+    if (opts.flip) ctx.scale(-1, 1);
+    if (c) {
+      const p = c._pad / dev;
+      ctx.drawImage(c, -dw / 2 - p, -dh * breathe - p, c.width / dev, c.height / dev);
+    } else ctx.drawImage(im, -dw / 2, -dh * breathe, dw, dh);
+    ctx.restore();
+    return true;
+  }
+  HV.hv122Draw = draw;
+  HV.hv122Loaded = function (key) { return !!img(key); };
+  /* load state of all 54: {total, loaded, failed} (proof scenes wait on this) */
+  HV.hv122LoadState = function () {
+    const ks = Object.keys(HV.HV122_SPRITES || {});
+    let loaded = 0, pending = 0, inline = 0;
+    ks.forEach((k) => { const e = _ld[k]; if (img(k)) loaded++; else if (!e || !e.inline) pending++; if (e && e.inline) inline++; });
+    return { total: ks.length, loaded: loaded, pending: pending, inline: inline };
+  };
+  /* how far above en.y the name label / HP bar sit, so tall sprites don't cover them (hv121 = 40 / 36) */
+  HV.hv122LabelLift = function (id) {
+    const k = HV.hv122KeyFor('foe', id);
+    if (!k || !img(k)) return 40;
+    return Math.max(40, HEIGHT[id] - 18 + 8);
+  };
+
+  function creatureHook(ctx, x, y, id, opts) {
+    const key = HV.hv122KeyFor('foe', id);
+    if (!key) return false;
+    opts = opts || {};
+    return draw(ctx, x, y + 18, key, HEIGHT[id], {
+      id: id, t: opts.t, scale: opts.scale, flip: opts.facing != null && opts.facing > 0, rimLight: HV.hv122RimLight(id),
+    });
+  }
+  function figureHook(ctx, x, y, opts) {
+    opts = opts || {};
+    if ((opts.kind || 'npc') !== 'npc') return false;
+    let id = String(opts.id || '').toLowerCase();
+    const nm = String(opts.name || '').toLowerCase();
+    if (nm === 'the peddler') id = 'peddler';
+    const key = HV.hv122KeyFor('npc', id);
+    if (!key) return false;
+    return draw(ctx, x, y + 20, key, HUMAN, { id: id, t: opts.t, scale: opts.scale || 1, flip: false });
+  }
+  HV.hv122CreatureHook = creatureHook; HV.hv122FigureHook = figureHook;
+
+  function patch() {
+    const R = HV.Render, Rr = HV.RenderRich;
+    if (!R || R._hv122) return;
+    R._hv122 = true;
+    /* under 28-feel: the rich R.creature looks these up at call time */
+    if (Rr) {
+      Object.keys(HEIGHT).forEach((id) => {
+        const f = Rr[id];
+        if (typeof f !== 'function') return;
+        Rr[id] = function (ctx, x, y, opts) {
+          if (creatureHook(ctx, x, y, (opts && opts.id) || id, opts)) return;
+          return f.apply(this, arguments);
+        };
+      });
+      if (typeof Rr.person === 'function') {
+        const per = Rr.person;
+        Rr.person = function (ctx, x, y, id, opts) {
+          if (opts && opts.kind !== 'npc' && HEIGHT[id] && creatureHook(ctx, x, y, id, opts)) return;
+          return per.apply(this, arguments);
+        };
+      }
+    }
+    if (R._plain && typeof R._plain.creature === 'function') {
+      const pc = R._plain.creature;
+      R._plain.creature = function (ctx, x, y, id, opts) {
+        if (creatureHook(ctx, x, y, id, opts)) return;
+        return pc.apply(this, arguments);
+      };
+    }
+    const fig = R.figure;
+    R.figure = function (ctx, x, y, opts) {
+      if (figureHook(ctx, x, y, opts)) return;
+      return fig.apply(this, arguments);
+    };
+  }
+  /* preload all 54 once the game has started (not during page load, when hundreds of other files are in flight),
+     6 at a time, so a foe never shows its old figure for its first frames */
+  function preload() {
+    if (HV.SPRITE_ART_122 !== true || typeof Image === 'undefined' || typeof setTimeout === 'undefined') return;
+    const ks = Object.keys(HV.HV122_SPRITES || {});
+    let i = 0, live = 0;
+    const next = function () {
+      while (live < 6 && i < ks.length) {
+        const e = start(ks[i++]);
+        if (!e || e.ok) continue;
+        live++;
+        e.done = function () { e.done = null; live--; next(); };
+      }
+    };
+    const wait = function () { if (HV.Game && HV.Game.readyFlag) next(); else setTimeout(wait, 250); };
+    wait();
+  }
+  HV.hv122Preload = preload;
+  preload();
+  if (HV.Render) patch();
+  else { const prev = HV._onRenderReady; HV._onRenderReady = function () { if (prev) prev(); patch(); }; }
+  if (typeof module !== 'undefined' && module.exports) module.exports = HV;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* hv123: menus and screen cleanup (Checker's Dec 1 audit, rework item 1).
+   Switch: HV.UI_CLEANUP_123 = false turns every part of this off (JS waits and the html.hv123 CSS). */
+(function (root) {
+  'use strict';
+  const HV = root.HV = root.HV || {};
+  if (HV.UI_CLEANUP_123 === undefined) HV.UI_CLEANUP_123 = true;
+  const on = () => HV.UI_CLEANUP_123 === true;
+  const hasDoc = typeof document !== 'undefined' && document.documentElement;
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const copyKeys = (a, b) => { Object.keys(a).forEach((k) => { b[k] = a[k]; }); };
+  if (hasDoc && on()) document.documentElement.classList.add('hv123');
+
+  /* ---- 5) shop prices by worth: shelf gear that had no price of its own all read 14¢ ---- */
+  HV.SHOP_VALUE_123 = {
+    oak_staff: 12, hickory_staff: 18, wool_coat: 16, oilskin: 20, twine_charm: 10,
+    brass_ring: 9, brogan_boots: 15, tin_lantern: 11,
+    oil_lamp: 28, linsey_shawl: 40, moccasins: 26, glass_witch_ball: 34,
+  };
+  if (HV.itemValue && !HV.itemValue._hv123) {
+    const _iv = HV.itemValue;
+    HV.itemValue = function (it) {
+      if (on() && it && it.value == null && !it.herbId && HV.SHOP_VALUE_123[it.id] != null) return HV.SHOP_VALUE_123[it.id];
+      return _iv.apply(this, arguments);
+    };
+    HV.itemValue._hv123 = true;
+  }
+
+  const U = HV.UI;
+  if (!U || !hasDoc) return;
+
+  /* ---- 1) no toast prints over an open menu: park it and replay when the menu closes.
+     A toast right after a tap inside the menu (Bought / Sold) is the menu's own answer:
+     it shows as a boxed note pinned below the panel instead. ---- */
+  let lastMenuInput = -1e9;
+  const menuUp = () => {
+    const o = U.overlay || document.getElementById('overlay-root');
+    return !!(o && !o.classList.contains('hidden') && !o.classList.contains('title-mode') && o.children.length);
+  };
+  HV.menuUp123 = menuUp;
+  const markInput = (e) => { const o = U.overlay; if (o && e && e.target && o.contains(e.target)) lastMenuInput = now(); };
+  document.addEventListener('pointerdown', markInput, true);
+  document.addEventListener('keydown', () => { if (menuUp()) lastMenuInput = now(); }, true);
+  U._park123 = [];
+  const parkPush = (q) => { if (q && q.text && !U._park123.some((p) => p.text === q.text)) U._park123.push(q); };
+  const isFeedback = () => now() - lastMenuInput < 700;
+  const _toast = U.toast;
+  U.toast = function (text, ms, tag) {
+    if (on() && menuUp()) {
+      if (!isFeedback()) { parkPush({ text: text, ms: ms, tag: tag || null }); return; }
+      if (this.toastEl) this.toastEl.classList.add('hv123-note');
+    }
+    return _toast.apply(this, arguments);
+  };
+  copyKeys(_toast, U.toast);
+  const _pump = U._pumpToast;
+  U._pumpToast = function () {
+    const r = _pump.apply(this, arguments);
+    if (this.toastEl && !(on() && menuUp())) this.toastEl.classList.remove('hv123-note');
+    return r;
+  };
+  copyKeys(_pump, U._pumpToast);
+  let wasUp = false;
+  U._hv123tick = setInterval(() => {
+    if (!on()) return;
+    const up = menuUp();
+    const el = U.toastEl;
+    if (up && !wasUp && el && U._toastBusy && !el.classList.contains('hv123-note')) {
+      /* a toast that was already up when the menu opened goes back in line */
+      parkPush(U._toastCur);
+      (U._toastQ || []).forEach(parkPush);
+      U._toastQ = []; U._toastCur = null;
+      if (U._tt) { clearTimeout(U._tt); U._tt = null; }
+      U._toastBusy = false; el.classList.add('hidden');
+    }
+    if (!up && wasUp && el) el.classList.remove('hv123-note');
+    if (!up && U._park123.length && !U._toastBusy) {
+      const list = U._park123; U._park123 = [];
+      list.forEach((q) => _toast.call(U, q.text, q.ms, q.tag));
+    }
+    wasUp = up;
+  }, 150);
+
+  /* ---- 4) save slots read "Slot 1 · Lara · Lv 8", buttons in an even column ---- */
+  if (U.showSaveSlots) {
+    const _ss = U.showSaveSlots;
+    U.showSaveSlots = function () {
+      const r = _ss.apply(this, arguments);
+      if (on()) try { tidySlots(); } catch (e) { /* layout only */ }
+      return r;
+    };
+    copyKeys(_ss, U.showSaveSlots);
+  }
+  function tidySlots() {
+    const list = document.querySelector('#overlay-root #slots');
+    if (!list || !HV.Save || !HV.Save.listSlots) return;
+    const slots = HV.Save.listSlots();
+    Array.prototype.forEach.call(list.children, (row) => {
+      const info = row.firstElementChild;
+      if (!info || info.tagName === 'BUTTON') return;
+      const m = /Slot\s+(\d+)/.exec(info.textContent || '');
+      if (!m) return;
+      const s = slots.find((x) => x.n === +m[1]);
+      row.classList.add('hv123-slot');
+      if (!s || s.empty) return;
+      const badge = info.querySelector('.hv-diff-brand');
+      const name = String(s.label || '').split(/\s+[—-]\s+Slot/)[0].trim();
+      const bits = ['Slot ' + s.n];
+      if (name && !/^Slot\s+\d+$/.test(name)) bits.push(name);
+      if (s.level) bits.push('Lv ' + s.level);
+      info.textContent = '';
+      const b = document.createElement('b'); b.className = 'hv123-slot-name'; b.textContent = bits.join(' · ');
+      info.appendChild(b);
+      if (badge) info.appendChild(badge);
+    });
+  }
+
+  /* ---- 7) long talk pages: break at sentences, one "More" button per page ---- */
+  const PAGE_MAX = 165;
+  function pagesOf(text) {
+    const t = String(text || '');
+    if (t.length <= PAGE_MAX + 40) return [t];
+    const sent = t.match(/[^.!?…]+[.!?…]+["'”’)]*\s*|[^.!?…]+$/g) || [t];
+    const out = []; let cur = '';
+    sent.forEach((s) => {
+      if (cur && (cur + s).trim().length > PAGE_MAX) { out.push(cur.trim()); cur = ''; }
+      cur += s;
+    });
+    if (cur.trim()) out.push(cur.trim());
+    /* never leave a tiny last page */
+    if (out.length > 1 && out[out.length - 1].length < 40) { const last = out.pop(); out[out.length - 1] += ' ' + last; }
+    return out;
+  }
+  HV.dialogPages123 = pagesOf;
+  U._pg123 = null;
+  if (U.showDialog) {
+    const _sd = U.showDialog;
+    U.showDialog = function (node, onPick) {
+      if (!on() || !node || node._pg123) { U._pg123 = null; return _sd.apply(this, arguments); }
+      const pages = pagesOf(node.text);
+      if (pages.length < 2) { U._pg123 = null; return _sd.apply(this, arguments); }
+      const self = this;
+      const st = U._pg123 = { node: node, onPick: onPick, pages: pages, i: 0 };
+      const showPage = () => {
+        const last = st.i >= st.pages.length - 1;
+        const view = Object.assign({}, node, { text: st.pages[st.i], _pg123: true });
+        if (!last) view.choices = [{ t: 'More…', _more123: true }];
+        if (last) U._pg123 = null;
+        _sd.call(self, view, (ch) => {
+          if (ch && ch._more123) { st.i++; U._pg123 = st; showPage(); return; }
+          onPick(ch);
+        });
+        self.dialog.classList.toggle('hv123-paged', !last);
+      };
+      st.show = showPage;
+      showPage();
+    };
+    copyKeys(_sd, U.showDialog);
+  }
+  const G = HV.Game;
+  if (G && G.pickDialog) {
+    const _pd = G.pickDialog;
+    G.pickDialog = function () {
+      const st = U._pg123;
+      if (on() && st && st.i < st.pages.length - 1) { st.i++; st.show(); return; }
+      return _pd.apply(this, arguments);
+    };
+  }
+
+  /* ---- 8) the area sign never shows the last area's name in a new one ---- */
+  if (G && G.enterArea && !G.enterArea._hv123) {
+    const _ea = G.enterArea;
+    G.enterArea = function () {
+      const prev = this.area && this.area.id;
+      const r = _ea.apply(this, arguments);
+      const P = HV.Plank;
+      if (on() && P && P.el && this.area && this.area.id !== prev && P.shownFor !== this.area.id) {
+        P.el.classList.remove('on'); clearTimeout(P._t);
+      }
+      return r;
+    };
+    copyKeys(_ea, G.enterArea);
+    G.enterArea._hv123 = true;
+  }
+
+  /* ---- 2) the quest strip folds away early when it would sit over a townsfolk ---- */
+  if (G && G._drawQuestScroll && !G._drawQuestScroll._hv123) {
+    const _dq = G._drawQuestScroll;
+    G._drawQuestScroll = function (ctx, w, h) {
+      const r = _dq.apply(this, arguments);
+      try {
+        const box = this._stripBox, t = now() / 1000;
+        const st = this.state, ar = this.area;
+        if (on() && box && st && ar && ar.npcs && this.mode === 'play' && (this._scrollUntil || 0) > t) {
+          const TILE = 32;
+          const zoom = this.camZoom || ((this.wantTouch && w < 600 && h > w) ? 1.3 : 1);
+          const zw = w / zoom, zh = h / zoom, mapW = (ar.w || 1) * TILE, mapH = (ar.h || 1) * TILE;
+          let camX = st.world.x - zw / 2, camY = st.world.y - zh / 2;
+          if (mapW > zw) camX = Math.max(0, Math.min(mapW - zw, camX)); else camX = (mapW - zw) / 2;
+          if (mapH > zh) camY = Math.max(0, Math.min(mapH - zh, camY)); else camY = (mapH - zh) / 2;
+          const hit = ar.npcs.some((n) => {
+            if (n.hidden) return false;
+            const x = (n.x * TILE + 16 - camX) * zoom;
+            const top = (n.y * TILE - 12 - camY) * zoom, bot = (n.y * TILE + 30 - camY) * zoom;
+            return x > box.x - 10 && x < box.x + box.w + 10 && bot > box.y && top < box.y + box.h;
+          });
+          if (hit) this._scrollUntil = t;
+        }
+      } catch (e) { /* drawing only */ }
+      return r;
+    };
+    copyKeys(_dq, G._drawQuestScroll);
+    G._drawQuestScroll._hv123 = true;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* hv124 packed art (generated by tools/pack-hv124-art.py - do not hand-edit): 3 ground textures,
+   10 battle effects, 2 ending slides. Woodcut final art, Dec 1, 2026 (Nick OK via Veil Lead). */
+(function (root) {
+  'use strict';
+  const HV = root.HV = root.HV || {};
+  HV.HV124_ART = {};
+  HV.HV124_ART.g124_fogcaves_floor = "art/g124_fogcaves_floor.webp";
+  HV.HV124_ART.g124_harthall_floor = "art/g124_harthall_floor.webp";
+  HV.HV124_ART.g124_yarrow_ground = "art/g124_yarrow_ground.webp";
+  HV.HV124_ART.fx124_bleed = "art/fx124_bleed.webp";
+  HV.HV124_ART.fx124_boss_slam = "art/fx124_boss_slam.webp";
+  HV.HV124_ART.fx124_burn = "art/fx124_burn.webp";
+  HV.HV124_ART.fx124_cast = "art/fx124_cast.webp";
+  HV.HV124_ART.fx124_crit = "art/fx124_crit.webp";
+  HV.HV124_ART.fx124_death_puff = "art/fx124_death_puff.webp";
+  HV.HV124_ART.fx124_heal = "art/fx124_heal.webp";
+  HV.HV124_ART.fx124_hit_slash = "art/fx124_hit_slash.webp";
+  HV.HV124_ART.fx124_parry = "art/fx124_parry.webp";
+  HV.HV124_ART.fx124_poison = "art/fx124_poison.webp";
+  HV.HV124_ART.epi124_seal_1 = "art/epi124_seal_1.webp";
+  HV.HV124_ART.epi124_seal_5 = "art/epi124_seal_5.webp";
+  HV.HV124_ART_META = {"epi124_seal_1": {"bytes": 169644, "h": 720, "kind": "ending", "replaces": "epilogue_seal_1", "w": 1280}, "epi124_seal_5": {"bytes": 219058, "h": 720, "kind": "ending", "replaces": "epilogue_seal_5", "w": 1280}, "fx124_bleed": {"blend": "normal", "bytes": 28356, "h": 256, "kind": "fx", "w": 256}, "fx124_boss_slam": {"blend": "screen", "bytes": 14824, "h": 448, "kind": "fx", "w": 448}, "fx124_burn": {"blend": "screen", "bytes": 8000, "h": 256, "kind": "fx", "w": 256}, "fx124_cast": {"blend": "screen", "bytes": 6400, "h": 256, "kind": "fx", "w": 256}, "fx124_crit": {"blend": "screen", "bytes": 6346, "h": 256, "kind": "fx", "w": 256}, "fx124_death_puff": {"blend": "normal", "bytes": 25186, "h": 256, "kind": "fx", "w": 256}, "fx124_heal": {"blend": "screen", "bytes": 11820, "h": 384, "kind": "fx", "w": 384}, "fx124_hit_slash": {"blend": "screen", "bytes": 8118, "h": 384, "kind": "fx", "w": 384}, "fx124_parry": {"blend": "screen", "bytes": 7662, "h": 256, "kind": "fx", "w": 256}, "fx124_poison": {"blend": "screen", "bytes": 5590, "h": 256, "kind": "fx", "w": 256}, "g124_fogcaves_floor": {"bytes": 53752, "h": 768, "kind": "ground", "lift": 1.22, "w": 768}, "g124_harthall_floor": {"bytes": 30242, "h": 631, "kind": "ground", "lift": 1.0, "w": 768}, "g124_yarrow_ground": {"bytes": 117842, "h": 768, "kind": "ground", "lift": 1.0, "w": 768}};
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* hv124: Woodcut's batch (Nick OK, Dec 1, 2026, via Veil Lead). Each part has its own switch; set it false to get
+   the hv123 behaviour back. Art is packed by tools/pack-hv124-art.py (74a) and tools/pack-hv122-art.py (72a).
+   GROUND_ART_124   painted ground in Hart Hall, the Fog Caves and Yarrow Crossing
+   BATTLE_LABELS_124 foe name + health bar only on the focus foe (last struck or targeted, else the nearest), drawn
+                     over the canopy; a tree also fades when the focus foe stands under it (12-game.js)
+   FX_ART_124       painted hit / crit / parry / cast / death / status / slam / heal effects
+   NPC_ART_124      the four yard kids and the seven helped-townsfolk as sprites
+   LARA_B_124       the olive tier (hero_t2) draws the Lara B frames (22-rich-sprites.js)
+   ENDING_ART_124   new seal ending slides 1 and 5
+   ASK_MARK_124     the area plank folds early when it would cover a quest "!" */
+(function (root) {
+  'use strict';
+  const HV = root.HV = root.HV || {};
+  ['GROUND_ART_124', 'BATTLE_LABELS_124', 'FX_ART_124', 'NPC_ART_124', 'LARA_B_124', 'ENDING_ART_124', 'ASK_MARK_124']
+    .forEach((k) => { if (HV[k] == null) HV[k] = true; });
+  const A = HV.HV124_ART || {};
+  const nowS = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+  const hasImg = typeof Image !== 'undefined';
+
+  /* ---- tiny loader (file first, inline copy after two misses) ---- */
+  const _im = {};
+  function img(key, url) {
+    url = url || A[key];
+    if (!url || !hasImg) return null;
+    let e = _im[key];
+    if (!e) {
+      e = _im[key] = { im: new Image(), ok: false, tries: 0, dead: false };
+      e.im.onload = () => { e.ok = true; };
+      e.im.onerror = () => {
+        if (e.tries < 2) { e.tries++; setTimeout(() => { e.im.src = url + (url.indexOf('data:') === 0 ? '' : '?r=' + e.tries); }, 300 * e.tries); return; }
+        e.dead = true;
+      };
+      e.im.src = url;
+    }
+    if (e.ok) return e.im;
+    if (e.dead && HV.hv102Img) return HV.hv102Img(key, url);
+    return null;
+  }
+  HV.hv124Img = img;
+
+  /* ---- 8) ending: the two new seal slides replace the old ones ---- */
+  if (HV.ENDING_ART_124 === true && HV.ART) {
+    ['1', '5'].forEach((n) => { if (A['epi124_seal_' + n]) HV.ART['epilogue_seal_' + n] = A['epi124_seal_' + n]; });
+  }
+
+  /* ---- 1) ground ---- */
+  const GROUND = {
+    harthall_hearth: { key: 'g124_harthall_floor', chars: { g: 1 }, world: 176 },
+    fog_caves: { key: 'g124_fogcaves_floor', chars: { g: 1 }, world: 256 },
+    yarrow_crossing: { key: 'g124_yarrow_ground', chars: { '.': 1 }, world: 256 },
+  };
+  HV.HV124_GROUND = GROUND;
+  const WALL125 = { '#': 1 };
+  const _pat = {};
+  HV.hv124Ground = function (ctx, area, camX, camY) {
+    if (HV.GROUND_ART_124 !== true || !area || !ctx || !ctx.createPattern) return null;
+    const g = GROUND[area.id];
+    if (!g) return null;
+    const im = img(g.key);
+    if (!im) return null;
+    let p = _pat[g.key];
+    if (!p || p.ctx !== ctx) { p = _pat[g.key] = { ctx: ctx, pat: ctx.createPattern(im, 'repeat') }; }
+    if (!p.pat) return null;
+    const k = g.world / Math.max(im.width, im.height);
+    if (p.pat.setTransform && typeof DOMMatrix !== 'undefined') p.pat.setTransform(new DOMMatrix().translate(-camX, -camY).scale(k));
+    /* hv125: cave walls ('#') take the same painted floor, darkened, with an ink lip where they meet the floor
+       (12-game.js). Before, they drew the old near-black rock tile, the hard stepped blocks. Flag HV.WALL_FLOOR_125. */
+    const wall = (HV.WALL_FLOOR_125 === true && g.chars.g) ? WALL125 : null;
+    return { pat: p.pat, chars: g.chars, wall: wall };
+  };
+
+  /* ---- 2/3) focus foe ---- */
+  let focus = null; /* { en, t } */
+  const mark = (en) => { if (en && en.alive !== false && en.hpMax) focus = { en: en, t: nowS() }; };
+  HV.hv124Mark = mark;
+  if (HV.pickMeleeTarget && !HV.pickMeleeTarget._hv124) {
+    const _pm = HV.pickMeleeTarget;
+    HV.pickMeleeTarget = function () { const r = _pm.apply(this, arguments); if (r && r.hpMax) mark(r); return r; };
+    HV.pickMeleeTarget._hv124 = true;
+  }
+  HV.focusFoe124 = function (game) {
+    if (HV.BATTLE_LABELS_124 !== true || !game || !game.state || !game.state.world) return null;
+    const t = nowS();
+    const w = game.state.world, list = game.entities || [];
+    let en = null;
+    if (focus && focus.en.alive && t - focus.t < 5 && list.indexOf(focus.en) >= 0 &&
+      Math.hypot(focus.en.x - w.x, focus.en.y - w.y) < 260) en = focus.en;
+    if (!en) {
+      let best = 150;
+      list.forEach((e) => { if (!e.alive) return; const d = Math.hypot(e.x - w.x, e.y - w.y); if (d < best) { best = d; en = e; } });
+    }
+    return en;
+  };
+
+  /* ---- 5) effects ---- */
+  const FX = {
+    hit_slash: { size: 46, dur: 0.32 }, crit: { size: 62, dur: 0.42 }, parry: { size: 54, dur: 0.38 },
+    cast: { size: 58, dur: 0.5 }, death_puff: { size: 52, dur: 0.34, peak: 0.55 }, poison: { size: 34, dur: 0.6 },
+    burn: { size: 34, dur: 0.6 }, bleed: { size: 34, dur: 0.6 }, boss_slam: { size: 120, dur: 0.55, squash: 0.55 },
+    heal: { size: 50, dur: 0.8, rise: 26 },
+  };
+  HV.HV124_FX = FX;
+  const live = [];
+  const meta = HV.HV124_ART_META || {};
+  function spawn(id, x, y, opt) {
+    if (HV.FX_ART_124 !== true || !FX[id] || !A['fx124_' + id] || x == null || y == null) return;
+    img('fx124_' + id);
+    if (live.length > 40) live.shift();
+    live.push({ id: id, x: x, y: y, t0: nowS(), rot: Math.random() * 6.28, scale: (opt && opt.scale) || 1 });
+  }
+  HV.fx124Spawn = spawn;
+  /* load the 10 effect images early so the first hit of a fight already shows its burst */
+  if (HV.FX_ART_124 === true && typeof setTimeout === 'function') setTimeout(() => { Object.keys(FX).forEach((id) => { if (A['fx124_' + id]) img('fx124_' + id); }); }, 2500);
+  HV.fx124Live = () => live.slice();
+  HV.fx124Draw = function (game, ctx, camX, camY) {
+    if (HV.FX_ART_124 !== true || !ctx) return;
+    watch(game);
+    const t = nowS();
+    for (let i = live.length - 1; i >= 0; i--) {
+      const f = live[i], d = FX[f.id], u = (t - f.t0) / d.dur;
+      if (u >= 1 || u < 0) { live.splice(i, 1); continue; }
+      const im = img('fx124_' + f.id);
+      if (!im) continue;
+      const out = 1 - Math.pow(1 - Math.min(1, u / 0.45), 3);             /* burst out fast */
+      const a = (u < 0.12 ? u / 0.12 : 1 - (u - 0.12) / 0.88) * (d.peak || 1); /* then fade */
+      const sz = d.size * f.scale * (0.55 + 0.55 * out);
+      const normal = (meta['fx124_' + f.id] || {}).blend === 'normal';
+      ctx.save();
+      ctx.globalCompositeOperation = normal ? 'source-over' : 'screen';
+      ctx.globalAlpha = Math.max(0, Math.min(1, a));
+      ctx.translate(f.x - camX, f.y - camY - (d.rise ? d.rise * u : 0));
+      if (d.squash) ctx.scale(1, d.squash);
+      else if (!d.rise) ctx.rotate(f.rot * 0.15);
+      ctx.drawImage(im, -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+    }
+  };
+  /* per frame: heal (hp up 3+) and the end of a boss wind-up / charge */
+  let lastHp = null, lastGame = null;
+  function watch(game) {
+    const s = game && game.state;
+    if (!s || !s.hero || !s.world) return;
+    if (lastGame !== game) { lastGame = game; lastHp = s.hero.hp; }
+    if (lastHp != null && s.hero.hp - lastHp >= 3 && game.mode === 'play') spawn('heal', s.world.x, s.world.y - 14);
+    lastHp = s.hero.hp;
+    (game.entities || []).forEach((en) => {
+      if (!en.boss) return;
+      const busy = !!(en.winding || en.charging > 0);
+      if (en._busy124 && !busy && en.alive) spawn('boss_slam', en.x, en.y + 6);
+      en._busy124 = busy;
+    });
+  }
+  const heroOf = () => HV.Game && HV.Game.state && HV.Game.state.hero;
+  if (HV.resolveStrike && !HV.resolveStrike._hv124) {
+    const _rs = HV.resolveStrike;
+    HV.resolveStrike = function (attacker, target) {
+      const res = _rs.apply(this, arguments);
+      try {
+        if (target && target.hpMax && target.x != null && attacker && attacker === heroOf()) {
+          mark(target);
+          if (res && res.dmg > 0) spawn(res.crit ? 'crit' : 'hit_slash', target.x, target.y - 16);
+        }
+      } catch (e) { /* never break a fight */ }
+      return res;
+    };
+    Object.keys(_rs).forEach((k) => { HV.resolveStrike[k] = _rs[k]; });
+    HV.resolveStrike._hv124 = true;
+  }
+  if (HV.applyParry && !HV.applyParry._hv124) {
+    const _ap = HV.applyParry;
+    HV.applyParry = function (en) { const r = _ap.apply(this, arguments); try { if (en) { mark(en); spawn('parry', en.x, en.y - 18); } } catch (e) { /* ok */ } return r; };
+    HV.applyParry._hv124 = true;
+  }
+  const _stT = {};
+  if (HV.addStatus && !HV.addStatus._hv124) {
+    const _as = HV.addStatus;
+    HV.addStatus = function (unit, id) {
+      const r = _as.apply(this, arguments);
+      try {
+        if (r !== false && unit && (id === 'poison' || id === 'burn' || id === 'bleed')) {
+          const hero = heroOf(), w = HV.Game && HV.Game.state && HV.Game.state.world;
+          const p = unit === hero ? (w && { x: w.x, y: w.y - 14 }) : (unit.x != null ? { x: unit.x, y: unit.y - 14 } : null);
+          const k = id + ':' + (unit === hero ? 'hero' : (unit.uid || unit.id || '')) + ':' + Math.round((p && p.x) || 0);
+          const t = nowS();
+          if (p && !(t - (_stT[k] || 0) < 0.7)) { _stT[k] = t; spawn(id, p.x, p.y); }
+        }
+      } catch (e) { /* ok */ }
+      return r;
+    };
+    Object.keys(_as).forEach((k) => { HV.addStatus[k] = _as[k]; });
+    HV.addStatus._hv124 = true;
+  }
+  const G = HV.Game;
+  if (G && G.onKill && !G.onKill._hv124) {
+    const _ok = G.onKill;
+    G.onKill = function (en) { try { if (en) spawn('death_puff', en.x, en.y - 12); } catch (e) { /* ok */ } return _ok.apply(this, arguments); };
+    Object.keys(_ok).forEach((k) => { G.onKill[k] = _ok[k]; });
+    G.onKill._hv124 = true;
+  }
+  if (G && G.cast && !G.cast._hv124) {
+    const _c = G.cast;
+    G.cast = function (id) {
+      const before = (this.skillCd && this.skillCd[id]) || 0;
+      const r = _c.apply(this, arguments);
+      try {
+        const after = (this.skillCd && this.skillCd[id]) || 0;
+        const w = this.state && this.state.world;
+        if (after > before && w) spawn('cast', w.x, w.y - 18);
+      } catch (e) { /* ok */ }
+      return r;
+    };
+    Object.keys(_c).forEach((k) => { G.cast[k] = _c[k]; });
+    G.cast._hv124 = true;
+  }
+
+  /* ---- 6) kids and helped townsfolk ---- */
+  const KID_H = 36, FOLK_H = 50;
+  HV.hv124KidDraw = function (ctx, kid, x, y, bounce, crouch) {
+    if (HV.NPC_ART_124 !== true || !HV.hv122Draw || !kid || !kid.name) return false;
+    const key = 'spr122_npc_kid_' + String(kid.name).toLowerCase();
+    if (!HV.hv122Loaded || !HV.hv122Loaded(key)) return false;
+    ctx.save();
+    if (crouch) { ctx.translate(x, y + 13); ctx.scale(1, 0.84); ctx.translate(-x, -(y + 13)); }
+    const ok = HV.hv122Draw(ctx, x, y + 13 - (bounce || 0), key, KID_H, { id: 'kid', t: 0, flip: kid.facing > 0 });
+    ctx.restore();
+    return ok;
+  };
+  HV.hv124FolkDraw = function (ctx, x, y, b) {
+    if (HV.NPC_ART_124 !== true || !HV.hv122Draw || !b || !b.spr) return false;
+    const key = 'spr122_npc_folk_' + b.spr;
+    if (!HV.hv122Loaded || !HV.hv122Loaded(key)) return false;
+    return HV.hv122Draw(ctx, x, y + 16, key, FOLK_H, { id: 'folk', t: 0, flip: b.facing > 0 });
+  };
+
+  /* ---- 7) Lara B frames ---- */
+  const B_FR = ['idle', 'walk1', 'walk2', 'walk3', 'walk4', 'attack'];
+  const B_CX = [0.473, 0.488, 0.476, 0.487, 0.476, 0.544]; /* body centre of mass, measured on the packed frames */
+  const B_H = 63; /* GearLook local units: her hood-to-foot is 60.2, plus the raised staff head */
+  /* hv125: every coat tier has its own Lara (t1 brown, t2 = B olive, t3 violet). Same framing as B, so the
+     centres and height carry over (measured: within 0.005). Flag HV.LARA_TIERS_125; off = hv124 (B on t2 only). */
+  const TIER_SET = { 1: 't1', 2: 'B', 3: 't3' };
+  HV.hv124LaraB = function (fi, tier) {
+    if (HV.LARA_B_124 !== true) return null;
+    const set = (HV.LARA_TIERS_125 === true && TIER_SET[tier]) ? TIER_SET[tier] : 'B';
+    const S = HV.HV122_SPRITES || {};
+    const key = 'spr122_hero_lara_' + set + '_' + B_FR[fi | 0];
+    const im = img(key, (HV.ART && HV.ART[key]) || S[key]);
+    if (!im) { B_FR.forEach((f) => img('spr122_hero_lara_' + set + '_' + f, S['spr122_hero_lara_' + set + '_' + f])); return null; }
+    return { im: im, cx: B_CX[fi | 0], h: B_H };
+  };
+
+  /* ---- 4) the area plank folds early when it would cover a quest "!" ---- */
+  const P = HV.Plank;
+  if (P && P.tick && !P.tick._hv124) {
+    const _t = P.tick;
+    P.tick = function (game) {
+      const r = _t.apply(this, arguments);
+      try {
+        const el = P.el, marks = HV._askMarks124;
+        if (HV.ASK_MARK_124 === true && el && el.classList.contains('on') && marks && marks.length && game && game.canvas) {
+          const pr = el.getBoundingClientRect(), cr = game.canvas.getBoundingClientRect();
+          const sx = cr.width / (game.canvas.clientWidth || cr.width || 1);
+          const hit = marks.some((m) => {
+            const mx = cr.left + m.x * sx, my = cr.top + m.y * sx;
+            const gh = 24 * sx;                                  /* the ! glyph sits above its baseline y */
+            return mx > pr.left - 14 && mx < pr.right + 14 && my > pr.top - 8 && my - gh < pr.bottom + 8;
+          });
+          if (hit) { el.classList.remove('on'); clearTimeout(P._t); P._fold124 = (P._fold124 || 0) + 1; }
+        }
+      } catch (e) { /* ok */ }
+      return r;
+    };
+    P.tick._hv124 = true;
+  }
+  if (typeof document !== 'undefined' && document.documentElement) document.documentElement.classList.add('hv124');
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* hv125 (Nick OK, Dec 2, 2026, via Veil Lead). Each part has its own switch; set it false for hv124 behaviour.
+   LARA_TIERS_125   every coat maps to its tier's Lara: t1 brown, t2 olive (B), t3 violet; each carries her own
+                    staff, so the code staff is off (74-hv124.js hv124LaraB + 22-rich-sprites.js tryDraw)
+   WALL_FLOOR_125   cave walls in Hart Hall and the Fog Caves take the painted floor, darkened, with an ink lip,
+                    instead of the old near-black rock tile (74-hv124.js hv124Ground + 12-game.js tile loop)
+   TOAST_HERO_125   a toast never sits on Lara: her box joins the hv103 toast blockers while you play
+   CREDITS_ORDER_125 credits roll lists "Walked with you" first (21-chapters.js)
+   FOOT_CLEAN_125   the Guide / ending / credits button rows lose their pale strip (html.hv125, rustic.css) */
+(function (root) {
+  'use strict';
+  const HV = root.HV = root.HV || {};
+  ['LARA_TIERS_125', 'WALL_FLOOR_125', 'TOAST_HERO_125', 'CREDITS_ORDER_125', 'FOOT_CLEAN_125']
+    .forEach((k) => { if (HV[k] == null) HV[k] = true; });
+
+  /* a toast never sits on Lara. Not a hv103 blocker (that would hold deferred toasts forever while you play):
+     after a toast is placed, if it covers her box it moves just above her, else just below, and only to a spot
+     clear of the hv103 blockers (slots, talk box). */
+  function heroRect() {
+    const G = HV.Game;
+    if (!G || G.mode !== 'play' || !HV.heroScreenBox114 || typeof document === 'undefined') return null;
+    const b = HV.heroScreenBox114(G);
+    if (!b) return null;
+    const cv = G.canvas || document.getElementById('game');
+    const c = cv && cv.getBoundingClientRect ? cv.getBoundingClientRect() : null;
+    const k = (c && c.width && G.w) ? c.width / G.w : 1;
+    const ox = c ? c.left : 0, oy = c ? c.top : 0;
+    return { left: ox + b.x * k, top: oy + b.y * k, right: ox + (b.x + b.w) * k, bottom: oy + (b.y + b.h) * k };
+  }
+  HV.toastOffHero125 = function () {
+    const U = HV.UI, el = U && U.toastEl;
+    if (!el || !el.getBoundingClientRect) return null;
+    /* the nudge is a margin, so the hv103 placer (which resets style.top every tick) and this one never fight */
+    const m0 = parseFloat(el.style.marginTop || '0') || 0;
+    const h = (HV.TOAST_HERO_125 === true && !el.classList.contains('hidden') && !el.classList.contains('hv123-note')) ? heroRect() : null;
+    if (!h) { if (m0) el.style.marginTop = ''; return null; }
+    const r0 = el.getBoundingClientRect();
+    const r = { left: r0.left, right: r0.right, top: r0.top - m0, bottom: r0.bottom - m0 };
+    const th = r.bottom - r.top, gap = 8;
+    const over = (top) => top < h.bottom + gap && top + th > h.top - gap && r.left < h.right && r.right > h.left;
+    if (!over(r.top)) { if (m0) el.style.marginTop = ''; return { moved: false }; }
+    const bl = HV.toastBlockers ? HV.toastBlockers() : [];
+    const hitsBl = (top) => bl.some((b) => top < b.bottom + gap && top + th > b.top - gap && r.left < b.right && r.right > b.left);
+    const sat = parseFloat(root.getComputedStyle(document.documentElement).getPropertyValue('--sat') || '0') || 0;
+    const vh = root.innerHeight || 844;
+    const tries = [h.top - gap - th, h.bottom + gap].filter((t) => t >= sat + 6 && t + th <= vh - 4 && !hitsBl(t));
+    if (!tries.length) { if (m0) el.style.marginTop = ''; return { moved: false, stuck: true }; }
+    tries.sort((x, y) => Math.abs(x - r.top) - Math.abs(y - r.top));
+    const m = Math.round(tries[0] - r.top);
+    if (m !== m0) el.style.marginTop = m + 'px';
+    return { moved: true, top: tries[0], margin: m };
+  };
+  const U = HV.UI;
+  if (U && U._pumpToast && !U._pumpToast._hv125) {
+    const _pump = U._pumpToast;
+    U._pumpToast = function () {
+      const r = _pump.apply(this, arguments);
+      try { HV.toastOffHero125(); } catch (e) { /* placement only */ }
+      return r;
+    };
+    Object.keys(_pump).forEach((k) => { U._pumpToast[k] = _pump[k]; });
+    U._pumpToast._hv125 = true;
+    if (typeof setInterval !== 'undefined') U._hv125tick = setInterval(() => { try { HV.toastOffHero125(); } catch (e) { /* ok */ } }, 200);
+  }
+
+  if (typeof document !== 'undefined' && document.documentElement && HV.FOOT_CLEAN_125 === true) document.documentElement.classList.add('hv125');
+})(typeof window !== 'undefined' ? window : globalThis);
