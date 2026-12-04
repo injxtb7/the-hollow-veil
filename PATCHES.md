@@ -8,7 +8,7 @@ the two script tags below — the fixes they carry are lost from the live game.
 
 ## The files
 
-- `desktop.js` (hv-desktop-2) — computer playability:
+- `desktop.js` (hv-desktop-3) — computer playability:
   mouse-hold steering, tap-friendly WASD/arrow keys, one-time on-screen
   controls hint, and dialogue advance (E / Enter / Space / clicking the talk
   panel advances a talk that has a single answer; real choices untouched).
@@ -23,7 +23,7 @@ the two script tags below — the fixes they carry are lost from the live game.
 
 In `index.html`, immediately after the hv.js script tag, in this order:
 
-    <script src="./desktop.js?v=2"></script>
+    <script src="./desktop.js?v=3"></script>
     <script src="./motion.js?v=3"></script>
 
 And both files themselves must be present in the repo root.
