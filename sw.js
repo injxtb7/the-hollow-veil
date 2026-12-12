@@ -5,11 +5,11 @@
    hv126: the game script is versioned (./hv.js?v=<hash>, filled in by build.js) and every
    lookup reads THIS cache only, so an older version's cache can never serve old code.
    Art is warmed after activation, best effort, so one slow file cannot fail the install. */
-const CACHE = 'hv-final4-157';
+const CACHE = 'hv-final4-158';
 const ASSETS = [
   './',
   './index.html',
-  './hv.js?v=77c3ddc8c4',
+  './hv.js?v=db26cf45e6',
   './desktop.js?v=4f6398b550',
   './motion.js?v=75dfcfd193',
   './guide.html',
@@ -351,6 +351,7 @@ const ART = [
   './art/monster_fiddleback_121.webp',
   './art/monster_gallows_shade_121.webp',
   './art/monster_hag_121.webp',
+  './art/monster_haint_wisp_121-2.webp',
   './art/monster_haint_wisp_121.webp',
   './art/monster_hill_thief_121.webp',
   './art/monster_hoop_snake_121.webp',
@@ -418,7 +419,9 @@ const ART = [
   './art/spr122_gowrow_down.webp',
   './art/spr122_hag.webp',
   './art/spr122_hag_down.webp',
+  './art/spr122_haint_wisp-2.webp',
   './art/spr122_haint_wisp.webp',
+  './art/spr122_haint_wisp_down-2.webp',
   './art/spr122_haint_wisp_down.webp',
   './art/spr122_hero_lara_B_attack.webp',
   './art/spr122_hero_lara_B_idle.webp',
