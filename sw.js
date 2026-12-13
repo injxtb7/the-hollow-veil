@@ -5,11 +5,11 @@
    hv126: the game script is versioned (./hv.js?v=<hash>, filled in by build.js) and every
    lookup reads THIS cache only, so an older version's cache can never serve old code.
    Art is warmed after activation, best effort, so one slow file cannot fail the install. */
-const CACHE = 'hv-final4-160';
+const CACHE = 'hv-final4-161';
 const ASSETS = [
   './',
   './index.html',
-  './hv.js?v=6b2da71364',
+  './hv.js?v=4c78de59fe',
   './desktop.js?v=4f6398b550',
   './motion.js?v=75dfcfd193',
   './guide.html',
@@ -385,6 +385,7 @@ const ART = [
   './art/portrait_jonas_peck-2.webp',
   './art/portrait_josie-2.webp',
   './art/portrait_lara-2.webp',
+  './art/portrait_last_harthall.webp',
   './art/portrait_len.webp',
   './art/portrait_otto.webp',
   './art/portrait_preacher_cald-2.webp',
@@ -462,6 +463,11 @@ const ART = [
   './art/spr122_jonas_peck_down.webp',
   './art/spr122_karst_lurker.webp',
   './art/spr122_karst_lurker_down.webp',
+  './art/spr122_last_harthall.webp',
+  './art/spr122_last_harthall_down.webp',
+  './art/spr122_last_harthall_swing.webp',
+  './art/spr122_last_harthall_walk1.webp',
+  './art/spr122_last_harthall_walk2.webp',
   './art/spr122_mill_spark.webp',
   './art/spr122_mill_spark_down.webp',
   './art/spr122_mine_wight.webp',
