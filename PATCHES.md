@@ -327,3 +327,90 @@ softened vignette 0.38, no grade) runs exactly as before — every
    mean-luminance change fell from 90%→22% of range (day→dusk),
    49%→18% (dusk→night), 75%→19% (night→dawn), 100%→19%
    (morning→day) in Yarrow time-series captures.
+
+## Build 174 (Gandalf, Dec 14, 2026) — Dec 4 leftover list: wing flap, kid legs, roof dog
+
+The last three items from the Dec 4, 2026 source list. All changes
+are in core `hv.js` (a rebuild must port them or they are lost).
+Per-item status is stated honestly: one approximation, one fix,
+one already-fixed-by-171 verification.
+
+1. **Bird wing flap — APPROXIMATED (painted frames remain an art
+   task).** Diagnosis: the `flut` birds (crow, cardinal, jay,
+   sparrow — the `FLY130` set — plus heron) fly on ONE static
+   wings-spread raster (`art/c129_<kind>_fly.webp`) with a
+   whole-sprite squash (`.9+.1|sin|`, softened in 171). No flap
+   frames exist. Two attempts to derive a wings-down frame from
+   the existing art programmatically (wing-region rotation about
+   the shoulder; mirroring the wing across the body line) were
+   made and REJECTED on sight: the profile sprites carry both
+   wings above one body line, so segmentation mangles the bird.
+   A painted second frame cannot be produced from these assets
+   without new art. What 174 ships instead, in `drawArt129`,
+   gated on `HV2.FLAP_174!==!1` and only for the five fly keys
+   (`crow_fly`, `cardinal_fly`, `jay_fly`, `sparrow_fly`,
+   `heron_fly`): a TWO-POSE draw-time flap. The continuous squash
+   is replaced by two held poses driven by the existing flap
+   phase (`sin(phase*flut)`, steepened ×3 and clamped so each
+   pose holds, with a short blend between): wings-up pose
+   (scaleY .97, pitch −.07 rad, bob −1.1 px) and downstroke pose
+   (scaleY .82, pitch +.10 rad, bob +1.1 px), recorded per-frame
+   as `c._flapSY`. It reads as flap beats rather than a jelly
+   wobble; poses alternate at the existing ~2.9 beats/s. Insects
+   (bat/butterfly/dragonfly/moth) keep the continuous flutter —
+   correct for them. The whip has no fly raster; its procedural
+   `drawBird` wing already rotates a real wing, unchanged.
+   171's landing fix is untouched (draw-only change): verified
+   post-174, a flushed Bald Knob crow returned and landed with
+   0 facing flips and 0 teleport jumps, and the flap resolves
+   into the perched sprite the moment the fly key stops being
+   selected. STILL AN ART TASK: a true painted two-frame flap
+   (wings-up / wings-down rasters per bird) — when those exist,
+   register them as `c129_<kind>_fly_b` and alternate in
+   `art129Key` by flap phase; the draw-time poses then retire.
+
+2. **Kid leg frames — FIXED (procedural).** Diagnosis: there
+   were no leg frames to fix. `RichKit.person()` drew both legs
+   as two static trouser/boot quads with no phase input, while
+   `drawKid` swung the arms (`hands` offset by `sin(gait*6.28)`)
+   and bounced the body — so running kids translated with frozen
+   legs (the glide Nick saw). Fix: `person()` now reads
+   `opts.legSwing` (default 0 = every existing caller unchanged).
+   Non-robe legs scissor: each trouser/boot quad's foot points
+   shift by ±legSwing with a slight lift on the forward foot.
+   Robe wearers (the bonnet girl) previously showed no feet at
+   all; they now get two small boots below the hem that peek out
+   alternately by ±legSwing. `drawKid` passes
+   `legSwing = -sin(gait*6.28) * 3` (3.6 for skip), counter-phase
+   to the arms, only in run/chase/dart/skip states — standing
+   kids are pixel-identical to before. Verified by deterministic
+   renders of the game's own `person()` at both gait extremes
+   (boy: legs together-step vs full stride; girl: boot peeking
+   left vs right from under the hem) and by in-game captures of
+   Yarrow kids running their loop. Adults use the same renderer
+   but no adult caller passes legSwing — town NPCs are
+   stationary; if walking townsfolk are ever added, pass the
+   same opt from their gait.
+
+3. **Roof-ridge dog spawn — ALREADY FIXED BY BUILD 171;
+   verified, no code change.** Diagnosis: the dog is the hound
+   critter. Pre-171, ground-critter placement could put a hound
+   on building footprints (the carried-coords and interior-floor
+   vectors fixed in 171), and a sleeping hound (spawn pose
+   `sleep`) on a roof row read as "dog on the roof ridge".
+   Post-171, every hound vector is footprint-safe: `gatherSites`
+   skips `inBuilding` tiles for grass/path, `placeKind` picks
+   porches/grass and snaps jitter out of footprints, `offPathSite`
+   rejects footprint tiles, `keepClear` evicts within a tick,
+   and `motion.js tileBlocked` blocks footprint wander. (Only
+   crows and vultures ever pick `sites.roofs`, by design.)
+   174 verification sweep: all 5 building areas
+   (yarrow_crossing, pine_churchyard, ila_cabin, burned_mill,
+   harthall_ruins) × 3 times of day × repeated enters, 570
+   critter samples total including 168+ hound samples —
+   **0 hounds on any building tile, 0 hound homes inside a
+   footprint**. The only footprint occupants in the sweep were
+   crows on roof/perch tiles (330 samples), which is the
+   by-design roof-perch system (see the Dec 14 sweep note: crow
+   home tiles sit on roofs with the `perched` flag unset — a
+   standing design judgement for Nick, not the dog bug).
