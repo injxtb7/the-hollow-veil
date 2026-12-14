@@ -180,3 +180,150 @@ will LOSE this unless it is ported:
    squash in `drawArt129` from `.82+.18·|sin|` to `.90+.10·|sin|`
    to reduce shimmer for all `flut` kinds. A true two-frame flap
    still needs new art (wings-down frame) — not in this build.
+
+## Build 172 (Gandalf, Dec 14, 2026) — cave lighting variant + dungeon floor pass
+
+Two parts, both in core `hv.js` (a rebuild must port them or they are
+lost). Surface areas are untouched; the surface night ambient is NOT
+changed.
+
+1. **Cave lighting variant (WORLD_163 block).** The 7 dungeons
+   (spanish_mine, fog_caves, gowrow_ravine, yocum_vault,
+   underground_river, under_karst, harthall_hearth — all `dark` /
+   biome "cave") were excluded from the art-pass wrapper because its
+   phase follows the surface clock. Build 172 adds a parallel
+   predicate `inCave()` next to `inScope()` (deliberately NOT a wider
+   `inScope()` — windows, building texture, puddles, shadows, ground
+   decals and town props stay surface-only) gated by the new flag
+   `HV2.WORLD_163_CAVES` (default on; set it `false` to revert caves
+   to the Build 171 core path exactly). Inside the wrapper's
+   `drawLighting`, a cave frame: pins `ph="night"`, forces `amb=.26`
+   AFTER the surface remap chain (so cave darkness equals the old
+   core level and never swings with time of day), skips the multiply
+   grade canvas (no blue day-cast underground; the fixed cave
+   `dayTint` gradient already supplies the teal cast), and skips the
+   tail ambient-life block (mist blobs, campfire embers, fireflies).
+   What caves gain: the wrapper's high-quality light mask (hatched
+   pool edges), warm glow pass + hot cores, flicker, and the night
+   vignette — all on the caller's existing cave light list (hero
+   lantern, chests, exits, tile glows). One tuning adjustment: the
+   wrapper's night vignette is softened for cave frames
+   (`rgba(3,5,14,0.38)` instead of 0.72 at the far corners) because
+   caves already carry the caller's 0.32 vignette — the unsoftened
+   stack darkened whole cave frames ~30% in testing, while the
+   softened stack keeps pools identical and overall darkness within
+   ~10-20% of Build 171. The 167 lantern cone keeps
+   its own `biome!=="cave"` gate: no cone and no double-lighting in
+   caves. Lit windows / morning washes / sun shafts are unreachable
+   in caves by construction (no buildings; phase pinned).
+2. **Dungeon floor pass (`Render.drawGroundDecals` cave block).** A
+   procedural hatched-slab floor layer already existed in the code
+   but was dead: its guard `!(HV2.CAVE_SLABS_OFF_128!==!1)` could
+   never pass because the flag is never set. Build 172 enables it
+   for exactly the four flat-floored dungeons via
+   `SLAB172={gowrow_ravine,underground_river,yocum_vault,under_karst}`
+   OR-ed into the gate (so those four stay on regardless of the
+   `_OFF_128` flag — intended; do not "clean up"), with per-dungeon
+   slab tints in `SLAB_TINT172` (gowrow warm brown-grey, river cool
+   blue-teal, yocum warm umber, under_karst darkest blue-grey;
+   default triple preserved for any other area if the global flag is
+   ever set false). Fog Caves, Spanish Mine and Harthall Hearth are
+   NOT in the set: their floors (incl. the hv124 painted patterns)
+   are byte-for-byte the Build 171 rendering. Placement/colour derive
+   only from `HV2.hash(area.id+":slab:"+tx+":"+ty)` — deterministic,
+   (one perf dial: under_karst, the largest floor at 777 `g` tiles,
+   uses slab density h%7 instead of h%5),
+   no `Math.random()` (decals redraw every frame). Render-only: no
+   generation, tile-char, save or minimap changes.
+3. **Gowrow Ravine crack softened (`_lmRavine`).** The stark black V
+   is a landmark prop sprite (intended ravine-crack geometry at tile
+   (26,18)), not a rendering artifact. It now fills with a vertical
+   gradient (#151B21 → #04070A) under a thinner 1.1px outline, its
+   hatch pass is CLIPPED to the V path (previously the hatch rect
+   floated unclipped behind the crack — the most placeholder-looking
+   element), the arm curves gained intermediate points so the edges
+   read less perfectly smooth, and six small rim stones sit along
+   the edges. Position, size and identity unchanged.
+
+## Build 173 (Gandalf, Dec 14, 2026) — night pull-back −10% + gradual daypart transitions
+
+Both parts are in the WORLD_163 wrapper's `drawLighting` in core
+`hv.js` (a rebuild must port them or they are lost). Caves are NOT
+touched: the Build 172 cave path (pinned `ph="night"`, `amb=.26`,
+softened vignette 0.38, no grade) runs exactly as before — every
+173 change is gated on `!cave`.
+
+1. **Night pull-back (Part 1).** Nick's direction: keep the moody
+   deep-blue night, pull the darkening back 10%, staged (a second
+   10% may follow on his judgement). One named tunable:
+   `HV2.NIGHT_PULLBACK_173` (default `.9`) — the multiplier applied
+   to BOTH night darkening terms in the wrapper: the night dark
+   overlay alpha and the night multiply-grade alpha. Colours/hues
+   are unchanged. Effective night values (surface, deep night, core
+   amb .46): overlay alpha .60 (clamp) × .25 (169 lift) × .9 =
+   **.135** (was .15); grade multiply alpha .75 × .9 = **.675**
+   (was .75). A second step is a one-line change: set
+   `HV2.NIGHT_PULLBACK_173=.81` (0.9²) — or `.8` for a flat second
+   10 points; Nick decides after seeing this step on his iPhone.
+   Light pools/glow are untouched by construction (pools are mask
+   cut-outs of the overlay/grade; the glow pass is additive and
+   never referenced the pulled-back terms).
+
+2. **Gradual daypart transitions (Part 2).** The wrapper's `phase()`
+   buckets (night t>.84||t<.2, dusk t>=.66, morning t<.34, else day)
+   swapped grade/overlay/vignette parameters in a single frame —
+   Nick saw dusk arrive "like a light switch". Build 173 adds
+   `phaseW173(t)`: smoothstep weights over the four phases, blending
+   in a window around each boundary (.20 night→morning, .34
+   morning→day, .66 day→dusk, .84 dusk→night). Window half-width is
+   the tunable `HV2.PHASE_BLEND_173` (default `.04` of the cycle,
+   i.e. a ~58 s cross-fade at the game's 720 s day length — gradual
+   against dusk's own 130 s span, not sluggish; set `0` to restore
+   the old discrete switching exactly). Per-phase keyframes live in
+   `PHK173` (grade stops/alpha, dark-overlay stops, vignette,
+   puddle-sky and mist colours — the pre-173 values verbatim), and
+   `mix173`/`css173`/`rgb173` blend them in RGB. Blended every
+   frame: dark-overlay stops + alpha (the per-phase amb remaps are
+   themselves blended: night remap ×169-lift ×pull-back, dusk
+   remap, raw core amb for morning/day), grade stops + multiply
+   alpha, vignette end colour/alpha, morning soft-light wash and
+   the WORLD_166 morning shafts/dust (faded by the morning weight),
+   window-pane light alpha (night+dusk weight), the glow pass's
+   day dimming (1−.5·dayWeight) and hot cores (fade out with the
+   day weight), mist colour/alpha, campfire embers and fireflies
+   (fade out with the morning weight; firefly strength also blends
+   .6→.95 with the night weight), and the Weather puddle sky tint.
+   At phase centres the weights are 1/0, so every approved look
+   (170/172 surface, dusk rose-violet, morning gold, night subject
+   to the pull-back) is reproduced exactly — only the boundaries
+   changed, from a step to a ramp. Side benefit: the old dawn snap
+   (overlay alpha jumping .15→.46 at t=.20 as the night remap
+   handed off to the raw morning amb) is now cross-faded too.
+   The discrete `phase()` is still used for logic that is not a
+   graded visual (and by the 167 lantern cone block, untouched).
+   `drawFrame` (WORLD_166_FRAME, disabled by default) still reads
+   the discrete phase — it is off in the shipped defaults.
+   Addendum (same build): the first transition pass smoothed the
+   wrapper but two residual steps remained, both traced to the
+   CORE `Render.dayTint` gradient, which swaps its stop set
+   discretely at its own regime joins (dawn at t=.20, nightfall at
+   t=.82 — the nightfall step was as large after the wrapper fix
+   as before it). `HV2.tintStops173(tm)` (defined with the other
+   173 helpers) now supplies dayTint's three stops cross-faded
+   across all four of its joins (.20 night→dawn, .32 dawn→day,
+   .68 day→dusk, .82 dusk→night) over the same
+   `HV2.PHASE_BLEND_173` window, with each regime's original stop
+   colours/alphas and ramp formulas preserved verbatim (k clamped
+   outside a regime's home range, which yields exactly its
+   at-the-join values). Core `dayTint` uses these stops when the
+   helper exists and falls back to its original chain otherwise;
+   the cave branch and the biome extra overlays (drowned_shore,
+   bottoms, bluff) are untouched. One fidelity note: the blended
+   stops sit at a unified middle position .38 (the originals used
+   .35 night / .4 dawn / .38 dusk for the middle stop) — a 0.03
+   shift in a soft gradient stop, imperceptible, and the price of
+   a mixable stop set. With this, all four boundaries (wrapper +
+   tint) cross-fade; measured max single-step (0.01 of cycle)
+   mean-luminance change fell from 90%→22% of range (day→dusk),
+   49%→18% (dusk→night), 75%→19% (night→dawn), 100%→19%
+   (morning→day) in Yarrow time-series captures.
