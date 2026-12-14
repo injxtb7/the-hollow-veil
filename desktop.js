@@ -128,7 +128,7 @@
     if (!(window.matchMedia && matchMedia('(pointer:fine)').matches)) return;
     hintShown = true;
     var d = document.createElement('div');
-    d.textContent = 'Computer controls — WASD or arrow keys to move, or hold the mouse to steer · E: use / continue talk · Space: dodge · F: attack · I: pack · Esc: pause';
+    d.textContent = 'Computer controls — WASD or arrow keys to move, or hold the mouse to steer · E: use / continue talk · Space: dodge · F: attack · 1: poultice · I: pack · Esc: pause';
     d.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;max-width:92vw;background:rgba(16,13,9,.88);color:#f3e6c8;border:1px solid rgba(232,131,58,.55);border-radius:999px;padding:8px 16px;font:14px/1.35 Georgia,serif;text-align:center;pointer-events:none;opacity:0;transition:opacity .8s';
     document.body.appendChild(d);
     requestAnimationFrame(function () { d.style.opacity = '1'; });
