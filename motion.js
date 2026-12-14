@@ -42,6 +42,8 @@
     if (ch == null) return true;
     if (HV.tileSolid && HV.tileSolid(ch)) return true;
     if (ch === '~' || ch === 'w') return true;
+    var bl = game.area.buildings;
+    if (bl) { var btx = Math.floor(x / TILE), bty = Math.floor(y / TILE); for (var bi = 0; bi < bl.length; bi++) { var bb = bl[bi]; if (btx >= bb.x && btx < bb.x + bb.w && bty >= bb.y && bty < bb.y + bb.h) return true; } }
     return false;
   }
   function solidAt(game, x, y, ox, oy) {
