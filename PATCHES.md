@@ -414,3 +414,54 @@ one already-fixed-by-171 verification.
    by-design roof-perch system (see the Dec 14 sweep note: crow
    home tiles sit on roofs with the `perched` flag unset — a
    standing design judgement for Nick, not the dog bug).
+
+## Build 177 (Gandalf, Dec 17, 2026) — Visible scarred marks, LIVE on the 174 base
+
+Build 177 is the visible-scarred-marks build ONLY, based directly on
+Build 174. Builds 175 and 176 (the Howler art rework) are NOT in this
+build: they remain local (branches `gandalf-175` / `gandalf-176`),
+pending Nick's decision on the Howler's direction and the Working
+Copy push window, because their binary art cannot ride the text-only
+push channel. An earlier stacked version of this patch (on 176,
+branch `gandalf-177`) was the local pilot; this is the same patch
+re-based onto 174 for live. Approved by Nick Dec 17, 2026 ("make them
+moodier first, then push").
+
+The three scarred marks (Widow's Bluff, Devil's Promenade, Pine
+Churchyard) were invisible walk-over zones; a player (Lara) got stuck
+because there was nothing drawn to find.
+
+- **Three ground decals**, one per mark, drawn at the canonical mark
+  centres already used by the hv136 mark-glow (MARK_GLOW): Widow's
+  Bluff (28,26), Devil's Promenade (30,17), Pine Churchyard (26,26) —
+  all inside their existing trigger zones. The same glyph (broken
+  spiral ring crossed by three claw scores, bar beneath) is scored
+  into each surface: bluff rock, road gravel, mossy churchyard
+  flagstone. Woodcut-hatching painterly style matching the world art;
+  no sparkle, no icon, no quest marker. Generated on magenta,
+  chroma-keyed, despilled, 1px alpha-eroded and feather-edged.
+- **Moodier pass (Nick's call):** the decal masters are darkened ~15%
+  versus the pilot and the draw alpha is .85 (pilot: .94), so the
+  marks sit scored INTO the ground instead of reading pale-tan
+  against the dark palette. Masters:
+  `~/workspace/hollow-veil-art-rework/build177-live/`
+  (`process_decals_moody.py`, DARKEN = 0.85).
+- **Rendering hook:** a patch IIFE at the end of hv.js wraps
+  `HV2.Render.drawGroundDecals` (the same wrap pattern as the earlier
+  oilmap decal patch): it calls the original, then draws the area's
+  decal at 112×112 px (3.5 tiles) centred on the mark tile, alpha
+  .85, under props/entities. Trigger zones, MARK_SPOTS and all flag
+  logic (`bluff_seen`/`bluff_traced`, `promenade_seen`/
+  `promenade_light_watched`, `church_seen`/`church_mark_traced`) are
+  untouched. Kill switch: `HV2.VISIBLE_MARKS_177 = false`.
+- **EMBEDDED ART:** the decals are NOT files in `art/`. Their WebP
+  bytes (256×256; 22,418 / 21,132 / 21,588 B = 65,138 B total) ride
+  inside hv.js itself as base64 data URIs (86,852 chars), decoded at
+  runtime into `Image` objects (`HV2.MARK_DECALS_177`) — new art
+  shipped through the text-only push channel. Total hv.js growth vs
+  174: 2,063,910 → 2,151,776 bytes (+87,866 B, incl. ~1 KB of patch
+  code). The pre-read invisibility problem is the bug this fixes; the
+  hv144 post-read haint-blue glow still layers on top as before.
+- Bookkeeping: `HV_BUILD_162` "174"→"177"; sw.js cache
+  `hv-final4-177`; hv.js `?v=` hash recomputed (SHA-1 first-10) in
+  index.html + sw.js.
