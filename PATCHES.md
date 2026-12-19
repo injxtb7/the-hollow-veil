@@ -465,3 +465,91 @@ because there was nothing drawn to find.
 - Bookkeeping: `HV_BUILD_162` "174"→"177"; sw.js cache
   `hv-final4-177`; hv.js `?v=` hash recomputed (SHA-1 first-10) in
   index.html + sw.js.
+
+## Build 178 (Gandalf, Dec 19, 2026) — The Howler rebuilt on the locked 1998-canon master
+
+Branched from `gandalf-177-live` (the live 177 state). This build REPLACES
+the whole 175/176 Howler line: Nick decided Dec 19, 2026 (after the lore
+deep dive found no pre-internet Howler and the horned form traced to a
+confessed 1998 internet hoax) to align the beast to the 1998 canon —
+shaggy black fur, large horns seated on a cat's skull, dark goat-like
+beard, blazing red eyes. The ram-horn / cream-mane / amber-eye design of
+175/176 is superseded and never ships. Art staged at
+`~/workspace/hollow-veil-art-rework/build178-canon/` (WIRING-MANIFEST.md
+there); every piece was generated from the one locked master painting.
+
+- **Faces replaced** (same filenames, new art): in-world sprite
+  `spr122_ridge_howler` (380×360, 24,880 B), defeated pose
+  `spr122_ridge_howler_down` (527×197, 19,626 B — a true generated lying
+  pose, legs folded, eyes closed, NOT a darkened copy), boss chapter card
+  `boss_ridge_howler_108` (1024×1024, 391,084 B — the lantern-on-the-ridge
+  scene the journal leaf and boss encounter display), journal/fallback
+  scene `boss_ridge_howler` (768×1024, 304,970 B), dialogue portrait
+  `portrait_howler` → `art/portrait_howler-2.webp` (384×480, 70,688 B,
+  parchment bust convention), title splash `splash_howler` (720×720,
+  202,274 B), app icon `icon_howler` (512×512, 75,534 B — canon head
+  medallion on dark green).
+- **Icon cascade** regenerated from the new 512 master: apple-touch-icon.png
+  (180), icon-180.png (180), icon-192.png (192), icon-512.png (512),
+  art/ART_FAVICON.png (32), and the embedded favicon + apple-touch-icon
+  data-URIs in index.html refreshed to match.
+- **Meta updates in hv.js:** HV122_SPRITE_META spr122_ridge_howler
+  bytes 21738→24880, w 431→380 (h stays 360); down entry bytes 9394→19626,
+  w 509→527 (h stays 197). ART_META: boss_ridge_howler bytes
+  241114→304970; HV108_ART_META boss_ridge_howler_108 bytes
+  226938→391084; splash_howler bytes 139046→202274; portrait_howler bytes
+  38204→70688; icon_howler bytes 66478→75534. art-inline.js base64 entries
+  regenerated for all seven keys. SPRITE_RIM_LIGHT_122 already had
+  ridge_howler enabled; display-height tuning unchanged — the new sprite
+  keeps the full-height/feet-at-bottom framing.
+- **Tweak (authorized by Nick, "do any tweaks you think need done"):**
+  the sprite's red eyes read dim at sprite scale, so a subtle red glow
+  was painted into the eye positions of the standing sprite only
+  (screen-blend radial falloff, alpha-gated to the silhouette; verified
+  on a dark-ground composite — no key or silhouette damage; this is why
+  the installed sprite is 24,880 B vs the staged 25,236 B). The down
+  pose's eyes are closed by design, so no glow there.
+- **Lore text re-corrected to canon** (minimal edits; the 177-live base
+  still carried the original Grok-era "steer horns" wording):
+  - "A hulking, shaggy, bear-like beast with steer horns and red eyes."
+    → "...with great horns and red eyes." (×5: splash bestiary line,
+    enemy desc, journal/quest bestiary line, boss-card line,
+    OPAL_WRAY_108 line)
+  - "Big and shaggy as a bear, steer horns black against the moon, and
+    red eyes that never once blink." → "great horns black against the
+    moon" (defeat-choice dialogue intro)
+  - "The Ozark Howler is a black-furred, bear-like beast with horns
+    like a steer and eyes like a banked fire." → "with great horns and
+    eyes like a banked fire." (lore_howler_tale)
+  "Red eyes" was already canon and is untouched. No other Howler trait
+  lines contradict the canon design (no amber/cream/mane text exists in
+  this base).
+- **Deliberately NOT in this build:** `title_keyart.webp` /
+  `title_keyart_portrait.webp` backgrounds still carry the old-design
+  Howler silhouette (flagged for Nick's call); `spr122_howler_whelp`
+  stays old design (later creatures batch); `monster_ridge_howler_121` /
+  `haint_ridge_howler` not regenerated (the journal chain never displays
+  them for the Howler).
+- Bookkeeping: `HV_BUILD_162` "177"→"178"; sw.js cache
+  `hv-final4-178`; hv.js `?v=` hash recomputed (SHA-1 first-10:
+  a78ae2d8fb) in index.html + sw.js. Local commit only — NOT pushed,
+  NOT deployed.
+- **LIVE variant addendum (Dec 19, 2026, branch `gandalf-178-live`):**
+  Nick approved pushing 178 live via the embedded-art route (the GitHub
+  push channel carries text only, so the live server's external art
+  files stay at their pre-178 versions). The seven canon Howler images
+  (spr122_ridge_howler, spr122_ridge_howler_down, boss_ridge_howler,
+  boss_ridge_howler_108, splash_howler, portrait_howler, icon_howler —
+  1,089,056 B raw) are embedded in hv.js as base64 data URIs
+  (`HV2.EMBED_ART_178`, kill switch: set it to `false` before load).
+  At parse end the block overwrites those keys in `HV2.ART`,
+  `HV2.HV122_SPRITES` and `HV2.HV108_ART`, so every loader resolves the
+  embedded canon art first and never requests the stale external files
+  or the art-inline fallback for these keys. hv.js 2,151,770 →
+  3,604,564 B; `?v=` hash recomputed (SHA-1 first-10: c94f6dec81) in
+  index.html + sw.js; cache name unchanged (`hv-final4-178`). Only the
+  four text files (hv.js, index.html, sw.js, PATCHES.md) were pushed.
+  Icon note: index.html's favicon + apple-touch-icon are data URIs and
+  carry the new canon icon in this push; the PWA manifest's external
+  icon-192.png / icon-512.png files still serve the previous icon on
+  the live server until the Working Copy window ships the binaries.
