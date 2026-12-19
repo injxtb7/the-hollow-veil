@@ -553,3 +553,41 @@ there); every piece was generated from the one locked master painting.
   carry the new canon icon in this push; the PWA manifest's external
   icon-192.png / icon-512.png files still serve the previous icon on
   the live server until the Working Copy window ships the binaries.
+
+## Build 179 (Gandalf, Dec 19, 2026) — Game icon swapped to the full-bleed Howler face, LIVE
+
+Branched from `gandalf-178-live` (the live 178 embedded-art variant).
+Nick's call Dec 19, 2026: the 178 medallion icon (canon head in a ring on
+dark green) reads muddy at home-screen size — a coin inside a square — so
+the game icon becomes the full-bleed face instead: the same canon Howler
+head (shaggy black, close-set ridged horns, dark goat beard, blazing red
+eyes) filling the whole frame edge to edge, no ring, no margin. New
+master in `~/workspace/hollow-veil-art-rework/howler-rework/`
+(`media-generation-turn-the-first-image-into-a-fu-...webp`, 1600×1600).
+
+- **Icon art replaced:** `art/icon_howler.webp` (512×512, 75,534 →
+  112,698 B) regenerated from the full-bleed master (WebP q90, same
+  format as the 178 staged icon). The full icon cascade was regenerated
+  with it: apple-touch-icon.png (180, 68,882 B), icon-180.png (180),
+  icon-192.png (192, 78,999 B), icon-512.png (512, 592,905 B),
+  art/ART_FAVICON.png (32, 2,104 B) — the binary files are correct in
+  the tree for the Working Copy window; only text ships today.
+- **Live-variant surfaces swapped:** the `HV2.EMBED_ART_178` embedded
+  data URI for `icon_howler` now carries the new full-bleed bytes (the
+  embed block keeps its name and kill switch — only the icon payload
+  changed); ART_META icon_howler bytes 75534→112698; the art-inline.js
+  `icon_howler` entry regenerated to match; index.html's embedded
+  favicon + apple-touch-icon data-URIs refreshed from the new files
+  (verified byte-identical to the tree's PNGs).
+- **Nothing else changed:** the other six embedded canon images, all
+  gameplay, and all 178 art/text are untouched.
+- Bookkeeping: `HV_BUILD_162` "178"→"179"; sw.js cache
+  `hv-final4-179`; hv.js `?v=` hash recomputed (SHA-1 first-10:
+  1ce1bd0c58) in index.html + sw.js. Only the four text files (hv.js,
+  index.html, sw.js, PATCHES.md) were pushed.
+- Icon note (unchanged from 178): index.html's favicon + apple-touch-icon
+  are data URIs and carry the new full-bleed face in this push; the PWA
+  manifest's external icon-192.png / icon-512.png files still serve the
+  previous (medallion) icon on the live server until the Working Copy
+  window ships the binaries. An already-added home-screen shortcut
+  keeps its snapshot icon until it is re-added.
