@@ -642,3 +642,46 @@ external keyart files stay old, so the embed serves the new art).
   18c7fb6c8b) in index.html + sw.js. Only the four text files (hv.js,
   index.html, sw.js, PATCHES.md) were pushed. No gameplay, tuning,
   or world changes.
+
+## Build 181 (Gandalf, Dec 19, 2026) — Portrait title keyart redone single-pass (wash fix), LIVE via the embedded route
+
+Build 180's portrait keyart reached the title screen through three
+generative edit rounds plus an upscale, and on Nick's phone it read
+grainy and washed-out next to the old art: its blacks were measurably
+lifted (darkest-decile mean luminance 0.66 and p10 1.79, vs the
+original painting's 0.60 / 1.65). Nick approved a redo made from the
+ORIGINAL 176 painting in effectively one beast-swap pass (plus one
+horns-only correction pass) — "We'll see. Put it live," Dec 19, 2026.
+
+- **Portrait keyart** `title_keyart_portrait` — the approved redo
+  installed at 1179×2556, WebP q80: 353,302 → 413,960 bytes. Same
+  scene, same canon Howler (low-slung, head low, horns sweeping
+  up/back, red eye, corrected scale); deep blacks restored —
+  darkest-decile mean 0.54 and p10 1.65 on the installed file, sitting
+  with the original (0.60 / 1.65), not with build 180 (0.66 / 1.79).
+  ART_META bytes updated to exact (413,960). Both art channels carry
+  the new art (art/*.webp + art-inline.js, verified byte-identical),
+  and the `HV2.EMBED_ART_178` payload for this key was replaced with
+  the new bytes (mechanism and kill switch unchanged; 9 keys).
+- **Landscape keyart audited, left untouched:** the 180 landscape was
+  a single edit at native 1280×720, and the numbers say it never
+  caught the wash — darkest-decile mean 2.24 vs the original's 2.57
+  (its blacks are slightly deeper, not lifted), p10 4.72 vs 5.01,
+  p25 10.65 vs 10.94, mean luminance 34.64 vs 34.61, share of pixels
+  under luminance 32 identical at 54.8%. No redo, no anchor change:
+  EYE.title_keyart stays [865, 144].
+- **TitleEye portrait re-measured** on the installed file: the
+  painted eye moved (red-cluster centroid (787.2, 669.2) from a tight
+  6-pixel saturated-red cluster; visual-grounding fix (787.6, 674.8)
+  agrees; marked crop on file) vs the 180 anchor (791, 648) —
+  `EYE.title_keyart_portrait` updated [791, 648] → [787, 669], and
+  the index.html `.is-portrait-art` CSS fallbacks (box + wrap) went
+  with it: --eye-x 67.10% → 66.75%, --eye-y 25.35% → 26.17%.
+  CABIN anchor verified unchanged (warm-glow centroid within method
+  noise of (902.5, 929.5), same as the 180 file under identical
+  measurement).
+- Bookkeeping: `HV_BUILD_162` "180"→"181"; sw.js cache
+  `hv-final4-181`; hv.js `?v=` hash recomputed (SHA-1 first-10:
+  27e99c2f6e) in index.html + sw.js. hv.js 4,462,731 → 4,543,607
+  bytes. Only the four text files (hv.js, index.html, sw.js,
+  PATCHES.md) were pushed. No gameplay, tuning, or world changes.
