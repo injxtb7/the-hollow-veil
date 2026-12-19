@@ -591,3 +591,54 @@ master in `~/workspace/hollow-veil-art-rework/howler-rework/`
   previous (medallion) icon on the live server until the Working Copy
   window ships the binaries. An already-added home-screen shortcut
   keeps its snapshot icon until it is re-added.
+
+## Build 180 (Gandalf, Dec 19, 2026) — Canon Howler in both title keyarts, LIVE via the embedded route
+
+The title screens were the last surfaces still showing the old-design
+beast (the howling bull-horn silhouette on the rock). Nick locked the
+new portrait keyart sample by 👍 on Dec 19, 2026 after two directed
+fixes (posture/horns, then shrink the beast ~8%); this build installs
+that locked sample and a landscape keyart made to match, and ships
+both through the build-178 embedded-art route (the live server's
+external keyart files stay old, so the embed serves the new art).
+
+- **Portrait keyart** `title_keyart_portrait` — the locked sample
+  installed as-is (no regeneration): the canon Howler on the rock —
+  low-slung shaggy cat body, head low and forward, horns thick at the
+  base sweeping up and back, one red eye — with Lara, the cabin and
+  the moon untouched. Resized 1040×2256 → 1179×2556 (same dimensions
+  as the file it replaces), WebP q80: 325,108 → 353,302 bytes.
+  ART_META bytes updated to exact (its field was stale at 513,344).
+- **Landscape keyart** `title_keyart` — an edit of the existing
+  painting, not a new scene: same composition (Lara with staff and
+  lantern, cabin, moon), only the beast on the rock swapped to the
+  canon Howler matching the locked portrait sample (watching posture,
+  head low, ~8% smaller than the beast it replaces). Same dimensions
+  1280×720, WebP q80: 176,446 → 253,092 bytes, ART_META updated.
+  Both art channels carry the new art (art/*.webp + art-inline.js,
+  regenerated and verified byte-identical per key).
+- **TitleEye anchors re-measured** on the final files (red-cluster
+  centroid, cross-checked): landscape eye (865, 144) vs the old
+  overlay (944.5, 93.5) — outside tolerance, `EYE.title_keyart`
+  updated [944.5, 93.5] → [865, 144]. Portrait eye (791, 648) vs
+  (869.5, 610) — outside tolerance, `EYE.title_keyart_portrait`
+  updated [869.5, 610] → [791, 648], and the matching CSS fallback
+  defaults in index.html's `.is-portrait-art` rules (box + wrap) went
+  with it: --eye-x 73.75% → 67.10%, --eye-y 23.87% → 25.35%.
+  CABIN anchors verified unchanged: landscape warm-glow centroid
+  (1006.4, 437.1) vs the old art's (1006.7, 437.5) — the cabin did
+  not move; portrait centroid (905.2, 934.3) sits ~5 px from the
+  existing anchor (902.5, 929.5) — no coordinate change.
+- **Embedded route extended:** the `HV2.EMBED_ART_178` block in hv.js
+  gains `title_keyart` and `title_keyart_portrait` entries carrying
+  the new bytes (9 keys total; mechanism and kill switch unchanged —
+  setting `HV2.EMBED_ART_178` to `false` before load still disables
+  the whole block). The apply loop overwrites `HV2.ART` for both
+  keys at parse end, so the title screens resolve to the embedded
+  art ahead of the stale external files and the art-inline fallback.
+  hv.js 3,654,117 → 4,462,731 bytes.
+- Bookkeeping: `HV_BUILD_162` "179"→"180"; sw.js cache
+  `hv-final4-180`; hv.js `?v=` hash recomputed (SHA-1 first-10:
+  18c7fb6c8b) in index.html + sw.js. Only the four text files (hv.js,
+  index.html, sw.js, PATCHES.md) were pushed. No gameplay, tuning,
+  or world changes.
