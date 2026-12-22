@@ -3373,3 +3373,89 @@ verified end to end). Kill switch for the whole layer:
   build 215's payload (sha 65c2fa8f8f).
 - Bookkeeping: LOCAL ONLY — nothing pushed. Ships via Working Copy from the
   staged package (manifest in ~/workspace/hollow-veil-217-test/).
+
+## Build 218 — hound walk frames + mark-read gate (fix build)
+
+Local fix branch `gandalf-218-local` off build 217 (`dc6eced`), from the
+Dec 22 cloud sweep suspects + Nick's own iPhone finding. Two code fixes,
+two suspects cleared as working-as-designed, one report-only. No game
+text, dialogue, or lore wording changed.
+
+### 1. Hound walk frames (Nick-confirmed iPhone defect — FIXED)
+
+The ambient porch hound (Yarrow Crossing + Ila's Cabin) slid across the
+ground in his laying pose while the motion layer's prowl routine moved
+him: `art129Key` had moving branches for birds, deer and the cat, but
+none for the hound, so he always drew the single laying sprite
+`c129_hound`. Nick chose painted frames (the cat's build-215 treatment).
+- art129Key: hound branch — while `c._mv.moving` (motion.js trackPhase)
+  and the frame set is registered, alternates `c129_hound_walk_a` /
+  `c129_hound_walk_b` on the critter's movement phase; kill switch
+  `HV2.HOUND_WALK_218`; any missing piece falls back to the laying
+  sprite, so the build stays correct without the art.
+- Both frames installed (Nick approved walk_a Dec 22; walk_b same
+  pipeline): `art/c129_hound_walk_a.webp` (3,102 B) +
+  `art/c129_hound_walk_b.webp` (3,194 B), 121x64 RGBA — ART129 anchor
+  entries (copied from the base hound: s .331, mid -.5, bot 25, v 130;
+  ground-line tuning is Nick's phone judgement), HV129_ART_META,
+  HV129_ART paths, art-inline.js assignments, DATA embed (census
+  352 -> 354), sw.js precache.
+- Tests: fallback proven (walk keys deleted in-page: laying sprite
+  still renders while moving); both files fetch HTTP 200 and decode;
+  alternation proven with controlled solid-colour art swapped into the
+  two keys — 90 production-draw frames under real displacement: walk_a
+  45, walk_b 44, 1 transitional. Real-art look is Nick's phone check.
+
+### 2. Mark-read toast fired without recording (FIXED)
+
+Pressing USE anywhere in Pine Churchyard / Widow's Bluff / Devil's
+Promenade toasted "Mark read: ... (0/3)" while nothing recorded: the
+base interact's area-wide mark branches set the `*_seen` flag and
+toasted unconditionally, and the hv103 layer's freeze-guard silently
+swallowed the flag set (the designed interaction is standing on the
+stone — `HV2.readMarkHere` / `MARK_SPOTS`). The three base branches
+now also require `HV2.atMarkSpot(area, tile)` when the mark layer is
+active (kill-switch-off preserves the original area-wide behaviour).
+Tests: off-spot USE in all three areas records nothing and fires no
+toast; on-stone USE at Pine Churchyard sets church_seen, count 1,
+toast "Mark read: Pine Churchyard (1/3)".
+
+### 3. Simple Poultice — NOT A BUG (working as designed)
+
+Proven by execution, not just reading: a Yarb Doctor at 28/112 Blood
+pressed hotbar slot 1 and healed to 50/112 — exactly 22 = the rank-1
+20%-of-max fraction, instant, via `HV2.healUnit` (the heal is instant
+in code; the over-time wording in the mechanics note is the disputed
+reading, flagged there already). Full-Blood guard spent 0 veil and
+toasted. Wake-after-death restores 60% Normal / 40% Hard by design.
+The sweep's no-heal observation most likely hit the cast cost gate
+(veil 6 / stam 4 after the Gallows fight) or a non-play-mode press;
+its "~25% Blood" estimates contradict the 60% wake code, so its Blood
+readings were unreliable. No change.
+
+### 4. Unwritten-page art — deliberate design, NOT changed
+
+The folded Hill Book renders unwritten entries with the real plate
+under the `is-ink` treatment (sepia / desaturated / blurred / faded —
+the sketch-until-met look), in the leaf and the index thumbnails
+alike. Report-only per Nick's call; renderer untouched.
+
+### 5. Touch controls vanishing in the cloud sweep — NOT A BUG
+
+Code audit: only three functions touch `#touch` (showTouchPlay rebuild,
+hideTouch, showRhythmTouch); hideTouch is called only by non-play
+overlays (title, rhythm end, credits, tally), and every return-to-play
+transition re-shows — including the wake path (`maybeShowTouch`). No
+combat/death path hides them permanently. Behaviour test (touch
+context): controls render in play, hide on hideTouch, and are rebuilt
+by maybeShowTouch. The sweep's loss was the desktop cloud browser: the
+touch gate (`shouldUseTouch`) never opens there without a real touch,
+and once the sweep reloaded, nothing re-armed it. No change.
+
+### Bookkeeping
+
+- Build string 218; hv.js SHA-1 (first 10) `e40ff81154` in index.html
+  + sw.js; cache `hv-final4-218`; hv.js 30,794,498 B; embed census 354.
+- `node --check` clean on hv.js / art-inline.js / sw.js. Tests in
+  ~/workspace/hollow-veil-218-test/ (run218*.js, results-*.json).
+- LOCAL ONLY — nothing pushed. Nick ships via Working Copy.

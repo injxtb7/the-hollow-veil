@@ -5,11 +5,11 @@
    hv126: the game script is versioned (./hv.js?v=<hash>, filled in by build.js) and every
    lookup reads THIS cache only, so an older version's cache can never serve old code.
    Art is warmed after activation, best effort, so one slow file cannot fail the install. */
-const CACHE = 'hv-final4-217';
+const CACHE = 'hv-final4-218';
 const ASSETS = [
   './',
   './index.html',
-  './hv.js?v=c823f7c2d2',
+  './hv.js?v=e40ff81154',
   './desktop.js?v=5717428a3b',
   './motion.js?v=f252744667',
   './guide.html',
@@ -64,6 +64,8 @@ const ART = [
   './art/c129_heron_fly.webp',
   './art/c129_heron_fly_b.webp',
   './art/c129_hound.webp',
+  './art/c129_hound_walk_a.webp',
+  './art/c129_hound_walk_b.webp',
   './art/c129_jay.webp',
   './art/c129_jay_fly.webp',
   './art/c129_jay_fly_b.webp',
