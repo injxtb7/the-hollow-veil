@@ -6420,3 +6420,603 @@ Verification (harness, 393x852, zero page errors in every run):
 - Layer inventory on the final tree: WINDOW_FIX_233,
   ENTRY_BREATH_233, TITLE_SHADE_233, LETTER_SEAL_233 all default on;
   building wrap, Theme.set wrap and layout wrap all installed.
+
+## Build 234 — title shade, round 2 (HV2.TITLE_SHADE_234)
+
+One appended layer at the end of hv.js (after the 233 layer) plus
+companion CSS in index.html. (Build 234 also carries the turn-based
+tuning, battle-visibility, window-steady and boot-screen jobs;
+their sections follow this one.)
+
+Title shade round 2 (HV2.TITLE_SHADE_234, default on). Nick, on live
+233 from his iPhone at real-world brightness: the Howler is STILL a
+black mass in the lower third — face gone, eyes only. Round 1's own
+caveat named the risk (harness insets placing the face higher than
+his phone does); round 2 measured from HIS geometry instead.
+Reproduction (harness, 393x852 @DSF3, iPhone UA, --sat 59px / --sab
+34px stamped from the first frame, seeded save so the menu carries
+Continue + caption like his screenshot): menu measures 40.8-57.7%
+of screen height (his screenshot: ~41-57%), the art wrap carries
+translateY(+28px) — the 232 layout's downward ease — and the eye
+dots land at 76.7% of screen height, INSIDE the 233 fade's box
+(top at 74%). The muzzle/beard ride the fade's rising band and its
+two grain overlays. The painting's face band is near-black to begin
+with (mean luminance 17-24/255 with the fade hidden entirely), so
+the ~6-8% the 233 fade + grain still took was enough to crush it at
+phone brightness; in the 233 half-brightness crop the grain's line
+grid is plainly visible across the muzzle.
+
+Fix: supersede the grade, don't stretch it. The layer keeps a
+second class, .hv234-shade, on the title screen (same hook points
+as 233: layoutTitleArt + TitleEye.apply wraps, interval, resize).
+The companion CSS (.title-screen.is-portrait-art.hv234-shade
+.title-ink-fade, after the 233 rule) shrinks the fade element to
+the bottom 16% of the screen and re-grades it: alpha 0 from the
+box top (84% of screen height) until 55% of the box (~93% of
+screen height), reaching only 0.25 at the very bottom edge, behind
+the build footer and the gear. The grain overlays are NOT carried
+into the new rule — over the beard's lower fringe their dark lines
+were part of the crush, and the remaining sliver doesn't need
+them. Painting untouched, layout untouched, landscape title
+untouched (the rule is portrait-scoped).
+
+Verification (same harness, zero page errors in every run):
+- Flag on: classes "hv233-shade hv234-shade" both present; fade
+  box measures top 84.0%, height 16%. Face-band pixel audit
+  (x 20-55% of width, 2% bands): build 234 vs the same shot with
+  the fade hidden — luminance ratio 1.00 in every band from 74%
+  to 90% of screen height; the face is now pixel-identical to the
+  bare painting. (233 measured 0.92-0.96 across the same bands.)
+  Eyes region 24.2 vs no-fade 24.1 (233: 22.9); beard region 17.6
+  vs no-fade 17.5 (233: 17.0).
+- ~50%-brightness simulations (pixel values halved): in the 234
+  face crop the horns, both eyes, muzzle and beard all read, with
+  no overlay banding; in the 233 crop the grain grid still prints
+  across the muzzle. The face now reads exactly as well as the
+  painting itself reads — the overlay takes nothing.
+- Flag off (HV2.TITLE_SHADE_234 pre-seeded false): .hv234-shade
+  never lands, fade measures top 74% / height 26% — build 233
+  behaviour restored exactly.
+- Insets used and why: --sat 59px / --sab 34px are the iPhone
+  Dynamic Island / home-indicator safe areas for a 393x852 phone
+  (Nick's screenshot is 1179x2556 = 393x852 @3x), stamped via init
+  script from the first frame rather than after load, so every
+  layout pass (including the 232 menu placement and its downward
+  ease of the art) runs with the phone's real geometry.
+
+Files changed vs build 233: hv.js, index.html, sw.js, PATCHES.md.
+No art, no media.
+
+## Build 234 — turn-based tuning on easy (HV2.TB_TUNE_234)
+
+One appended layer at the end of hv.js (after the shade layer).
+Nick's first real play of live 233, on EASY (story), level 1: dead
+inside two battles — a feral hog + joint snake pair, then a 2x cave
+creeper fight that left him at 25/112 and a follow-up hog that
+finished him. He likes the turn-based system; this is numbers only.
+
+Why easy failed (measured, harness 393x852, level-1 'yarb' hero,
+112 HP, attack-the-mark play): EASY's scaling DOES reach turn-based
+fights — foes spawn at story's x0.8 HP / x0.75 damage and TB enemy
+hits run through the real Game._harmHero. The failure is fight
+LENGTH. The shipped sturdiness rule prices ordinary foes in hero
+hits (2 hits for small foes, 3 for ordinary, 4 for 80+ HP brutes)
+but then clamps the multiplier to a x1.5 FLOOR — and whenever the
+honest price costs less than 1.5x real HP, the floor silently
+overrides the price. At level 1 on story: feral hog RT 56 HP,
+hero hits for 12, priced at 3 hits (36) — the floor stretched it
+to 84 HP = 7 hits. Joint snake: priced 3 hits, floored to 44.
+Cave creeper: priced 3 hits (39), floored to 41-51. Meanwhile every
+foe acts every round, so each phantom hit costs the hero another
+6-24 damage absorbed. The same pair in real-time cost 4-10 damage
+total; in turn-based it cost 93-104 (3 runs: wins at 18.6 / 7.6 /
+13.6 HP of 112 — and worse rolls die, as Nick's did).
+
+Fix (smallest lever the numbers justify): on STORY only, the layer
+reprices each non-boss foe at its design price — multiplier =
+clamp(perHit x wantHits / realHp, 0.5, 5), applied by rescaling
+hp/hpMax at the priced multiplier (damage fraction preserved;
+_tbOrig kept truthful so closeBattle's restore stays exact).
+The layer wraps the three battle-opening hooks outside the TB
+layer's own wraps and re-checks on a slow interval (split
+adoptees). It never hardens a foe: where the shipped multiplier
+already equals or beats the price (joint_bit, priced 2 hits,
+shipped 30 HP), the foe is left alone. Bosses are untouched
+(their clamp [x0.6, x2.5] already honours the 10-hit price —
+Momo measures mul 0.69, 110 HP = 10 hits, before and after), the
+teach wisp's x3 flat is untouched, and hollow/hard/iron are
+untouched by construction (the repricing is difficulty-scoped).
+Enemy damage, the gather rule and real-time combat are unchanged.
+HV2.TB_TUNE_234=false restores build-233 combat exactly (proven:
+flag off, the pair is back to 84/44 and plays out as before).
+
+Verification (harness, zero page errors in every run):
+- Hog+snake, story, x3: BEFORE wins at 18.6/7.6/13.6 HP (11-12
+  rounds). AFTER: hog 36 (3 hits), snake 42 (3 hits), bit 30
+  (2 hits, unchanged); WINS at 45.2 / 41.2 / 56.6 HP (7 rounds).
+- 2x cave creeper, story, x2: BEFORE 41 HP each (4 hits), hero
+  ends 72/69. AFTER: 39 each (3 hits), hero ends 81/84.
+- The chain (creeper pair -> hog, no healing), story, x2: BEFORE
+  ends at 36 HP at harness spec (and killed Nick at his). AFTER:
+  leg 1 ends 84, the hog ends 72/68 — the chain no longer kills
+  a straightforward easy player.
+- Hollow contrast x1: hog 105 / snake 54 — build-233 numbers,
+  unchanged.
+- Boss sanity (Momo, story, L1): 110 TB HP, 10 hits to kill,
+  deals 8-13/hit; the facetanking harness hero won at 41 HP and
+  levelled — shipped boss balance, not softened.
+- Real-time comparison stands from the investigation: the same
+  pair with the TB kill switch off cost 4-10 damage total.
+
+Observed wart, NOT fixed (out of scope): the TB battle log can
+print a fractional damage line ("0.1999... damage") — hero HP is
+a float in the base game (real-time leaves float HP too); only
+the log's raw print shows it. A display-rounding edit inside the
+TB layer's foeActLine is the whole fix, for a future build.
+
+## Build 234 — battle visibility (HV2.TB_VIS_234)
+
+Same appended layer (a runtime-injected <style> + a slow watcher).
+Nick: "When you kill one cave creeper while fighting two, you
+can't see the second one when the first one dies."
+
+Mechanism (reproduced and measured in the harness): it is the
+death animation's own layout. When a foe dies, markDown swaps its
+figure's <img> to the down (corpse) art — for the cave creeper
+that art is much wider of aspect (462x252) than the standing art
+(438x360), and since figure height is fixed, the dead figure's
+box grows ~44px wider. The stage's foe row is a non-shrinking
+flex row docked to the right; the wider corpse shoves the
+survivor past the stage's right edge, where overflow clips it —
+post-kill probe: survivor at x=334 of a ~381px panel, only ~53px
+of its 129px showing (Nick's screenshot: legs at the edge). The
+fight continued correctly; the sprite was off-stage.
+
+Fix: as the corpse fades (.down, opacity transition .8s), its
+figure also collapses sideways to width 0 over the same .8s (the
+watcher pins the figure's current width first so the transition
+has a definite start), and the survivor glides back into view.
+Post-kill probe after: dead figure width 0, survivor at x=209,
+fully on stage (screenshot: survivor centre-stage with name chip
+and HP bar while the log narrates the kill).
+Header pill: Nick's screenshot also showed the target-HP bar as a
+broken red/black blob — reproduced: the header is a flex row of
+[nowrap foe name][flex bar][turn pill]; a long name ("the middle
+cave creeper") crushed the bar to 2px wide. The layer's CSS gives
+the name min-width:0 + ellipsis and the bar a 72px floor; the
+probe now measures the bar at 72px with "39 / 39" legible.
+HV2.TB_VIS_234=false (or removing the injected style) restores
+the shipped stage behaviour.
+
+## Build 234 — window light flicker (HV2.WINDOW_STEADY_234)
+
+Same appended layer (an outermost Render.building wrap). Nick,
+two screenshots seconds apart at night in Yarrow: a lit window
+DARK in one, LIT GOLD in the next — "They flicker on and off as
+you move past." Same pipeline as 233's floating panes, different
+symptom.
+
+Mechanism (proven by instrumentation, not guessed): the pane
+recorder's list is per-frame and complete — buildings repaint
+every frame, there is no distance culling and no chunk cache.
+The toggle is the cover-fade feather. Walking the south street
+past the general store, the hero crosses the store's fade feather
+for a long stretch (hx ~352-565): the store paints through
+Render._blitLocal onto a 412x438 scratch canvas (stack-captured:
+store -> _drawFalseFront -> _drawCabin -> win), and under 233's
+suppression (correct, and kept) none of those panes are recorded
+— so for the whole stretch the store's windows get no glow
+overlay and read DARK; stepping out of the feather restores
+direct paints and the glow pops back on: LIT. On/off switching
+exactly as the hero crosses the feather boundary.
+
+Fix: while a building is in its fade (coverAlpha < .995) on the
+MAIN canvas, the layer repaints that one building once more,
+invisibly — zero-area clip AND zero alpha, with coverAlpha:1 —
+purely so the build-163 recorder hears its gold panes in true
+main-canvas coordinates and the ordinary lighting pass draws the
+halo as usual. The recorder can only ever hear main-canvas paints
+from this layer, so floating panes remain impossible (233's
+invariant is preserved, arguably strengthened). The halo is drawn
+by the base pipeline itself, so fade and non-fade frames are
+pixel-identical in treatment (same hash, same flicker warmth).
+Gated to lit hours when Game.isNight/isDusk answer, and to
+HV2.WORLD_163_WINDOWS not being off.
+Verification (night walk harness, zero page errors): BEFORE,
+main-canvas pane count dropped 13 -> 11 for the whole fade
+stretch; AFTER, 13 on every frame of both walks, screenshots show
+the store's windows lit gold through the fade. The 233 spot check
+was re-run at the DSF-3 inn spot (hero 842,304, coverFade
+0.50 -> 0.35): panes recorded on the main canvas, halos on the
+faded inn's true windows, no floaters. HV2.WINDOW_STEADY_234=false
+restores the flicker (pane count drops to 11 again) = build-233
+behaviour exactly.
+
+## Build 234 — boot screen, Direction A2 (html.hv234-boot)
+
+index.html only: new DOM inside #boot-splash + companion CSS +
+one gate line in the boot inline script. Nick approved Direction
+A2 from the loading-screen sample (the lantern composition with
+the seam blended out) and this wires that composition as live
+DOM/CSS in the game's own idiom: ink-green ground grade with the
+sample's centre lift; the shipped boot lamp (the lampSrc art and
+its own glow/pool/flame children, untouched) repositioned to the
+sample's spot — 196px wide, top at 34.7% — hung on a dark cord
+that passes behind the approved wordmark (art/title_logo.webp,
+already a boot-preload asset, no new files, no precache change);
+the kindling line (176px gold track, one breathing glow segment,
+indeterminate — no percentage) over the Gaegu line "Lighting the
+lantern..." set with three periods (the self-hosted Gaegu subset
+has no U+2026 glyph). The A2 seam cure is baked into the mist:
+each band's alpha is windowed by a sin^2-shaped mask — exactly 0
+at the band's top and bottom rows, full only mid-band — so no
+band edge can print a straight line at any height. The sample's
+per-pixel grain is the one element not carried. Gate:
+html.hv234-boot, added by the boot inline script unless
+?boot234=0 or window.__hvBoot234===false — flag off restores the
+old boot screen exactly (verified by screenshot: lantern alone,
+centred, as shipped). The separate iOS splash.png (old ram-horn
+design) is a different surface and was NOT touched, per brief.
+Verification (harness 393x852, zero page errors): the A2 splash
+held and screenshotted (wordmark, cord, lantern, line, text all
+in place); seam test on the live screenshot — the single-row
+luminance step at y=300 (mist band 1's top edge, the handle
+height) measures -0.03, vs +4.59 in Direction A; band 2's bottom
+edge measures <=0.99; the only larger steps in the zone are the
+lantern painting's own features, present in the old screen too.
+Half-brightness version holds up (the lantern carries its own
+light). Boot -> title flow verified end to end (Build 234 title,
+splash hidden cleanly).
+
+Files changed vs build 233: hv.js, index.html, sw.js, PATCHES.md.
+No art, no media.
+
+## Canopy sample (unnumbered — NOT a build) — true crown rework, Yarrow only (HV2.CANOPY_SAMPLE)
+
+Sample-first, Nick's call Dec 26, 2026. Playing live 233 he judged the
+rollout's trees "a lot like the originals" — correctly: the 222 pass
+engraved inside the base painters' shapes and changed no silhouette.
+Offered the fork (turn the engraving up vs a true canopy rework), he
+chose the rework, sampled on Yarrow Crossing like the 221 ground.
+
+One appended layer at the end of hv.js wraps Render.tree. In
+yarrow_crossing only, while HV2.CANOPY_SAMPLE !== false, trees are
+painted by two sample painters instead of the remembered chain:
+
+- Oak: the crown is rebuilt from six layered boughs per variant —
+  broader (~130 local units wide vs ~90) and taller (tops to -132 vs
+  -98), scalloped lower rims so the masses read as hanging foliage
+  rather than ellipse blobs, a deepened core inside every bough, the
+  222 hand carried in (two engraved hatch passes + the fine 222 pass,
+  gradient fall, gold flecks, rim light, trunk grain), and two longer
+  limbs reaching into the crown so the masses sit on visible wood.
+  Trunk below the limbs, roots and ground shadow are the base
+  painter's own.
+- Cedar: the tier stack is rebuilt wider (skirts to 36 half-width vs
+  28) and taller (tops to -96 vs -74), five/six tiers with downturned
+  tips and air between tiers, same engraved hand. Cedar still reads
+  cedar, oak still reads oak; the species never trade shapes.
+
+Same seed stream as the base painters (variant, scale, flip consumed
+identically), so every tree is itself: same tile, variant, size class
+and lean. Positions, footprints and collision are the grid's and do
+not move. Cover-fade trunk/canopy alphas are honoured through
+Render._blitLocal under sample-only cache keys (kT/kC/kU/kD), so
+walking behind a Yarrow tree fades the new crown exactly as before.
+The flag is read per draw: HV2.CANOPY_SAMPLE = false restores build
+234 exactly, and every other area keeps the remembered painters even
+with the flag on. hv.js ?v= hash recomputed (e847a8ba7e) in
+index.html + sw.js; build identity stays 234, cache hv-final4-234.
+Nothing pushed; this is a verdict sample.
+
+Verification: harness 393x852, zero page errors — see
+~/workspace/hollow-veil-canopy-sample/ (dawn/day/dusk on-off pairs
+from identical camera/state, tree census, strain notes).
+
+## Build 235 — Canopy rollout: the crown rework goes everywhere, with the two adjustments (HV2.CANOPY_235)
+
+Nick approved the recommendation verbatim (Dec 26, 2026): roll the
+canopy sample out to the whole map as its own build, after 234, with
+(1) the dusk lightened a notch and (2) the cover-fade box fixed. This
+build is the sample layer promoted in place — same appended layer at
+the end of hv.js, same painters, same seed stream — with the
+yarrow_crossing-only scope removed. Every area that draws trees wears
+the new crowns (26 of 33 areas; census in the sample README's terms:
+post_oak_ridge 48, white_stag_woods 57, howler_run 47, cedar_glade 45
+...). The 7 areas with no trees (fog_caves, spanish_mine,
+gowrow_ravine, yocum_vault, underground_river, under_karst,
+harthall_hearth) never call the painters — verified below.
+
+Flags (all read per draw): HV2.CANOPY_235 (default on) is the build
+flag; the sample's HV2.CANOPY_SAMPLE = false is still honoured as the
+same off switch. Either off = the remembered painters and the
+remembered fade, exactly (both wraps are pure pass-throughs when
+off). Sub-flags HV2.CANOPY_235_DARKEASE / HV2.CANOPY_235_FADEBOX
+(default on) revert just their adjustment.
+
+### Adjustment A — the dusk, lightened a notch
+
+A smooth dark-phase weight w(t) is read from state.world.time at
+paint time, aligned to the game's own build-173 phase bands (dusk
+.66–.84, night .84–.20): w = 0 across t in [.24, .64] (morning/day —
+dawn .26 and midday .5 are untouched, the sampled richness stands),
+w = 1 across deep dusk/night (t >= .74 or t < .14), smoothstep ramps
+between. At weight w the painters ease exactly the two knobs the
+sample named:
+- deepest core alpha x (1 - .34w): oak .38 -> .251, cedar .30 -> .198
+  at full weight;
+- third hatch pass x (1 - .50w): oak .20 -> .10, cedar .22 -> .11 at
+  full weight.
+The fade-blit cache keys (kC/kD) carry a phase bucket (|w0..|w4) so a
+ghosted crown never reuses another phase's paint.
+Measured (Yarrow grove, dusk t=.75, DARKEASE off vs on): 6.99% of
+frame pixels change; of the changed pixels 83% get lighter, mean
++25.3 luminance (0–255). The bottom-of-frame crowns keep their
+silhouette and gain back their internal scallop/hatch structure —
+dark, not flat.
+
+### Adjustment B — the cover-fade box, grown to the crowns
+
+Mechanism, measured first: Render.coverFade tests the actor's 32x54
+box against a fixed 190x204 box hung at (baseX-95, baseY-220), full
+ghost (.35) on overlap, smoothstep feather over 32px outside it. The
+new crowns reach baseY-396 at the largest oak scale (local top -132 x
+scale 3.0). A hero standing behind a crown's upper reaches — sprite
+visibly under the top boughs — could stand 36px+ short of the old
+box's feather and the crown stayed at alpha 1.0 over him. (The
+sample's fade-day framing, hero one tile behind the trunk, was
+already inside the old box; the defect lives further north, which is
+why the pair there looked almost right.)
+
+The fix wraps Render.coverFade in the same layer. The tree-canopy
+call is the only coverFade call in the game with a 190x204 box (the
+only other callers: the trunk's 48x128 and buildings' own boxes —
+never touched). For that call alone, the box is recomputed per tree:
+the caller hands over (baseX-95, baseY-220), so the tile is exact;
+species, variant, scale and flip are replicated from the same seed
+stream the painters consume (oak: rng("oak"+seed), scale
+2.15+rng()*.85, flip from the next draw; cedar: rng("cdr"+seed),
+scale 1.95+rng()*.75), the crown's true local extents are taken from
+OAK_BOUGHS / CEDAR_TIERS (with stroke/rotation margins), scaled to
+world px, and UNIONED with the old box — the result can only grow,
+never shrink. Boxes are cached per area+tile. No tree at the derived
+tile, or any error: the call passes through with its original
+arguments, untouched.
+
+Measured on the sample's own tree, the (2,11) Yarrow oak (variant 1,
+scale 2.434): its box grows 190x204 -> 258x317 (top -220 -> -333).
+- F1 (the sample's fade-day framing, hero (2,10), full scene):
+  canopyAlpha .35 with FADEBOX off and .35 with it on; frames differ
+  by 0.27% — that framing was always covered, as diagnosed.
+- F2 (decisive: same tree isolated, hero at (2,3), behind the crown's
+  top boughs): canopyAlpha 1.0 (crown fully solid, hero hidden) with
+  FADEBOX off -> .35 (full ghost, hero and ground read through the
+  crown) with it on. Before/after frames in the rollout shots folder.
+
+### Verification (harness 393x852, zero page errors in all sessions)
+
+Shots + harnesses: ~/workspace/hollow-veil-235-rollout/ (shots235.js,
+shots235b.js, fogcontrol.js, probe-fade*.js, census.js).
+- On/off pairs (flag off -> on, % of frame pixels changed): Yarrow
+  grove dawn 24.28 / day 14.32 / dusk 11.20; White Stag Woods day
+  21.59 / dusk 10.53; The Crossroads day 7.62 / dusk 6.49; Pine
+  Churchyard day 9.18 / dusk 5.18; Ila's Cabin day 4.02 / dusk 3.33.
+  The new crowns are present and unmistakable in every area checked.
+- No-trees proof (fog_caves): with the flag on, an observer wrap
+  counted 0 Render.tree calls in the area, and the area's tree
+  registry is empty, so the fade wrap's lookup can only pass through
+  — the layer has no mechanism to touch a frame there. The off/on
+  frame diff (5.97%) sits in the lantern pool mid-frame (bats, fog
+  drift, flame flicker; a same-session off/off control measured a
+  1.15% floor) — ambient cave life, not the layer.
+- Save/continue round-trip: autosave ok; after a page reload,
+  hasAuto() true and Game.continueAuto() restored mode "play" in
+  yarrow_crossing at (176, 432) — the exact saved spot.
+- Frame cost (CPU-starved harness, ~3–12 fps; directional noise):
+  grove median 83.4ms off vs 83.4ms on (p90 133.3 vs 100.1); White
+  Stag Woods median 350 vs 333.3 (p90 616.7 vs 500). The "on" side
+  measuring faster is harness noise — the sample run measured the
+  opposite sign. No cost is measurable in this environment either
+  way; the phone remains the real test, as with the sample.
+- Identity: HV_BUILD_162 = 235, hv.js ?v= ff0136c8a2 (index.html +
+  sw.js), cache hv-final4-235. Built on the canopy-sample branch off
+  the 234 shade commit; NOT pushed, no overlay zip — the fold onto
+  finished 234 happens later.
+
+### Strains, plainly
+
+- The grove closes over everywhere now, not just in Yarrow: White
+  Stag Woods at midday is a near-continuous canopy wall, and the
+  ground under dense stands goes darker at dawn/dusk (Adjustment A
+  offsets the dusk half of that). It reads as a real wood; it is the
+  largest feel change in the build after the crowns themselves.
+- Tight areas: crowns overhang decoratively — in Pine Churchyard
+  they lean over the church roof edge and the graves, at Ila's Cabin
+  they ring the clearing. In every checked framing the path,
+  doorways, graves and NPC spots stay readable and nothing
+  interactable is swallowed; a per-area NPC-spot audit beyond the
+  sample's Yarrow one was not done (spot checks in 4 areas clean).
+- North-edge trees in every area poke further off the top of the
+  world than before — the base game's own clipping, more of it.
+- The sample's bare-limb read carries over unchanged (the two long
+  limbs can show as bare wood between boughs).
+- The fade wrap derives its tree from the CURRENT area (Game.area),
+  which is the area the world render is drawing. If a preview path
+  ever drew another area's trees through the same caller while a
+  same-tile tree existed in the current area, that preview tree
+  would borrow the wrong box — fade-only and cosmetic; no such path
+  was observed (the only 190x204 callers are the world render's
+  hero/focusFoe pair).
+
+## Build 236 — the sketch map, wired (HV2.MAP_SKETCH)
+
+Nick approved the map-sketch sample in full (current state, filled state,
+fill-in GIF). This build promotes the sample's CountyMap painter swap to a
+proper appended layer and lands the three wiring-pass fixes the sample
+report named. Built on the 234 tree in parallel with 234/235; the fold
+happens later. No overlay zip for this build yet.
+
+The layer (appended at the end of hv.js, nothing in the base CountyMap
+IIFE edited):
+- HV2.MAP_SKETCH defaults on. The layer wraps HV.CountyMap.renderInk:
+  flag on = the layer's own self-contained sketch renderInk (sample
+  painters y/p/m/T/b/k/w/v/g/S/_, the pencil-ghost SKGH pass, re-handed
+  player lantern NOT included — see strains); flag off = the saved
+  original renderInk, called with the same arguments.
+- Geography, layout, reveal logic, zoom, labels, markers: the live
+  behaviour. The sketch renderInk is a copy of the live one with only the
+  hand changed; label placement runs the same candidates in the same
+  order (verified: _labels identical between live and 236-off, and
+  between sample and 236-on, at both test states).
+
+The three wiring fixes, all inside the layer's copies:
+1. THE FERRY (landmark composition, ferry_crossing): the flat black raft
+   bar + dead-straight cable are replaced by a sketched ferry (new
+   painter F): trapezoid hull with plank lines in the paper-cut light
+   hand, two posts and a crossbar, a drop line from a cable that now
+   sags in a hand-drawn curve (with a fainter echo line under it), an
+   amber lamp on the right post, and a water stroke under the hull.
+   Ghost (fog) form uses the pencil hand and no amber, like the houses.
+2. BLUFF CLUSTERS: the scatter pass now pre-computes every known area's
+   label box with the label loop's own algorithm (same candidates, same
+   landmark boxes, same processing order, letterSpacing mirrored) and
+   skips any bluff scatter glyph whose bounding box intersects a label
+   box (5px margin). A second rule skips a bluff glyph that would overlap
+   an already-drawn bluff glyph by more than 45% of the smaller glyph.
+   Geography and labels do not move; only scatter glyphs are thinned.
+   At Widow's Bluff the scatter crest that crossed the label in the
+   sample is gone; the printed label sits clean (zoom-bluff-on.png).
+   Honest measure: raw dark-pixel count inside the label box is NOT
+   lower than the sample (5.5% vs 4.5%) — the box also catches the river
+   band edge and road dashes that pass beside the label in every
+   version, live included (6.6%). What changed is that no bluff GLYPH
+   intersects the box; the remaining ink is linework that was always
+   there.
+3. THE RIVER: bank construction rebuilt on the path's true normals. The
+   centre curve (same quadratic-midpoint path as live) is sampled at 10
+   points per segment; per-point normals come from neighbouring samples;
+   both banks are offset polylines at exactly ±12 along the normals, the
+   dashed flow lines ride the centre and ±5 normal offsets, and the
+   lower-bank hatch ticks step along the down-screen normal with even
+   spacing. The pinch/spread on steep diagonal stretches is gone
+   (crop-river-before/after.png, zoom-river-on.png).
+
+Also re-handed inside the M copy, as the sample report suggested:
+- THE GALLOWS: beam now curves with a hair of sag, a pale grain line
+  under it, a diagonal brace, the rope wobbles instead of ruling
+  straight, and the noose is a double ellipse.
+- BURNED MILL SMOKE: the six filled dots are now four rising smoke
+  wisps — fading curved strokes with a small open curl at the top.
+
+Verification (harness 393×852, zero page errors in every run):
+- Flag-off proof, byte level: renderInk ink-canvas pixel hash with
+  HV2.MAP_SKETCH=false is IDENTICAL to the live 234 build's renderInk
+  hash at Nick's reveal state (dfb503e2/b3fa869) and at the filled state
+  (5e11c58c/b5c7360e); _labels identical too.
+- Nick's exact reveal state + filled state, flag on: matches the
+  approved sample except exactly where the fixes land (ink-canvas diff
+  at Nick's state is confined to the Burned Mill ghost-smoke cell; at
+  the filled state to the river corridor, the ferry, Widow's Bluff and
+  the gallows).
+- Fill-in sequence step0..step5: areas ink in one by one as in the
+  sample; GIF rebuilt from the 236 frames (shots/fill-in.gif).
+- Map open/close/reopen through the real CLOSE button: returns to play
+  mode, reopens with its view intact. Zoom views at s=1.05 on the
+  ferry, the bluffs and the river all render; the quest wax-seal and
+  the player lantern draw as live.
+- Half-brightness: inked country, labels and markers stay legible; the
+  pencil ghost sinks further, which is its job (on-nick-halfbright.png,
+  on-filled-halfbright.png).
+- Save/continue round-trip: new game saved, page reloaded, title shows
+  "Build 236" and Continue; continuing restores hero name, area and the
+  discovered set, zero errors (roundtrip-236.js).
+
+Strains, plainly:
+- THE PLAYER LANTERN keeps its LIVE drawing. The sample re-handed it,
+  but the lantern is drawn inside show()'s private frame loop, not in
+  renderInk — there is no interception point an appended layer can use
+  without replacing show() wholesale, which is outside layer discipline.
+  It sits comfortably next to the sketched Ila's cabin (same amber pane),
+  but it is the one sample element this build does not carry.
+- Ghost oaks still read as lollipops (sample strain, unchanged — the
+  ghost hand is a barely-there underdrawing by design).
+- The bluff calming thins scatter only; the landmark bluff composition
+  at Widow's Bluff (the big crest behind the label) is the live game's
+  own drawing and still crosses the road/river as it always has.
+- Identity: HV_BUILD_162 = "236", hv.js sha1 2ca049ee29, cache
+  hv-final4-236. Files changed vs build 234: hv.js, index.html, sw.js,
+  PATCHES.md. No new assets. Shots and probes in
+  ~/workspace/hollow-veil-236/shots/; build script build-236.js in
+  ~/workspace/hollow-veil-236/ (the layer is assembled from the sample
+  and pristine sources, so the branch can be rebuilt deterministically).
+
+## Build 237 — THE FOLD: builds 234 + 235 + 236 married into one build
+
+Not a new feature — the consolidation of the three verified builds into a
+single shippable tree, by assertion-verified block transplant onto the
+build-234 tree (the Dec 26 fold method: packed hv.js lines conflict under
+wholesale cherry-picks, so each appended layer block was transplanted with
+count assertions — strict-prefix proof, block occurs exactly once,
+node --check after each fold). Round-trip proof: the married hv.js, with
+the build string reverted and the two transplanted tails removed, equals
+build 234's hv.js byte-for-byte. Nothing else differs.
+
+Contents, by origin build:
+- **234** (base tree, commit 4a639a5): title shade round 2
+  (HV2.TITLE_SHADE_234), story-scoped turn-based repricing
+  (HV2.TB_TUNE_234), battle visibility + header pill floor
+  (HV2.TB_VIS_234), window-steady shadow paint (HV2.WINDOW_STEADY_234),
+  Direction A2 boot splash (html.hv234-boot).
+- **235** (fold 1, from ac23302): canopy rollout to all 26 tree-bearing
+  areas (HV2.CANOPY_235), dusk/night easing (CANOPY_235_DARKEASE),
+  cover-fade box growth (CANOPY_235_FADEBOX).
+- **236** (fold 2, from b2bb7a7): sketch county map (HV2.MAP_SKETCH) with
+  the ferry, bluff-label and river-bank fixes.
+
+Identity reconciled to 237 everywhere: HV_BUILD_162 = "237" (title footer
+reads "Build 237"), hv.js sha1 e33061bc03 filled into index.html + sw.js,
+service-worker cache hv-final4-237. Precache audit: 642 entries (635
+unique), zero missing files, all ?v= hashes match their files.
+
+Verification (harness 393x852, iPhone UA; ZERO page errors in every run —
+title, title-off, boot, boot-flow, fights, tune-off, flicker, canopy,
+round-trip, and all eight map ink probes):
+- Title (Nick's geometry, insets 59/34, seeded save): menu 40.8–57.7%,
+  eyes at 76.7%, fade box top 84.0%; face-band luminance ratio vs the
+  no-fade painting 1.000–1.005 across 74–90% (the 234 standard).
+- Boot: html.hv234-boot gate on, "Lighting the lantern..." (three
+  periods); seam step at handle height y=300 measures -0.03 (Direction A
+  was +4.59); boot -> title lands on the Build 237 title.
+- Opening letter renders in full, text column clear of the wax seal.
+- Turn-based, story L1: hog+snake opens at the repriced 36/42 (was
+  84/44), WIN at 44.2 HP (234 after-band 41–57); creeper pair opens 39/39,
+  WIN at 84 HP. Post-kill figure dump: corpse collapsed to width 0
+  (hv234-collapse), survivor at x=209 fully inside the stage, header bar
+  at its 72px floor reading "39 / 39".
+- Window flicker walk (Yarrow south street, night frozen): main-canvas
+  gold-pane count 13 on all 118 frames, straight through the inn's
+  cover-fade (cf up to 1.0); the 233 DSF-3 spot re-shot clean.
+- County map ink hashes: 237 OFF = dfb503e2/b3fa869 (Nick state) and
+  5e11c58c/b5c7360e (filled) — byte-identical to the pure 234 tree;
+  237 ON = f44b360/8fa8c7ea and 23323958/f858555 — byte-identical to the
+  pure 236 tree. In-game map opens at Nick's reveal state with the sketch
+  hand on (renderInk wrapped, _hv236).
+- Canopy: grove on/off pairs dawn/day/dusk and White Stag dusk all show
+  the new crowns (changed-pixel shares in the 235 family); dusk-ease pair
+  present; fade probe at the (2,11) oak, hero at (2,3): canopyAlpha 1.0
+  with FADEBOX off -> 0.35 on (the 235 decisive numbers); fog_caves makes
+  zero Render.tree calls with the flag on.
+- Save/continue round-trip through a full reload: hero, area and the
+  discovered set (Nick's four areas) restored exactly.
+- Kill switches re-proven live in the merged tree: TB_TUNE_234 off ->
+  battle opens 84/44 (old prices); TITLE_SHADE_234 off -> fade box back
+  to top 74% (build-233 behaviour); MAP_SKETCH off -> byte-identical ink
+  (above); CANOPY_235 off -> the layer's pass-through restores the
+  remembered painters (in-session toggle pairs; byte-identity against the
+  234 world frame is not claimable — ambient animation moves the frame,
+  the same caveat as build 235's own report).
+
+Package: hollow-veil-237-overlay.zip — 4 files vs the pushed build 233
+tree (commit be13f3e; pushed by Nick as 6f9408), all modified, none added,
+none deleted: hv.js, index.html, sw.js, PATCHES.md. NOT pushed — Nick
+pushes via Working Copy on his word.
