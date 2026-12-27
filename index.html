@@ -637,6 +637,35 @@ html.hv220 .hv103-art-letter .letter-sign{color:#1A1410}
 .title-screen.hv232-eyes-on.is-portrait-art .title-howler-eye{display:none;}
 .title-screen.hv232-eyes-on:not(.is-portrait-art) .title-howler-eye{animation:none;opacity:0.45;}
 .title-screen.hv232-eyes-off .title-howler-eye{display:none;}
+
+/* Build 233 — title bottom shade (companion to the hv.js 233 layer).
+   The fade that governs the portrait title is the is-portrait-art
+   rule: .title-ink-fade at 30% tall, gradient 0 -> 0.18@28% ->
+   0.55@62% -> 0.82@100%. The 232 layout eased the keyart down to
+   clear the menu, which put the Howler's face in that gradient's
+   heavy band, where it drowns at reduced screen brightness. With
+   .hv233-shade (kept on the title screen by the layer unless
+   HV2.TITLE_SHADE_233 is false) the fade is lowered and lightened:
+   26% tall, stops 0 -> 0.08@40% -> 0.38@72% -> 0.88@100% — a
+   whisper of shade across the face band, grounding darkness only
+   at the very bottom edge behind the footer and gear. The two
+   repeating grain gradients are kept, as shipped. Painting
+   untouched. */
+.title-screen.hv233-shade .title-ink-fade{height:26%;background:repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(26,20,16,0.22) 2px, rgba(26,20,16,0.22) 3px), repeating-linear-gradient(90deg, transparent, transparent 4px, rgba(11,12,10,0.16) 4px, rgba(11,12,10,0.16) 5px), linear-gradient(180deg, rgba(11,12,10,0) 0%, rgba(11,12,10,0.08) 40%, rgba(11,12,10,0.38) 72%, rgba(11,12,10,0.88) 100%);}
+
+/* Build 233 — opening letter seal clearance (companion to the hv.js 233
+   layer). In hv103-art mode the letter's paper is the painted
+   art/letter_opening.webp (600x800) and the wax seal is painted into
+   its upper right (measured: x 70.5-94%, y 4.9-22.8% of the image).
+   The hv103 layer already keeps the kicker/from lines out of that
+   corner (padding-right 26%); the body text ran full-width under the
+   seal and lost the middle of its first lines. With .hv233-letter on
+   <html> (kept there by the layer unless HV2.LETTER_SEAL_233 is
+   false), an invisible floated spacer the seal's size sits at the
+   body's top-right, so the opening lines wrap clear of the seal and
+   the rest of the letter keeps its full width. Font, size, paper and
+   seal untouched. */
+html.hv233-letter.hv103-art .hv103-art-letter > .letter-body::before{content:"";float:right;width:30%;height:92px;margin:2px 0 8px 12px;}
 </style>
 </head>
 <body>
@@ -731,7 +760,7 @@ html.hv220 .hv103-art-letter .letter-sign{color:#1A1410}
 })();
 </script>
 <script>if(document.fonts&&document.fonts.load){document.fonts.load('700 20px Gaegu');document.fonts.load('400 20px Gaegu');}</script>
-<script src="./hv.js?v=2fb071b8ef"></script>
+<script src="./hv.js?v=e4c4c38a73"></script>
 <script src="./desktop.js?v=eb420e5e7c"></script>
 <script src="./motion.js?v=f252744667"></script>
 <script src="./music-sample.js?v=aa2b1c5f89"></script>

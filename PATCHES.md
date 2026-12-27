@@ -6290,3 +6290,133 @@ Strain noted: with a four-item menu (New Game+ present) the same rule
 pushes the painting lower by the extra row's height; horn clearance
 still holds by construction, but that variant was not
 screenshot-verified (no NG+ save in the harness profile).
+
+---
+
+## Build 233 — the first-play fixes (from Nick's first real play of live 232)
+
+One appended layer at the end of hv.js (after the 232 layer) plus
+companion CSS in index.html. Six jobs, all from Nick playing the live
+build on his phone.
+
+1) The window glitch (HV2.WINDOW_FIX_233, default on). Nick: walking
+past houses at dusk, lit panes "literally move out of the house and up
+ahead on the path." Mechanism, proven in code and harness: the
+build-163 window layer wraps Render.building and hooks ctx.fillRect —
+every gold pane rect is recorded into a shared WINS list using the
+canvas transform in force at paint time, and the build-163/173
+lighting pass later plots those coordinates on the main canvas to
+re-draw the panes with their after-dark glow. Separately, the BASE
+building painter fades a building when the hero stands close beside
+or behind it: it repaints the building onto a shared scratch canvas
+(Render._blitLocal, with a 640px downscale cap) at a cover alpha, then
+stamps it back. The recursive repaint passes through the 163 capture
+wrap, which records the panes in SCRATCH-canvas coordinates; the
+lighting pass plots those numbers on the main canvas — so the panes
+land displaced up-path from the house and squeezed together (Nick's
+screenshot: floater spacing ratio ~0.59, the 640-cap fingerprint).
+It happens exactly while walking past because that is when the cover
+fade engages. Fix: the 233 layer wraps Render.building once more
+(outermost); during a cover-fade repaint (coverAlpha < .995) it
+holds HV2.WORLD_163_WINDOWS off for that paint only, so no
+scratch-space panes are recorded. The painter's own panes still draw
+inside the faded stamp, in their walls; they simply do not get the
+extra glow overlay until the fade lifts. Flag off (pre-seeded) =
+build-232 behaviour, floaters return.
+
+2) The entry breath (HV2.ENTRY_BREATH_233, default on). Nick: the
+title song runs straight into the area theme and "jumps the vibe."
+On the first exit from the title family in a session only, the area
+theme is held ~5s: the title song fades out exactly as before, there
+is quiet, then the area theme starts with its own normal fade. The
+gate is PRE-ARMED — entering an area calls Theme.set synchronously
+inside the same task that leaves the title, so the layer closes the
+gate from the moment a title-family mode has been seen (harmless
+there: the wanted theme on the title is "title" or null, which
+always pass) and a 150ms watcher starts the 5s countdown when it
+observes the exit, then releases with the original Theme.sync. The
+wrapped Theme.set/sync swallow non-title requests during the hold
+(want stays null, so the recordings layer in music-sample.js, which
+watches want, waits too). For a new game the exit is the opening
+letter opening — the area theme otherwise starts under the letter;
+for a continue it is play itself. Ordinary area-to-area transitions
+are never held. Ambience beds (Audio.setArea) are deliberately
+untouched. Flag off = build-232 behaviour exactly.
+
+3) The title shade (HV2.TITLE_SHADE_233, default on). Nick, on live
+232: the bottom shadow "obscures his face quite a bit, especially if
+the screen is not on full brightness." The fade governing the
+portrait title is the is-portrait-art .title-ink-fade rule (30%
+tall, gradient 0 -> 0.18@28% -> 0.55@62% -> 0.82@100%); the 232
+layout eased the keyart down to clear the menu, putting the face in
+that gradient's heavy band. Companion CSS in index.html, gated on
+the .hv233-shade class the layer keeps on the title screen, lowers
+and lightens the fade: 26% tall, stops 0 -> 0.08@40% -> 0.38@72% ->
+0.88@100% — a whisper across the face band, grounding darkness only
+at the very bottom edge behind the footer and gear. The two
+repeating grain gradients are kept; the painting is untouched.
+Note: the reach change (30% -> 26%) plus the much lighter stops is
+more than Nick's word "slightly" — it is what his stated goal (the
+face clear at reduced brightness) requires; he judges from the
+shots. Flag off = build-232 title shadow exactly.
+
+4) The letter seal (HV2.LETTER_SEAL_233, default on). The opening
+letter is DOM text over the painted paper (art/letter_opening.webp,
+600x800, hv103-art mode); the wax seal is painted into the paper's
+upper right (measured on the shipped art: x 70.5-94%, y 4.9-22.8%)
+and the body text ran full-width underneath it, so the seal ate the
+middle of the first paragraph's opening lines. The hv103 layer
+already protects the kicker/from lines (padding-right 26%); the body
+had none. Companion CSS in index.html, gated on the .hv233-letter
+class the layer keeps on <html>, floats an invisible spacer at the
+body's top-right (30% wide, 92px tall — the seal's footprint plus a
+line of margin), so the opening lines wrap clear of the seal and
+the rest of the letter keeps its full width. Font, size, paper and
+seal exactly as they were. Flag off = build-232 letter layout.
+
+5) Three text fixes, approved by Nick verbatim (string contents
+only, in the layers where the strings live; skeleton unchanged):
+- D.first10 node "light": "There is only nobody there." -> "And
+  there is nobody there."
+- Crossroads duel loss line (HV2.Rhythm family): "The fork took
+  the last word. It usually keeps it safe for you." -> "The fork
+  took the last word — and the fork keeps what it takes." (The
+  different line "The fork took the last word. You can try again —
+  the fork is patient." deliberately untouched.)
+- Journal, The Thinning, stage "arrive": the letter's words now in
+  quotation marks — 'would write "come before dark" and underline
+  nothing'. (The letter's own line untouched.)
+Each old string occurs 0 times in the final hv.js; each new string
+exactly once.
+
+Identity: HV_BUILD_162 = "233", hv.js sha1 = e4c4c38a73 (index.html
++ sw.js), cache hv-final4-233. Files changed vs build 232: hv.js,
+index.html, sw.js, PATCHES.md. No art, no media.
+
+Verification (harness, 393x852, zero page errors in every run):
+- Windows: at the inn cover spot (hero 842,304, dusk, coverFade
+  0.5008) the 232 tree shows two bright cross-framed panes with
+  halos floating in the grass north of the inn; the 233 tree shows
+  them gone, the inn's own windows dim in its wall (correct for the
+  faded state). Dawn/day/night frames at a town spot: windows in
+  their walls at every phase, the 222 grain hand still rendering on
+  the same buildings. Kill switch pre-seeded false: the floaters
+  return at the same spot.
+- Breath (timestamps, ms from logger start): 232 — mode letter at
+  3393 with want/live already "town" (0s gap, song still fading).
+  233 — letter at 3091, song fading 3125, stopped 6420, want/live
+  stay null until 8684 (~5.6s after entry: the 5s hold + watcher and
+  logger grain), then "town". Area transition at 13906 -> want/live
+  "post_oak_ridge" at 14795 (~0.9s, no hold).
+- Title shade: .hv233-shade present on the title screen; fade
+  measures 222px (26%) with top at 74%. Standard and simulated
+  ~50%-brightness shots: at half brightness the 232 face sinks
+  (muzzle/beard merge into black) while the 233 face still reads.
+- Letter: before — line 2 runs into the seal ("am done pretending
+  otherw—", "I" and "ise to anybody" eaten). After — the first
+  paragraph wraps clear ("The hills have gone thin, / child, and I
+  am done / pretending otherwise to anybody."), every word visible,
+  full width resumes below the seal.
+- Layer inventory on the final tree: WINDOW_FIX_233,
+  ENTRY_BREATH_233, TITLE_SHADE_233, LETTER_SEAL_233 all default on;
+  building wrap, Theme.set wrap and layout wrap all installed.
