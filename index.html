@@ -674,6 +674,26 @@ html.hv220 .hv103-art-letter .letter-sign{color:#1A1410}
    untouched. */
 .title-screen.is-portrait-art.hv234-shade .title-ink-fade{height:16%;background:linear-gradient(180deg, rgba(11,12,10,0) 0%, rgba(11,12,10,0) 55%, rgba(11,12,10,0.25) 100%);}
 
+/* Build 238 — title cover (companion to the hv.js 238 layer).
+   On Nick's phone the portrait title's layout box resolves short
+   of the device screen (the percentage height chain sizes to the
+   browser's small/dynamic viewport while the screenshot spans the
+   full 852px): the title screen ended ~6% above the screen's
+   bottom edge, the keyart — top-anchored inside it and clipped by
+   its overflow — stopped in a straight cutoff across the Howler's
+   legs, and the page's near-black background showed below as a
+   flat strip. With .hv238-cover (kept on the portrait title
+   screen by the layer unless HV2.TITLE_COVER_238 is false) the
+   title screen sizes to the LARGE viewport height instead of the
+   percentage chain, so the painting, the bottom-anchored footer
+   and the gear reach the screen's bottom edge. Where the layout
+   box already equals the large viewport (the desktop harness)
+   100lvh is that same height and nothing moves: the 232 menu
+   geometry, the 234 face grade and the eye anchors are all
+   computed from measured rects by their own layers and are
+   untouched. Landscape titles are not affected. */
+#overlay-root.title-mode .title-screen.is-portrait-art.hv238-cover{height:100lvh;}
+
 /* Build 234 — boot splash, Direction A2 (Nick's approved sample,
    ~/workspace/hollow-veil-loading-sample, direction_a2()). The
    composition is live DOM inside #boot-splash, gated on
@@ -696,18 +716,26 @@ html.hv220 .hv103-art-letter .letter-sign{color:#1A1410}
    subset has no U+2026 glyph). The sample's per-pixel grain is
    the one element not carried; nothing else differs. */
 #boot-splash .boot-a2-cord, #boot-splash .boot-a2-mist, #boot-splash .boot-a2-logo, #boot-splash .boot-a2-shadow, #boot-splash .boot-a2-line, #boot-splash .boot-a2-text{display:none;}
-html.hv234-boot #boot-splash{background:radial-gradient(ellipse 125% 72% at 50% 46%, rgba(38,54,44,0.50) 0%, rgba(38,54,44,0) 60%), linear-gradient(180deg, #0D1611 0%, #090F0C 55%, #040706 100%);}
-html.hv234-boot #boot-splash .boot-a2-cord{display:block;position:absolute;left:50%;top:0;width:2px;height:calc(34.7% + 8px);transform:translateX(-50%);background:rgba(5,8,6,0.92);z-index:1;}
+/* Build 238 — boot composition rebalance (Nick, live 237: "Lamp sits
+   too high. Good gap on the bottom."). The whole lantern group — cord,
+   lantern, its glow pool, both mist bands, the kindling line and the
+   text — shifts DOWN by --hv238-shift as one rigid group; every internal
+   spacing and the approved A2 artwork are unchanged, the wordmark does
+   NOT move, and the ground grade is untouched. The shift lives only in
+   these html.hv234-boot rules, so ?boot234=0 / flag-off still produces
+   the original pre-A2 boot screen exactly. */
+html.hv234-boot #boot-splash{--hv238-shift:68px;background:radial-gradient(ellipse 125% 72% at 50% 46%, rgba(38,54,44,0.50) 0%, rgba(38,54,44,0) 60%), linear-gradient(180deg, #0D1611 0%, #090F0C 55%, #040706 100%);}
+html.hv234-boot #boot-splash .boot-a2-cord{display:block;position:absolute;left:50%;top:0;width:2px;height:calc(34.7% + 8px + var(--hv238-shift, 0px));transform:translateX(-50%);background:rgba(5,8,6,0.92);z-index:1;}
 html.hv234-boot #boot-splash .boot-a2-mist{display:block;position:absolute;left:0;width:100%;mix-blend-mode:screen;pointer-events:none;z-index:1;-webkit-mask-image:linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.40) 22%, rgba(0,0,0,1) 50%, rgba(0,0,0,0.40) 78%, rgba(0,0,0,0) 100%);mask-image:linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.40) 22%, rgba(0,0,0,1) 50%, rgba(0,0,0,0.40) 78%, rgba(0,0,0,0) 100%);}
-html.hv234-boot #boot-splash .boot-a2-mist1{top:35.2%;height:22.3%;background:radial-gradient(ellipse 62% 88% at 50% 50%, rgba(168,188,172,0.16) 0%, rgba(168,188,172,0.07) 55%, rgba(168,188,172,0) 78%);filter:blur(10px);}
-html.hv234-boot #boot-splash .boot-a2-mist2{top:65.7%;height:17.6%;background:radial-gradient(ellipse 62% 88% at 50% 50%, rgba(168,188,172,0.10) 0%, rgba(168,188,172,0.045) 55%, rgba(168,188,172,0) 78%);filter:blur(10px);}
+html.hv234-boot #boot-splash .boot-a2-mist1{top:calc(35.2% + var(--hv238-shift, 0px));height:22.3%;background:radial-gradient(ellipse 62% 88% at 50% 50%, rgba(168,188,172,0.16) 0%, rgba(168,188,172,0.07) 55%, rgba(168,188,172,0) 78%);filter:blur(10px);}
+html.hv234-boot #boot-splash .boot-a2-mist2{top:calc(65.7% + var(--hv238-shift, 0px));height:17.6%;background:radial-gradient(ellipse 62% 88% at 50% 50%, rgba(168,188,172,0.10) 0%, rgba(168,188,172,0.045) 55%, rgba(168,188,172,0) 78%);filter:blur(10px);}
 html.hv234-boot #boot-splash .boot-a2-logo{display:block;position:absolute;left:50%;top:6.1%;width:min(262px, 66.7%);height:auto;transform:translateX(-50%);z-index:2;filter:drop-shadow(0 8px 22px rgba(0,0,0,0.55));}
-html.hv234-boot #boot-splash .boot-lamp{position:absolute;left:50%;top:34.7%;width:min(196px, 50vw);max-height:none;transform:translateX(-50%);z-index:3;}
+html.hv234-boot #boot-splash .boot-lamp{position:absolute;left:50%;top:calc(34.7% + var(--hv238-shift, 0px));width:min(196px, 50vw);max-height:none;transform:translateX(-50%);z-index:3;}
 html.hv234-boot #boot-splash .boot-lamp-glow{width:220%;height:150%;top:50%;}
 html.hv234-boot #boot-splash .boot-a2-shadow{display:block;position:absolute;left:50%;bottom:-7%;width:107%;height:12%;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.47) 0%, rgba(0,0,0,0) 70%);filter:blur(8px);z-index:0;pointer-events:none;}
-html.hv234-boot #boot-splash .boot-a2-line{display:block;position:absolute;left:50%;top:85.2%;width:176px;height:1px;transform:translateX(-50%);background:rgba(232,201,122,0.26);z-index:2;}
+html.hv234-boot #boot-splash .boot-a2-line{display:block;position:absolute;left:50%;top:calc(85.2% + var(--hv238-shift, 0px));width:176px;height:1px;transform:translateX(-50%);background:rgba(232,201,122,0.26);z-index:2;}
 html.hv234-boot #boot-splash .boot-a2-seg{position:absolute;left:calc(50% - 52px);top:0;width:62px;height:1px;background:#E8C97A;box-shadow:0 0 12px 3px rgba(232,201,122,0.75);animation:hv234-boot-breathe 2.4s ease-in-out infinite;}
-html.hv234-boot #boot-splash .boot-a2-text{display:block;position:absolute;left:0;top:calc(85.2% + 17px);width:100%;text-align:center;font-family:"Gaegu","Segoe Print","Bradley Hand",cursive;font-size:19px;letter-spacing:0.02em;color:#E8C97A;z-index:2;}
+html.hv234-boot #boot-splash .boot-a2-text{display:block;position:absolute;left:0;top:calc(85.2% + 17px + var(--hv238-shift, 0px));width:100%;text-align:center;font-family:"Gaegu","Segoe Print","Bradley Hand",cursive;font-size:19px;letter-spacing:0.02em;color:#E8C97A;z-index:2;}
 @keyframes hv234-boot-breathe{0%,100%{opacity:0.72;}50%{opacity:1;}}
 @media (prefers-reduced-motion: reduce){html.hv234-boot #boot-splash .boot-a2-seg{animation:none;}}
 
@@ -826,7 +854,7 @@ html.hv233-letter.hv103-art .hv103-art-letter > .letter-body::before{content:"";
 })();
 </script>
 <script>if(document.fonts&&document.fonts.load){document.fonts.load('700 20px Gaegu');document.fonts.load('400 20px Gaegu');}</script>
-<script src="./hv.js?v=e33061bc03"></script>
+<script src="./hv.js?v=8600862fbe"></script>
 <script src="./desktop.js?v=eb420e5e7c"></script>
 <script src="./motion.js?v=f252744667"></script>
 <script src="./music-sample.js?v=aa2b1c5f89"></script>

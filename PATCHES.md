@@ -7020,3 +7020,167 @@ Package: hollow-veil-237-overlay.zip — 4 files vs the pushed build 233
 tree (commit be13f3e; pushed by Nick as 6f9408), all modified, none added,
 none deleted: hv.js, index.html, sw.js, PATCHES.md. NOT pushed — Nick
 pushes via Working Copy on his word.
+
+## Build 238 — the lantern set lower, the painting to the frame's edge, a second wind, and the dawn eased
+
+Four fixes, all from Nick's live play of build 237 (plus the dawn-light
+ease he delegated and approved from the measured sample). Identity:
+HV_BUILD_162 = 238, hv.js sha1 8600862fbe, cache hv-final4-238,
+precache audit 642 entries / 0 missing. Zero page errors in every
+verification run below.
+
+### Job 1 — boot screen composition rebalance (index.html, the 234 boot rules)
+
+Nick: "Lamp sits too high. Good gap on the bottom." The whole lantern
+group — cord, lantern, its glow pool, both mist bands, the kindling
+line and the text — shifts DOWN 68px at 852 height as one rigid group
+via a single custom property (--hv238-shift: 68px) added to the six
+positioned rules inside the html.hv234-boot block. The wordmark does
+not move; the ground grade, colours and artwork are unchanged; every
+internal spacing is preserved. Measured (393x852, held splash):
+wordmark bottom 244.7 -> 244.7 (28.7%); cord bottom 303.6 -> 371.6;
+lantern top 295.6 -> 363.6 (34.7% -> 42.7%), bottom 682.4 -> 750.4;
+pool bottom 703.4 -> 771.4; mist1 top 299.9 -> 367.9; mist2 top
+559.8 -> 627.8; kindling line 725.9 -> 793.9; text bottom 766.9 ->
+834.9 (90.0% -> 98.0%); dead band below the text 10.0% -> 2.0%.
+Every group element moved exactly +68.0px. A2 seam test at the new
+handle height (y=368): single-row luminance step -0.09 (the 234
+standard is ~0; un-blended Direction A was +4.59) — the mist bands'
+sin^2 window moved with the group intact. Flag-off proof: the
+?boot234=0 screenshot is byte-identical before and after this build
+(md5 67813f4c3db7e2b7b6c6480808677c91) — the original pre-A2 boot
+screen returns exactly. Boot -> title flow verified (footer reads
+Build 238).
+
+### Job 2 — title dead band (HV2.TITLE_COVER_238, default on)
+
+Nick's 237 title: the painting ended at ~94% of screen height in a
+straight cutoff across the Howler's legs, flat black below, the gear
+and footer floating in the painting's lowest strip above the gap.
+Diagnosis, from the geometry: at a true 393x852 layout the painting
+already overflows (wrap bottom 103.28%, translateY +28px) — the
+defect needs the layout box to resolve SHORT of the screen, which is
+what his phone does: the percentage height chain (html/body/#app at
+height:100%) sizes to the browser's small/dynamic viewport while the
+screenshot spans the full 852px, so the title screen — top-anchored,
+overflow hidden — clips the painting at its own bottom edge and the
+page's near-black background shows below. Reproduced by forcing the
+app root to 780px in the harness: title screen 0-780 (91.55%),
+footer bottom at 90.61% in the painting's lowest strip, every pixel
+row below 780 flat (mean 11.64, sd 0.00). The fix: the 238 layer
+keeps .hv238-cover on the portrait title screen and the companion
+CSS in index.html sizes that screen to 100lvh (the LARGE viewport
+height) instead of the percentage chain. In the same simulation with
+the layer on: screen 0-852 (100%), painting texture to the bottom
+edge, footer 99.06%, gear 95.54%, face-band ratio 1.000. Where the
+layout box already equals the large viewport (the desktop harness,
+and any full-height phone state) 100lvh is the same height and no
+measured geometry moves — Nick-geometry title before vs after is
+rect-for-rect identical (menu 347.3-491.3 in the valley band, horn
+clearance via the unchanged 232 ease, eyes on the measured anchors
+[377,1876]/[491,1878] at 31.98%/76.68% and 41.65%/76.75%, NG+
+four-row variant likewise identical, eyes 82.32%/82.39%). The 234
+face standard holds: face-band luminance vs the bare painting
+1.000-1.001 in every band 74-90%, in the normal frame and in the
+simulation. Flag-off states re-proven on the merged tree:
+TITLE_COVER_238 off (in the simulation the strip returns, screen
+0-780); TITLE_SHADE_234 off -> fade top back to 74% (build 233);
+TITLE_MENU_232 off -> menu back to its bottom-anchored 656-800,
+wrap bottom 818; TITLE_EYE_232 off -> twin dots gone. Landscape
+title checked: landscape keyart fills 0-393 of 393, no portrait
+class, no cover class, no gap, no regression. No side/top cost:
+the painting is not scaled — cover comes from the screen element
+reaching the screen's bottom edge, and the 232 layout's own
+downward ease (+28px) still absorbs the top.
+
+### Job 3 — battle attrition: the Second Wind family (HV2.SECOND_WIND_238, default on)
+
+Nick's chain on 237: two snake-joints won at 41/118 with zero
+poultices carried, then a Cottonmouth won at 8/118. 234's
+single-fight pricing held; the killer was attrition. Three pieces,
+exactly as approved; no enemy number changes anywhere:
+(1) SECOND WIND — winning a turn-based battle restores
+round(hpMax/3), capped at max. STORY only; boss wins included
+(their numbers untouched — the wind is the same post-win breath).
+A watcher on the battle's open/close edge fires only when every
+foe is down and the hero is on his feet, so a flee (foes standing)
+or a loss (hero down) can never trigger it.
+(2) STARTING POULTICES — a new game starts with 3 Field Poultices,
+EVERY difficulty: the grant hangs on the creation seed
+(HV2.newState), not on difficulty, and NG+ states get it too
+because makeNgPlusState builds through newState. Entries are
+HV2.makeShopItem instances, the shape a shop purchase produces.
+(3) YARROW REST — entering Yarrow Crossing in free play (never
+mid-battle) heals to full. STORY only.
+Flag off = build 237 behaviour exactly, including the old new-game
+inventory (the grant is gated at creation).
+Verification (scripted, harness hero L1, max 112 — Nick's save was
+a geared L2 at 118, so absolute HP lands gentler here; the
+mechanism numbers are exact): fresh story game starts with 3
+poultices. Fight 1, two joint-snakes (TB 42/42, 234's prices): last
+foe falls at 57.6 HP, battle closes at 94.6 — the wind added
+exactly round(112/3) = 37. Fight 2, Cottonmouth (TB 30 at this
+level): entered at 94.6, last fall at 90.6, closed at 112 (wind
+capped at max). Hero alive and walking after both, both runs
+identical. At Nick's own numbers the same arithmetic reads:
+41 + round(118/3) = 80 into fight 2, minus his measured 237
+fight-2 cost of 33 -> ~47, inside the 35-50 target band.
+Poultice: the TB POULTICE action is live in the first fight; a
+cast at 50 HP restored exactly +28 (the Field Poultice's shipped
+use.hp — flat 28, measured uncapped; the button advertises
+"heals 28"), count 3 -> 2. Yarrow rest: hero wounded to 30 outside
+Yarrow, control travel to Cedar Glade leaves him at 30, entering
+Yarrow Crossing restores 112/112 on entry. Hollow contrast: new
+game still starts with 3 poultices (creation seed), a won fight
+ends at 41.2 with NO wind (== HP at last fall), Yarrow entry at 30
+heals nothing; hollow snake pricing untouched (TB 54). Boss
+sanity: Momo opens at TB 110 HP on story — build 237's number,
+identical. Save/continue round-trip through a full reload: the 3
+poultices and the run state restore intact. Flag off
+(SECOND_WIND_238=false seeded): new game starts with 0 poultices,
+a story win ends at 73.6 == HP at last fall (no wind), Yarrow
+entry at 30 heals nothing — build 237 exactly.
+
+### Job 4 — the dawn-light ease (HV2.DAWNLIGHT_238, default on)
+
+Sampled, measured and decided in
+~/workspace/hollow-veil-dawnlight-sample (Nick delegated the call;
+the ladder evidence decided it; he has seen the decided frames).
+At dawn the hip lantern's pool and the 222 dawn grade peak together
+and the pool centre is saturated, so the response is a knee:
+-20% moved sprite contrast 15.5 -> 16.2 (nothing), -80% -> 23.4
+against a healthy-sprite reference of ~25. The decided set, across
+the dawn/dusk band (build-173 band weighting; dawnW exists only
+t .18-.52, the lantern band mirrors it on the evening side):
+lantern additive peak x0.20 (-80%) at full band weight, easing with
+the band weight; pool radius -10% at full band weight; dawn grade
+x0.88 via the single multiplier HV2.DAWNLIGHT_GRADE_MUL read by
+the six dawnW defs. The depth lives in ONE named constant,
+DAWNLIGHT_LANTERN_CUT_238 (0.80) — soften to -70% by changing it
+to 0.70 (the gentler neighbour: contrast 22.1, pool 218.5). -90%
+was rejected as removal, not ease. Dusk has no grade term and gets
+the lantern half only — that asymmetry is correct. Night: band
+weight 0, untouched by construction.
+Verification on the merged tree (Crooked River, hero on the E-W
+road tile (28,20), time pinned, 393x852; the sample's measure.py):
+dawn t=.26 flag on — sprite std 23.5/23.6/23.5 across three frames
+(the decision metric; sample decided 23.4), sprite mean down from
+215.2 (flag off) to 173.6-183.0 (decided 173.4), pool centre
+207.6 at the matching lantern-flicker phase (decided 207.3; the
+pool reading rides the lantern's +-6% radius flicker — three
+frames read 218.0/212.4/207.6), corners 97.7-98.4 (decided 97.5).
+Dusk t=.75 flag on — sprite std 25.8 (detail kept; decided 26.3),
+pool centre 151.8 (an ember; decided 152.7), corners 48.6
+(decided 47.6). Night t=.97 — band weight measured 0; flag-on vs
+flag-off full-frame diff mean |d| 2.01, 1.88% px >10, inside the
+ambient floor measured between two untouched night frames in the
+same harness (2.27 / 2.58%). Flag off at dawn — sprite
+215.2/15.3, pool 236.3, corners 101.7 vs build 237's own
+213.5/15.5, 234.9, 101.4: build 237 lighting exactly, within
+frame wobble; the grade multiplier reads null when off.
+
+Package: hollow-veil-238-overlay.zip — 4 files vs the pushed build
+237 tree (commit eb772a's contents = branch gandalf-237-fold @
+deb7316), all modified, none added, none deleted: hv.js,
+index.html, sw.js, PATCHES.md. NOT pushed — Nick pushes via
+Working Copy on his word.
