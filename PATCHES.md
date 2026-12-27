@@ -6232,3 +6232,61 @@ stand on their branches' floor-level proofs (the merged layers are the
 branch layers verbatim); the harness Chromium destabilised late in the
 session and their pre-load re-checks could not be re-run — recorded
 plainly, not smoothed over.
+
+## Build 232 — title-screen fixes (Nick's iPhone report on build 231)
+
+Two defects, both on the title screen; the approved keyart is untouched.
+
+1) The flashing red light between the Howler's eyes. HV2.TitleEye holds a
+single portrait anchor, [434,1877] — the midpoint between the eyes — and
+.title-howler-eye pulses there. Fix (HV2.TITLE_EYE_232, default on): an
+appended hv.js layer rides HV2.TitleEye.apply and replaces the midpoint
+dot with two small STEADY glows on the measured eyes. Eye positions
+re-measured from the shipped painting's red clusters for this build:
+left centroid [377,1876], right centroid [491,1878] (clusters x 370-386 /
+482-498, y 1868-1884, in the 1179x2556 portrait keyart). The dots are
+divs (.title-howler-eye2) created inside .title-fx; --eye-l/r-x/y are set
+on the wrap from the image's natural size (fallbacks in the appended
+index.html CSS are the same fractions); 4px, #C0392B, opacity .55, no
+animation. Landscape: that painting shows ONE visible eye (profile
+against the moon; red-cluster centroid [865,144] = the existing anchor),
+so the layer only steadies the existing glow (animation off, opacity
+.45). Flag off = no eye glow at all, painting exactly as approved.
+
+2) The menu in front of the Howler's face. In portrait the menu was
+bottom-anchored across the head, and layoutTitleArt's feet/sky clamps
+cannot clear it once the phone's safe-area insets push the wordmark
+down. Fix (HV2.TITLE_MENU_232, default on): the layer wraps
+HV2.UI.layoutTitleArt — after the original layout runs, the menu is
+placed in the misty valley band directly under the wordmark (top =
+wordmark bottom + 10px, bottom anchor released via inline style) and
+the keyart wrap is eased down just enough that the horn tips (painting
+y 1420; tips measured L [367,1432] / R [582,1427]) clear the menu's
+bottom edge by 10px. It never shifts the painting up past the original
+layout, it re-runs on resize, and it leaves the landscape layout to the
+original code untouched. Flag off = build 231 title layout exactly.
+
+Identity: HV_BUILD_162 = "232", hv.js sha1 = 2fb071b8ef (index.html +
+sw.js), cache hv-final4-232. Files changed vs build 231: hv.js,
+index.html, sw.js, PATCHES.md. No art, no media.
+
+Verification (harness, 393x852, zero page errors in every run):
+portrait before/after — menu y 676-820 -> 288-432 (wordmark bottom 278
++ 10); horn line lands at menu bottom + 10 in both the plain and the
+inset runs; the two dots sit centered on the measured eyes, screen
+(126,594) / (164,595); the original midpoint dot is display:none; dot
+opacity is a constant .55 sampled at t+0/3/6s (animationName "none").
+With simulated iPhone insets (--sat 59px, --sab 34px): wordmark
+109-337, menu 347-491, horn line 501 = menu bottom + 10, dots on the
+eyes, settings gear and the Build 232 label clear at the bottom.
+Kill switches pre-seeded before load: TITLE_EYE_232=false ->
+hv232-eyes-off, zero dots, original dot hidden, menu fix still
+applies; TITLE_MENU_232=false -> menu 676-820 and wrap -93, exactly
+the build-231 geometry, eye fix still applies. Landscape (852x393):
+original composition untouched, the single eye glow steady at opacity
+.45 with animation none, no dots created. Continue from the title
+boots into Yarrow Crossing (mode "play") with zero errors.
+Strain noted: with a four-item menu (New Game+ present) the same rule
+pushes the painting lower by the extra row's height; horn clearance
+still holds by construction, but that variant was not
+screenshot-verified (no NG+ save in the harness profile).

@@ -624,6 +624,19 @@ html.hv220 .hv103-art-letter .letter-sign{color:#1A1410}
   .title-logo{width:100%;margin:0}
 }
 
+
+/* Build 232 — title eyes (companion to the hv.js 232 layer). Two small
+   STEADY glows on the Howler's measured eyes replace the single pulsing
+   midpoint glow: no animation, no flashing. Positions ride --eye-l/r-x/y,
+   set by the layer on the wrap from the keyart's natural size; the
+   fallbacks are the measured fractions of the 1179x2556 portrait keyart
+   (L 377/1876, R 491/1878). HV2.TITLE_EYE_232=false removes all eye glow. */
+.title-howler-eye2{position:absolute;width:4px;height:4px;border-radius:50%;transform:translate(-50%,-50%);background:#C0392B;box-shadow:0 0 3px 1px rgba(196,60,38,0.55);opacity:0.55;pointer-events:none;}
+.title-howler-eye2.l{left:var(--eye-l-x,31.98%);top:var(--eye-l-y,73.40%);}
+.title-howler-eye2.r{left:var(--eye-r-x,41.65%);top:var(--eye-r-y,73.47%);}
+.title-screen.hv232-eyes-on.is-portrait-art .title-howler-eye{display:none;}
+.title-screen.hv232-eyes-on:not(.is-portrait-art) .title-howler-eye{animation:none;opacity:0.45;}
+.title-screen.hv232-eyes-off .title-howler-eye{display:none;}
 </style>
 </head>
 <body>
@@ -718,7 +731,7 @@ html.hv220 .hv103-art-letter .letter-sign{color:#1A1410}
 })();
 </script>
 <script>if(document.fonts&&document.fonts.load){document.fonts.load('700 20px Gaegu');document.fonts.load('400 20px Gaegu');}</script>
-<script src="./hv.js?v=5fbff3d71e"></script>
+<script src="./hv.js?v=2fb071b8ef"></script>
 <script src="./desktop.js?v=eb420e5e7c"></script>
 <script src="./motion.js?v=f252744667"></script>
 <script src="./music-sample.js?v=aa2b1c5f89"></script>
