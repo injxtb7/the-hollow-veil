@@ -7184,3 +7184,121 @@ Package: hollow-veil-238-overlay.zip — 4 files vs the pushed build
 deb7316), all modified, none added, none deleted: hv.js,
 index.html, sw.js, PATCHES.md. NOT pushed — Nick pushes via
 Working Copy on his word.
+
+## Build 239 — viewport fit: the footer comes home, the boot fits its frame (HV2.VIEWPORT_239)
+
+One fix from Nick's iPhone after build 238 went live (Dec 27, 2026):
+the title footer had vanished, the title still showed a black band
+at the bottom, and the boot composition's tail crowded or cut at
+shorter heights. Phone evidence, measured off his screenshots
+(1179×2556, app view and iOS Chrome): EVERY surface — title, boot
+splash, and ordinary gameplay on build 237 — renders inside the
+top 2378 rows (93.04%); below that, every row is a uniform
+#0B0C0A (std 0.00, one deviating pixel in the whole strip). The
+webview's layout height on his phone is therefore 793pt of the
+852pt screen — 852 − 59, the status-bar strip — in the standalone
+app and in iOS Chrome alike. That letterbox predates build 238 and
+no in-page sizing can paint into it; in Safari, whose layout
+viewport is the full screen, his painting instead runs to 96.5%,
+under the bottom toolbar.
+
+Build 238's one true regression lives inside that geometry. Job
+2's height:100lvh resolves to the full 852 on his phone, so the
+title screen overflows the 793pt rendered area and its
+bottom-anchored children fall past the edge: the build footer
+(bottom:8px of the screen) is pushed clean out of the frame — zero
+text pixels anywhere below the painting's last row — and the gear
+(bottom:max(10px, --sab + 4px)) is clipped at exactly the
+painting's bottom row, 2378. In Safari the same overshoot parks
+the footer behind the bottom toolbar. The 238 harness could not
+see any of this: in Chromium the percentage chain, dvh, lvh and
+visualViewport all agree, so the overshoot does not exist there.
+
+THE FIX (HV2.VIEWPORT_239, default on). An appended layer
+publishes the visible layout height the browser itself reports —
+window.visualViewport.height, innerHeight as fallback — as
+--hv-vh (and the width as --hv-vw) on <html>, refreshed on
+resize / orientationchange / visualViewport-resize and on a
+250ms keeper that also keeps the .hv239-fit classes. Companion
+CSS in index.html sizes the two full-screen surfaces to it:
+
+- The portrait title screen: a rule with the 238 rule's exact
+  selector shape, .hv239-fit in place of .hv238-cover, later in
+  the file — while the class is present the screen is
+  var(--hv-vh) tall instead of 100lvh. Footer and gear anchor to
+  that height and are back inside the rendered area in every
+  context. The 232 menu placement, the 234 face grade and the
+  twin eye anchors are computed from live rects and follow.
+- The boot splash: height var(--hv-vh), and build 238's
+  --hv238-shift capped at 8.4% of the visible height. The splash
+  is displayed before hv.js arrives, so its rule is gated on
+  html.hv239-boot, a class set by the boot inline script (the
+  html.hv234-boot pattern: ?viewport239=0 or
+  window.__hvViewport239===false withholds it; the hv.js layer
+  keeps it in sync with the flag afterwards) and its height
+  rides the 100dvh fallback until the layer publishes --hv-vh. The fixed
+  +68px tail (kindling line at 85.2% + 68, text 17px lower)
+  overflows any splash shorter than ~723pt — a collapsed-toolbar
+  phone browser, a short desktop window. The cap is exactly 68px
+  at 852, trims 1.4px at 793, and keeps the text whole at 640.
+  The wordmark, artwork and internal spacings are untouched.
+
+The game canvas and all other surfaces are untouched: at any
+geometry where the layout height already equals the screen
+(desktop, the 393×852 harness) --hv-vh is that same height and no
+measured geometry moves. Flag off removes the classes and the
+inline vars: build 238 behaviour returns exactly — the 100lvh
+rule, the flat 68px shift, all of it.
+
+THE LETTERBOX ITSELF is addressed at the install level. The game
+declared no apple-touch-startup-image at all — the classic cause
+of a letterboxed home-screen web app. Build 239 ships
+startup-1179x2556.png (the approved portrait keyart, native size,
+3,337,131 bytes, repo root so the overlay carries no folder) and
+links it from index.html for Nick's exact device (393×852 @3x,
+portrait). It is deliberately NOT in the service-worker precache:
+iOS fetches a startup image directly at launch, outside the SW.
+It takes effect when the app is re-added from Safari. Whether it
+restores the full 852pt on his phone is a PHONE VERDICT — not
+claimed here. If it does, every surface in this build follows
+automatically, because all of them size to the reported layout
+height. The stale splash.png in the precache (1170×2532, the
+superseded ram-horn art) is a separate, already-flagged item and
+is not touched by this build.
+
+THE BOOT WORDMARK'S TOP LINE ("THE" reading ghost-faint in Nick's
+Chrome shot) was investigated and is NOT a layout defect: no
+overlay, fade or mask covers the boot logo (the mist bands begin
+at 35% of the splash; the logo's only filter is its drop-shadow),
+and in the source art the line is simply small type — its bright
+pixels measure the same 231 mean as HOLLOW's, across 29% of the
+band's width against HOLLOW's 86%. At the boot's 262px wordmark
+(vs the title's 338px) its top sliver also sits inside the
+status-bar strip (logo top = 6.1% of 793 = 48pt; the strip is
+59pt), and a JPEG of a dark screen does the rest. In the harness
+at full resolution the line reads solid. No code change; an art
+pass on the wordmark is a separate decision for Nick.
+
+Verification (harness, playwright Chromium; the phone's split
+geometry emulated by serving a variant whose 238 rule reads
+height:852px while the window — the layout viewport — is the
+shorter height; full record in the build 239 FILELIST): title and
+boot measured at 393×852 full height, at the 793 letterbox, at a
+740 short-visible (Safari) geometry, and on desktop at 1440×900
+and 1280×720. At full height the 239 title is rect-for-rect the
+238 title (menu band, eye anchors, footer, face-band luminance
+ratio 1.00 against the no-fade frame) and the boot is the 238
+boot (shift exactly 68px). In the letterbox and short-visible
+geometries the 238 tree (with the overshoot emulated) puts the
+footer past the rendered edge; the 239 tree keeps the footer,
+gear, painting box and boot text inside the layout height in
+every geometry. Flag-offs re-proven: VIEWPORT_239 off restores
+the 238 numbers including the overshoot; TITLE_SHADE_234,
+TITLE_MENU_232 and TITLE_EYE_232 off-states unchanged. Zero page
+errors in every run.
+
+Package: hollow-veil-239-overlay.zip — 5 files vs the pushed
+build 238 tree (commit 448f77's contents): hv.js, index.html,
+sw.js, PATCHES.md modified; startup-1179x2556.png added at the
+repo root. No folders — the iOS Files folder-paste trap cannot
+recur. NOT pushed — Nick pushes via Working Copy on his word.
