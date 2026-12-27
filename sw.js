@@ -2,23 +2,48 @@
    Do not take over open pages during install: on iPhone a 19MB index can be mid-download
    or mid-parse, and claiming open pages leaves a black screen. The next launch gets
    the new worker. Never wipe the old cache until this cache actually holds index.
-   hv126: the game script is versioned (./hv.js?v=<hash>, filled in by build.js) and every
+   hv126: the game script is versioned (./hv.js?v=5fbff3d71e<hash>, filled in by build.js) and every
    lookup reads THIS cache only, so an older version's cache can never serve old code.
    Art is warmed after activation, best effort, so one slow file cannot fail the install. */
-const CACHE = 'hv-final4-218';
+const CACHE = 'hv-final4-231';
 const ASSETS = [
   './',
   './index.html',
-  './hv.js?v=e40ff81154',
-  './desktop.js?v=5717428a3b',
+  './hv.js?v=5fbff3d71e',
+  './desktop.js?v=eb420e5e7c',
   './motion.js?v=f252744667',
   './guide.html',
+  './fonts/gaegu-bold.woff2',
+  './fonts/gaegu-regular.woff2',
   './manifest.webmanifest',
   './icon-180.png',
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
   './splash.png',
+  './music-sample.js?v=aa2b1c5f89',
+  './music/arkansaw-traveler-yarrow.mp3',
+  './music/ave-maria-pine-churchyard.mp3',
+  './music/cluck-old-hen-karst.mp3',
+  './music/cradle-song-stillwater.mp3',
+  './music/cripple-creek-post-oak.mp3',
+  './music/fifth-nocturne-fog-caves.mp3',
+  './music/first-waltz-drowned-shore.mp3',
+  './music/grey-eagle-howler-run.mp3',
+  './music/largo-spanish-mine.mp3',
+  './music/meditation-ending.mp3',
+  './music/mississippi-sawyer-cedar-glade.mp3',
+  './music/missouri-waltz-harthall.mp3',
+  './music/sallie-gooden-white-stag.mp3',
+  './music/silver-threads-ilas-cabin.mp3',
+  './music/southern-blues-crossroads.mp3',
+  './music/sugar-in-the-gourd-boss.mp3',
+  './music/the-smiler-wisp-bottoms.mp3',
+  './music/the-swan-burned-mill.mp3',
+  './audio/wayfaring-stranger-title.mp3',
+  './art/g221_yarrow_ground.webp',
+  './art/g230_fogcaves_floor.webp',
+  './art/g230_harthall_floor.webp',
 ];
 const ART = [
   './art/ART_FAVICON.png',
@@ -123,6 +148,9 @@ const ART = [
   './art/epilogue_drown_2.webp',
   './art/epilogue_drown_5.webp',
   './art/epilogue_loot.webp',
+  './art/epilogue_oath_1.webp',
+  './art/epilogue_oath_2.webp',
+  './art/epilogue_oath_5.webp',
   './art/epilogue_purge_1.webp',
   './art/epilogue_purge_2.webp',
   './art/epilogue_purge_5.webp',

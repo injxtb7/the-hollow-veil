@@ -3459,3 +3459,2776 @@ and once the sweep reloaded, nothing re-armed it. No change.
 - `node --check` clean on hv.js / art-inline.js / sw.js. Tests in
   ~/workspace/hollow-veil-218-test/ (run218*.js, results-*.json).
 - LOCAL ONLY — nothing pushed. Nick ships via Working Copy.
+
+## Build 219 — hound walk scale + ghosted NPC sprite repairs (fix build)
+
+Local fix branch `gandalf-219-local` off build 218 (`0d75ccf`), from
+Nick's Dec 22 iPhone play of the live 218: the dog walked but rendered
+much smaller than laying down, and two townsfolk near him read as
+half-invisible. Both mechanisms pinned in
+~/workspace/hollow-veil-219-investigate/REPORT.md before any change.
+No game text, dialogue, or lore wording changed.
+
+### 1. Hound walk scale (FIXED)
+
+`drawArt129` sizes a critter sprite as natural pixels x the ART129 `s`
+value; build 218 copied the laying hound's `s:.331` onto the walk
+frames, whose canvases are smaller (121x64 vs 152x115), so the walking
+dog drew at ~0.68x body height / ~half the screen area of the laying
+dog. Fix is the one number: ART129 `hound_walk_a` / `hound_walk_b`
+`s:.331 -> .46` (between the length-match 0.44 and height-match 0.49
+targets). `mid`/`bot` untouched — all three sprites are flush with
+their canvas bottoms and the draw is bottom-anchored, so the ground
+line does not move. The laying `hound` entry is unchanged. Feel and
+final size are Nick's phone judgement.
+
+### 2. Ghosted townsfolk sprites — Cald, Mara, Sexton (FIXED)
+
+Not a code fade: no draw path fades town NPCs. The paint itself was
+missing — in `spr122_npc_cald(+_side)`, `spr122_npc_mara(+_side)` and
+`spr122_npc_sexton(+_side)` the pale coat/dress areas were keyed to
+near-zero alpha during sprite production (painted fraction 0.10–0.13
+vs 0.44–0.76 for healthy sprites), leaving solid head/hands/props over
+a see-through body. All six sprites repainted/re-keyed with the body
+paint fully opaque (staged at hollow-veil-art-rework/people-first/
+batch27-cald, batch28-mara, batch29-sexton; Cald side-view is the
+owner-approved sample). Same canvas dimensions as the originals;
+painted fractions now 0.51–0.81. Files replaced in `art/` under their
+existing names, embedded copies refreshed to match byte-for-byte
+(hv.js EMBED_ART_178 DATA + art-inline.js ART_INLINE), and
+HV122_SPRITE_META byte counts updated (dimensions unchanged). No code
+change — the draw path was faithfully showing defective art.
+
+### Bookkeeping
+
+- Build string 219; hv.js SHA-1 (first 10) `7cb42f3b46` in index.html
+  + sw.js; cache `hv-final4-219`; hv.js 31,076,840 B; embed census 354
+  (no new keys — six values refreshed).
+- `node --check` clean on hv.js / art-inline.js / sw.js.
+- LOCAL ONLY — nothing pushed. Nick ships via Working Copy.
+
+## Build 219 addendum — final defect pass (Dec 25, 2026)
+
+Four standing items investigated in code; two were real and are fixed
+here, two did not exist in the current code and were left untouched.
+Still build 219 (cache name unchanged); hv.js SHA-1 (first 10) is now
+`11e6c5c5a6` in index.html + sw.js, superseding `7cb42f3b46` above.
+Full evidence: `~/workspace/hollow-veil-219-fix/REPORT.md` addendum.
+
+### Fixed — Will-o'-the-Wisp death art never reached the game
+
+The wisp's down pose fired correctly (hv152), but the art actually
+served for `spr122_haint_wisp_down` was the old 1,962-byte near-invisible
+streak (138×53, ~24% painted, avg brightness 28). Build 158 designated a
+proper ember-pile replacement (`spr122_haint_wisp_down-2.webp`, 19,268 B,
+158×211) and repointed the sprite path, but build 178's embed snapshot —
+which overwrites sprite paths with its baked data URIs at runtime —
+carried the old file's bytes, and the META entries (base
+HV122_SPRITE_META + HV158_META) kept the old file's dimensions, so the
+draw math also targeted the streak. The wisp read as vanishing on death.
+Fix, mirroring the NPC sprite repair above: `art/spr122_haint_wisp_down.webp`
+now holds the v2 ember bytes; the embedded copies in hv.js
+(EMBED_ART_178 DATA) and art-inline.js (ART_INLINE) refreshed to match
+byte-for-byte; both META entries corrected to bytes 19268, w 158, h 211.
+(The wisp's flee/despawn half was already fixed by build 158 itself —
+WISP_STAY_158 set its AI from skittish to melee; verified on spawn.)
+
+### Fixed — Under-Karst finale objective banner fell back to generic
+
+`HV2.nextHint` (the hv53 replacement the quest banner reads) had no
+branch for the descended finale state: once `flags.descended` is set
+(on entering the Under-Karst) and before the Under-Stone is faced
+(`ending_pending`), every earlier branch falls through to the generic
+"Talk to folks in Yarrow Crossing (look for the ! over them)." — the
+descend-guidance branch only covers the not-yet-descended state. One
+branch added after the ending-pending line, reusing the function's own
+existing wording for this objective (no new text): in the Under-Karst,
+"Find the Under-Stone in the Under-Karst."; elsewhere, the travel form
+of the same line.
+
+### Fixed — autosave now also fires on area transitions
+
+The periodic autosave (20 s interval / pagehide / visibility) can lose
+minutes when the app or browser is hard-killed before a tick fires
+(Dec 22, 2026 harness playthrough lost a death, a respawn and two area
+crossings). Appended patch layer (kill switch
+`HV2.AUTOSAVE_AREA_219 = false`) wraps `Game.enterArea` to call the
+existing `HV2.Save.autosave` under the same guards the periodic saver
+uses. Save format untouched; older saves load unchanged.
+
+### Investigated — NOT present in current code, no change
+
+- Cave Creeper death: the full hv152 treatment (down pose, ~3.4 s lie)
+  fires and renders today — verified by state sampling and screenshots
+  in the Fog Caves, via both the damage chain and the real
+  `Game.attack()` path, matching the feral-dog control. The hv155-era
+  instant vanish does not reproduce.
+- Crooked River cottonmouth entry hazard: the nearest cottonmouth
+  spawn is 516 px from the Yarrow arrival (345 px is the area's
+  tightest arrival clearance, vs 32–200 px elsewhere in the game),
+  and an unattended arrival stood untouched for 150 s — the snakes
+  never move while the player is away. No spawn sits ~35 px from any
+  Crooked River entry.
+
+## Build 220 — UI SAMPLE: "Lantern Glass" modern UI (Dec 25, 2026)
+
+A SAMPLE, built for Nick's verdict before any full rollout. Nick's
+direction (Dec 25, 2026): the menus / journal / touch controls / attack
+buttons feel like "PowerPoint"; every screen may change completely —
+fluid, modern, like thought went into it. Layout constraint lifted the
+same evening: no muscle memory to protect; design the best phone UI.
+
+Design language: deep ink-glass panels with hairline lantern-gold rims,
+soft layered shadows, rounded corners (11–20 px), gradient meter fills
+with a top sheen, small-caps letterspaced labels, Avenir Next for UI
+chrome (Palatino stays for in-world text). Palette is the game's own:
+parchment, ink, lantern amber, deep green/brown.
+
+What the sample covers:
+- Title screen (DOM/CSS): softened wordmark shadow/glow, modern
+  letterspaced menu items with a fading radial highlight, new panel +
+  button skin on the title sheets (Saves etc.).
+- Pause menu (DOM/CSS): the pause panel and its buttons reskinned
+  (scoped to the pause panel only via :has(#pmain)) — rounded parchment
+  glass, soft shadows, entrance rise/fade.
+- Touch controls (DOM/CSS): the 3×2 grid of identical circles is gone.
+  A thumb-arc cluster: ATK 84 px ember under the thumb, USE 66 px gold,
+  DODGE 62, SKILL 58, PACK/MENU 54 px quiet bark, all smoked-glass with
+  soft press states (scale .92). Compact arc under landscape phones.
+  Joystick keeps its size/position (its JS measures the live rect and
+  hardcodes the knob home at 42 px) — paint only: smoked disc, quiet
+  cardinal ticks, soft-shadow parchment knob.
+- Canvas HUD (hv.js paint only, same geometry): _ironFrame is now a
+  rounded gradient glass frame (HUD panel, hotbar frame, minimap frame
+  all share it); bars are rounded tracks with clipped gradient fills
+  and sheen (both the full panel and the slim portrait strip); hotbar
+  slots are rounded gradient wells; the minimap area-name plate is
+  rounded; the quest scroll strip gains a soft drop shadow and a
+  paper gradient. Kill switch: HV2.UI_220 = false restores the legacy
+  iron-frame paint; the DOM skin is gated by the html.hv220 class.
+
+No game logic, wording, world rendering or sprites changed. The
+journal/book, skills, pack/inventory, county map, dialogue boxes,
+settings, save slots and ending screens keep the legacy skin in this
+sample — they are the rollout list if Nick approves the language.
+
+### Build 220 — FULL ROLLOUT + palette decision (Dec 25, 2026)
+
+Nick approved the sample, then set the palette by answer card:
+**ink-green glass everywhere — one material, gold as the only warm
+accent.** The cream/parchment panel material is retired, retroactively
+on the sample surfaces too. Paper survives only inside the in-world
+journal book's page area (`.kb-paper` / `.cb-paper`).
+
+Sample retrofits (index.html, in the sample block):
+- Pause panel + title sheets: parchment gradient → ink-green glass
+  gradient, gold-rim border, light text.
+- Pause/title buttons: bark gradient → the same glass gradient as the
+  generic buttons; hover/active shadows re-based on black.
+- Pause "next" slate: parchment tint → glass inset.
+- Touch PACK/MENU buttons: bark radial → ink-green glass radial,
+  matching DODGE/SKILL.
+
+Rollout (index.html, new `HV220 UI ROLLOUT` block before `</style>`;
+every rule gated by `html.hv220`):
+- Generic: every overlay `.wood-panel` (pause, pack, skills, settings,
+  saves, shop, craft, journal overlay, epilogue panels) becomes the
+  glass panel; generic `.ink-btn` glass pills, `.gold` = gold gradient,
+  `.ghost` = quiet glass; panel heads become sticky glass bars with
+  light titles; the brass scroll rod brightens slightly.
+- Dialogue: glass panel (border-image removed), speaker chip = glass
+  pill with gold name, light lines, choices = glass rows with a gold
+  left bar, portrait gets a gold rim.
+- Journal: Hill Book / creature book covers → deep-green glass, tabs →
+  glass pills with gold `.on`; pages keep paper (see palette note).
+  Journal overlay tabs/pages/stamps/frames/herb cards → glass; hand
+  notes and page text go light.
+- Pack: equipment rows = glass with gold left bar; item cards
+  (`.hv-card`) = glass, `.main` gold-tinted; group headers muted gold.
+- Skills: rows become glass tiles; requirement text lightens, cost
+  goes gold.
+- County map: parchment map canvas framed with a gold rim; full-screen
+  map card, key sheet, zoom buttons and Close → glass.
+- Settings: sticky head → glass; range sliders become rounded glass
+  tracks with gold radial thumbs.
+- Save slots: dashed glass tiles; difficulty badges → glass pills
+  (hard/iron keep a gold rim).
+- Letters: the torn-edge sheet keeps its shape and twine/seal dressing
+  but the sheet itself is ink-green glass with light text.
+- Art/creature cards: full-screen card → glass, gold-rim art.
+- Rhythm/jam: pads → glass with the lane colour kept as an inset ring;
+  ROLL → gold.
+- Endings: tally chips/rows/dots → glass + light; epilogue nav bar →
+  glass; title endings strip → glass chips.
+- Character creation: name field → dark glass with light text;
+  selected calling outline recolours rust → gold (paint only, keyed
+  off the existing inline outline style).
+- The Road Back: cards → glass, progress bars → gold gradient fill.
+- Toasts & announcements: toast → glass pill; area-name plank → glass
+  panel; saved tick rounds to a pill.
+- Boot splash: backdrop tinted deep ink-green (lamp art untouched).
+- Shop footer strip joins the glass family.
+
+Canvas paint (hv.js, all gated by `HV2.UI_220`, geometry unchanged):
+- Quest banner: paper gradient → ink-green glass gradient; ink (text,
+  torn outline, roll strokes) → lantern parchment; ruled lines, stain
+  and divider re-based for glass.
+- Exit arrows: chips → dark glass with gold rim and parchment glyph
+  (guide arrows keep their gold fill); name labels → glass backing
+  with a gold hairline.
+- Interact prompt: rounded glass box with a gold rim.
+- Enemy name plates: parchment text with a dark outline (bosses gold);
+  health bars: rounded glass track, clipped blood fill with sheen,
+  gold hairline rim.
+- Damage floaters: PARRY/CRIT/HOWLS torn tags → dark-green glass chips
+  with gold rim and parchment text. Plain number floaters untouched
+  (they carry per-event meaning colours).
+- Quest "!" markers were already gold-on-ink — unchanged.
+
+Kill switches unchanged: `HV2.UI_220 = false` restores legacy canvas
+paint; removing the `hv220` class from `<html>` restores the legacy
+DOM skin. No game logic, wording, world art or sprites changed.
+
+Fresh portrait title keyart (Nick 👍 on the sample, Dec 25, 2026):
+`art/title_keyart_portrait.webp` is now the fresh one-pass render
+(1179×2556, 729,268 bytes; source + manifest in
+`hollow-veil-art-rework/keyart-220/`). The build-181 art it replaces
+stays in git history. Both embedded copies were re-embedded with the
+new bytes (hv.js embed map and art-inline.js ART_INLINE, verified
+byte-identical to the file), and `ART_META` bytes updated
+413960 → 729268. The portrait eye-glow anchor moved to the measured
+eyes on the new art: `TitleEye.EYE.title_keyart_portrait`
+[787, 669] → [434, 1877] (pair midpoint; per-eye [377, 1876] /
+[491, 1878]), and the portrait CSS eye defaults in index.html moved
+with it (66.75%/26.17% → 36.81%/73.44%). Landscape keyart and its
+anchors untouched. NOT moved: `TitleEye.CABIN.title_keyart_portrait`
+[902.5, 929.5] — the new art has no cabin, so the title's cabin-window
+glow still sits at the old spot (upper-right sky) until Nick decides
+whether to reposition or retire it.
+
+New title logo (Nick 👍 on the mock, Dec 25, 2026): the styled-text
+wordmark ("The Hollow / Veil / A Tale of the Ozark Hills") is replaced
+by the carved-woodcut logo image, `art/title_logo.webp` (1066×784,
+true alpha, 462,680 bytes; source + manifest in
+`hollow-veil-art-rework/keyart-220/logo/`). Wired like the title art:
+ART/ART_META registry entry, BOOT_IDS, and embedded copies in hv.js +
+art-inline.js (verified byte-identical). In `showTitle` the wordmark
+div now holds `<img class="title-logo">`; CSS sizes it to the approved
+mock (~86% of the portrait canvas width, in the keyart's upper
+negative space; full wordmark-column width in landscape). The boot
+splash has no wordmark (lamp art only), so it is unchanged.
+`layoutTitleArt`'s portrait composition anchors moved to the new art
+with the rest: FEET_Y 1300 → 2400 (the beast's paw line) and SKY_TOP
+540 → 1150 (where the empty sky ends), so the art no longer shifts
+down and crops the beast. The title FX overlay anchors (lantern /
+wisp / moon / cabin CSS percentages) still hold old-art values —
+flagged for Nick, not retuned here.
+
+Late screenshot-pass fixes (same rollout, verified on the iPhone-size
+harness): rarity names/legend brightened for glass (the parchment-dark
+browns were unreadable on the new panels); the Guide's <details>
+section rows glassed (they still wore parchment); the art-card frame
+and its Continue button hardened with explicit overrides after the
+legacy wood shadow-stack and nailed-gold button showed through; the
+settings slider hit area restored (transparent input over a glass
+track, gold thumb).
+
+App icon (Nick 👍, Dec 25, 2026): the shipped icon set now derives
+from `app-icon-1024-v3-exact.png` — a direct crop of the fresh
+keyart's Howler (Nick rejected two generated icons and chose this
+exact creature; v1/v2 not used). Regenerated in place, filenames and
+references unchanged: `icon-512.png`, `icon-192.png`, `icon-180.png`,
+`apple-touch-icon.png` (180), plus the two inline data-URI icons in
+index.html (32×32 favicon and 180×180 apple-touch). Manifest and
+service-worker references untouched.
+
+Content hash refreshed (hv.js?v=5aa8e08e65); cache stays
+hv-final4-220.
+
+Cabin-window glow retired for the portrait title art (Nick's word,
+Dec 25, 2026): the fresh portrait keyart has no cabin, so the
+`.title-cabin-window` glow floated in empty sky. Removed the
+`title_keyart_portrait` entry from `TitleEye.CABIN` and its
+`--cabin-x/--cabin-y` wiring in the portrait branch (hv.js), dropped
+the cabin defaults from the two `is-portrait-art` CSS rules and hid
+the element under `is-portrait-art` (index.html). The landscape
+keyart still has a real cabin with lit windows at its anchor
+[980,441.5], so the landscape glow path is untouched. Content hash
+refreshed (hv.js?v=f96c0258a8); cache stays hv-final4-220.
+
+Title-effects audit and cleanup (Nick's word, Dec 25, 2026: "take
+anything away that's not supposed to be there"). Every decorative
+effect layered over the title art was audited against the painting
+actually on screen. The `.title-fx` layer (built in hv.js) holds:
+fog-a, fog-b, lantern-glow, wisp-glow, wisp-sparks, embers,
+moon-glow, howler-eye, cabin-window; plus the `.title-ink-fade`
+layout gradient under it. `TitleEye` (hv.js) anchors only the eye
+and cabin via `--eye-x/y` / `--cabin-x/y`; the rest take CSS
+percentages per art path.
+
+PORTRAIT path (fresh keyart `title_keyart_portrait.webp` — monochrome
+night hollow, red-eyed Howler, NO moon, lantern, wisp, or cabin in
+the painting):
+- howler-eye — KEPT. Re-anchored on the measured eyes
+  [377,1876]/[491,1878], pair midpoint [434,1877]; `TitleEye.EYE.
+  title_keyart_portrait` = [434,1877] = 36.81%/73.44% of 1179×2556,
+  matches the CSS fallback. Verified.
+- lantern-glow — KEPT at its portrait position (56.3%/41.1%). This
+  is the Lantern Glass design's faint lantern glow centered under
+  the logo, part of the approved sample design — a design element,
+  not an art anchor.
+- wisp-glow + wisp-sparks — REMOVED (portrait only). Anchor
+  (60.22%/28.09%) was measured against the OLD portrait painting;
+  the fresh art has no wisp — the teal glow floated in black sky
+  behind the logo. Hidden under `is-portrait-art`; the dead
+  portrait wisp resize rule and the `--wisp-x/y` vars were removed
+  from the portrait-art rules.
+- moon-glow — REMOVED (portrait only). Anchor (71.1%/25.9%) is an
+  old-art percentage and the fresh painting has no moon; the huge
+  cream wash (88%×74%) hazed the whole upper sky warm. Hidden under
+  `is-portrait-art`; `--moon-x/y` vars removed from the portrait
+  rule.
+- embers — REMOVED (portrait only). The rising gold sparks hang on
+  the lantern anchor; with no lantern in the painting they read as
+  unexplained specks. (Landscape keeps them — see below.)
+- cabin-window — already retired (previous entry).
+- fog-a / fog-b — KEPT. Generic drifting mist bands, not anchored
+  to any art feature; the fresh painting's lower half is ground
+  mist at the same heights, so they read as mist, not as a glow.
+- ink-fade — KEPT. Layout gradient that fades the art into the
+  screen bottom behind the menu; not a glow.
+
+LANDSCAPE path (`title_keyart.webp`, unchanged) — audited by the
+same rule; every anchor sits on a real feature of that painting, so
+nothing was removed:
+- howler-eye [865,144] — on the Howler's red eye against the moon.
+- cabin-window [980,441.5] — on the cabin's lit window (verified in
+  the previous entry).
+- lantern-glow (56%/78%) — on the lantern the figure holds.
+- embers — rise from that same lantern.
+- wisp-glow + sparks (60.4%/31.7%) — on the teal staff-flame.
+- moon-glow (74%/24%) — centered on the painted full moon.
+- fog-a / fog-b — the painting is mist throughout; kept as ambient.
+
+index.html only; hv.js untouched, so the content hash is unchanged
+(hv.js?v=f96c0258a8); cache stays hv-final4-220. Verified by a fresh
+393×852 capture of the portrait title screen: logo, the designed
+lantern glow under it, the beast with its glowing eyes, and no
+unexplained glows anywhere in the frame.
+
+**Gaegu typeface pass (Nick's directive, Dec 25, 2026).** Nick: the menu
+font should feel handwritten, "like the kids books I'm making have —
+just like plain white letters"; the Lantern Glass letterspaced sans
+read "like something on a Word document." The Dreams Up books' face is
+Gaegu Bold, so Gaegu is now the game's UI face throughout:
+
+- Bundled self-hosted (no runtime hotlinking): `fonts/gaegu-bold.woff2`
+  (700) and `fonts/gaegu-regular.woff2` (400), subset to Latin +
+  punctuation/arrows/symbols (~17 KB each), declared via @font-face in
+  index.html and guide.html, preloaded, precached in sw.js, and warmed
+  with `document.fonts.load` just before hv.js boots so canvas text
+  paints in Gaegu from the first frame. (Source TTFs: the book-project
+  font folder for Bold; Google Fonts GitHub for Regular.)
+- DOM: `--hv220-sans`, `--ui-font`, `--title-font`, and `--hand-font`
+  all resolve to Gaegu; every explicit Palatino/Georgia stack in the
+  stylesheet was swept to Gaegu (0 Palatino / 0 Avenir left). The
+  letters/handwriting surfaces (opening letter, journal hand notes)
+  now use Gaegu via --hand-font — a real hand face instead of the
+  system script stack.
+- Canvas (hv.js + desktop.js): every Palatino/Georgia/Impact font
+  string — HUD strip, name plates, map labels, banners, jam mode,
+  ending tally — now names Gaegu. No wording changed anywhere.
+- Colour: primary UI text is now plain white #FFFFFF. All warm-cream
+  text colours (#EFE6CC family, #F4E6C6, #E8DCC4 tabs, the #F0DFAE
+  toast, rgba cream secondaries) were whitened in `color:`
+  declarations; gold survives only as accent (rims, highlights,
+  selected states, costs, the gold Resume button's dark label).
+  HV2.PAL.parchment (#F8F1E3) is unchanged — it is shared with
+  world-art strokes/glows, so canvas world labels keep that off-white;
+  every menu/HUD/dialogue surface is pure white.
+- Exceptions untouched, as art: the carved title logo image and the
+  painted opening-letter artwork. The journal's paper pages keep their
+  dark ink text (paper is the surface).
+- Legibility at 393x852 verified by fresh captures (rollout folder,
+  *-gaegu.png): title, creation, HUD + quest banner, the opening
+  story-moment dialogue with choice row, pause, Hill Book. Gaegu runs
+  rounder/looser than the old sans; the heaviest Lantern Glass
+  letter-spacing was softened (.22em -> .08em, .09em -> .045em). No
+  clipped or broken labels found; the dialogue title pill keeps its
+  small-caps variant, now in Gaegu and white.
+
+Plumbing: hv.js content hash refreshed to 7395e4a69b and desktop.js to
+eb420e5e7c in index.html + sw.js; build string stays 220, cache stays
+hv-final4-220.
+
+### Build 220 — COMPASS movement control (Dec 25, 2026)
+
+Nick's call: the movement control goes back to a compass — the
+thumb-arc joystick is out — rebuilt dark in the Lantern Glass
+material. (He had never actually used the 220 arc; he is saving his
+play for the finished game. The compass ships as the control in this
+build; the joystick remains one flag away.)
+
+- hv.js, `HV.UI.showTouchPlay`: when `HV2.UI_220` is on and
+  `HV2.COMPASS_220` is not false, the new `HV2.bindCompass220`
+  (appended block, end of hv.js) swaps the pad's base/knob for an
+  inline-SVG compass rose inside the same `#pad` footprint and binds
+  its own pointer handlers. If the helper declines (either flag off),
+  the original joystick binding runs byte-for-byte as before.
+- Input plumbing is unchanged: the pad still reports through
+  `handlers.move(x, y)`, quantized to the eight compass points —
+  cardinals and diagonals as unit vectors, deadzone 14% of the pad
+  radius, release reports (0, 0). ATK / USE / DODGE / SKILL / PACK /
+  MENU buttons are untouched.
+- Look (index.html, `HV220 COMPASS` block, gated by `html.hv220`):
+  ink-green smoked-glass disc, hairline gold rim, eight-point carved
+  star (long cardinals, short diagonals), Gaegu N / E / S / W letters
+  at the rim. The held direction lights its wedge, star point and
+  letter in lantern gold and swings the gold needle to it. Nothing
+  bright, no joystick chrome.
+- Kill switches: `HV2.COMPASS_220 = false` restores the joystick;
+  `HV2.UI_220 = false` still restores the legacy UI wholesale.
+- Plumbing: hv.js content hash refreshed in index.html + sw.js;
+  build string stays 220, cache stays hv-final4-220.
+
+### Build 220 — UI text colour: pale gold, Nick's pick (Dec 25, 2026)
+
+Nick reversed on the Gaegu pass's plain white text ("I don't like
+the white") and picked from a four-way comparison shot on the real
+menus (white / parchment cream / pale gold / black). His pick:
+**pale gold #E8C97A** — variant C, approved on the gold pause shot.
+Black measured ~1:1 on the green glass and was illegible; cream
+was the runner-up.
+
+- index.html only: every text colour the Gaegu pass whitened goes
+  gold — all 69 `color:#FFFFFF` -> `color:#E8C97A` and all 11
+  `color:rgba(255,255,255,a)` secondaries -> `color:rgba(232,201,
+  122,a)` at their existing alphas. This is exactly the set the
+  comparison recoloured for variant C, verified against the Gaegu
+  commit: pre-Gaegu index.html held zero white text colours.
+- Untouched, deliberately: the 8 non-`color:` rgba(255,255,255,...)
+  glass sheens, the gold accents that were already gold (text and
+  accent now share the hue — that is the chosen look), glass
+  backgrounds, world art, canvas world name-plates (parchment,
+  world palette), and the journal's paper ink.
+- hv.js untouched: its sprite whites are world art, and its one
+  Gaegu-whitened text colour — the build-label footer's
+  rgba(255,255,255,.62) — sat outside the comparison's variant set
+  (the comparison report flagged the footer as keeping its tone in
+  all four variants), so it stays as Nick approved it in the shots.
+- Measured contrast of the gold (comparison): 9.7:1 on panel
+  glass, 11.8:1 on low panels, 10.4:1 in the dialogue box, 5.2:1
+  on button faces — AA on every surface.
+- Plumbing: hv.js unchanged, so its hash stays 2abb4eb881 and
+  sw.js is unchanged; build string stays 220, cache stays
+  hv-final4-220. Navigations are network-first in sw.js, so the
+  new index.html lands on the next launch.
+
+## Story-voice rewrite — Batch 1: the spine (Dec 25, 2026, branch gandalf-rewrite-full, LOCAL ONLY, not pushed)
+
+Full dialogue/choice/narration rewrite in the Arlo Veil story voice
+(approved sample v2, Nick's 👍 Dec 25, 2026). STRINGS ONLY: every node
+key, speaker, choice structure, effect, flag, and quest logic is
+byte-identical outside string literals (verified per batch by a
+skeleton diff — the file with all string contents stripped is unchanged
+— plus `node --check`).
+
+Batch 1 (the spine): the opening letter, the first-10 beat, Granny
+Ila's first conversation, The Thinning's journal (all 9 stages), the
+first-quest banner/hint strings, and the six ending lines. Sample
+scenes land in the approved sample's exact words; the letter's body
+keeps its 3-entry structure (the sample's first two printed paragraphs
+share the original's second entry). Two occurrence-scoped edits: the
+first-10 bell choice "..." becomes "I watch where it wants me to go."
+(the other "..." literals are the generic continue prompt, untouched),
+and the nextHint travel-form terminator now ends "...and read the cut
+mark — stand on it and tap USE." in both nextHint definitions.
+Terminology: damaged marks are "cut" (not scored/scarred) in prose.
+
+Plumbing: hv.js content hash refreshed to 5015f50dbd in index.html +
+sw.js; build string stays 220, cache stays hv-final4-220.
+
+## Story-voice rewrite — Batch 2: the town (Dec 25, 2026)
+
+Yarrow Crossing's conversations and journals: Ila's full tree set
+(first talk, hearth, Under-Stone briefing, the roads conversation),
+Wren, Mara, Otto, Len, Beek, Josie (porch, silver string, the
+Under-Karst road), the Sexton, Hattie, and the town journal/moment
+lines — all in the approved sample's words where the sample covered
+them, the same voice elsewhere. 136 lines rewritten, the rest kept
+verbatim where the shipped line was already in the voice or is a
+name/label/short answer. Wren's pronouns: the original script is
+inconsistent (he/him in places); rewrites avoid pronouns for Wren
+where the original didn't force one — flagged for Nick in REVIEW.md.
+
+Plumbing: hv.js content hash refreshed in index.html + sw.js; build
+string stays 220, cache stays hv-final4-220.
+
+## Story-voice rewrite — Batch 3: the roads out (Dec 25, 2026)
+
+The road conversations: Wren's full tree set (first, later, oak,
+Howler), the Fork Fiddler's terms, Peck at Bald Knob, the roadside
+meetings (the man in the dark hat, the still-hand boy, the deer), and
+the road journals. The Wren lines the approved sample covered land in
+its exact words (the sample's trees are the build-118 variants; the
+build-116 variants follow them). One coordinator override: the
+bottoms-walker's proof stone keeps the word "scored" — its three
+scratches are deliberate proof, not a cut mark (the batch writer
+flagged it; logged in REVIEW.md).
+
+Plumbing: hv.js content hash refreshed in index.html + sw.js; build
+string stays 220, cache stays hv-final4-220.
+
+## Story-voice rewrite — Batch 4: the deep game (Dec 25, 2026)
+
+The Under-Stone exchanges, the ending-choice lines, the deep quests
+(Gowrow scale, the white deer, the deer-curse amends), Harthall and
+the Last Harthall, the mark-reading moment set, the late journal and
+epilogue layers, and the first-quest banner fragments — which now
+compose clean: "Stand on the cut mark here at Widow's Bluff and tap
+USE to read it." / "Go to Widow's Bluff and read the cut mark — stand
+on it and tap USE." Much of the deep layer was already in the voice
+(the Under-Stone's answers are few-word geology) and was left as
+written rather than churned; every scored/scarred prose reference to
+a damaged mark now reads "cut" (titles keep their shipped names).
+
+Plumbing: hv.js content hash refreshed in index.html + sw.js; build
+string stays 220, cache stays hv-final4-220.
+
+## Story-voice rewrite — Batch 5: the furniture (Dec 25, 2026)
+
+Items, skills, the bestiary, area subtitles, songs, banners, hints,
+the epilogue outcome lines, the MOMENTS table, and guide.html. Facts,
+numbers, effects, and names are exactly as shipped; only the clothes
+changed. Journal and moment lines now agree in person (third person
+about the Traveler in the Hill Book; the mark-reading set keeps its
+shipped second person as a matched set). guide.html: same structure,
+same routes — the mark walk now reads "Read the cut marks," and the
+road-choice line names what each road means.
+
+Plumbing: hv.js content hash refreshed in index.html + sw.js; build
+string stays 220, cache stays hv-final4-220.
+
+REWRITE COMPLETE: 5 batches, strings only, skeleton-verified per
+batch (the file with all string contents stripped is byte-identical
+to build 220's). Open questions for Nick are collected in
+~/workspace/hollow-veil-220-rewrite/REVIEW.md (Wren's pronouns, the
+"Lara" greeting, the Howler bestiary wording, and a handful of
+one-line ambiguities the writers refused to guess at).
+
+## Story-voice rewrite — post-pass: the "Lara" greeting removed (Dec 25, 2026)
+
+Nick's ruling (voice, Dec 25, 2026): the greeting that names the
+Traveler "Lara" out loud comes out — no character in the Hollow knows
+that name. One line changed, in Josie Fiddler's rotating openers
+(HV2.JOSIE_OPENERS_141): "Pull up a stump, Lara. I only bite on
+Saturdays." → "Pull up a stump. I only bite on Saturdays." An
+exhaustive word-boundary search confirms that was the only
+player-facing occurrence of the name in hv.js (zero remain); the
+name survives only in internal code identifiers and in this log's
+build history, neither of which a player ever sees. Strings only —
+skeleton byte-identical, node --check passes. Resolves REVIEW.md
+item 2.
+
+Plumbing: hv.js content hash refreshed in index.html + sw.js; build
+string stays 220, cache stays hv-final4-220.
+
+## Story-voice rewrite — post-pass: Sheriff Wren consistency sweep (Dec 25, 2026)
+
+Nick's ruling (Dec 25, 2026): Sheriff Wren is a man, and Wren is his
+last name — settling REVIEW.md item 1. An exhaustive scan of every
+player-facing string naming Wren or the sheriff found no she/her or
+they/them for him anywhere; the he/him in the epilogue outcomes, hints,
+and companion lines stands as shipped. The sweep restores natural
+he/him in the six lines where the rewrite had dropped his pronoun,
+leaving a doubled name or a bare verb: the roster blurb ("He will
+believe you at the front door, though."), the Howler bestiary entry
+("but he will believe you at the door" — Wren clause only; the entry's
+canon wording is REVIEW.md item 3, untouched here), and four
+howler_hunt / wren_report journal lines. Surname audit: every use
+treats Wren as a surname + office ("Sheriff Wren"; bare "Wren" in
+narration, as with Peck and Cald; "I'll see what I can do, Wren.");
+the text gives him no first name and no other surname. Strings only —
+skeleton byte-identical, node --check passes.
+
+Plumbing: hv.js content hash refreshed in index.html + sw.js
+(4d218c35b9); build string stays 220, cache stays hv-final4-220.
+(The hv.js / index.html / sw.js changes landed in commit 5bf872d
+alongside the "Lara" post-pass; this note and the REVIEW.md
+resolution are the sweep's own commit.)
+
+## Story-voice rewrite — post-pass: the Howler set to the 1998 canon (Dec 25, 2026)
+
+Nick's ruling (voice, Dec 25, 2026): "change the Howler's bestiary
+entry to what is appropriate." The settled canon (his Dec 19, 2026
+decision, master locked): shaggy black, large horns seated on a cat's
+skull, a dark goat beard, blazing red eyes. No bear. Eight
+player-facing lines carried the old "bear-like" wording; all eight
+now carry the canon, in the rewrite's voice, at close to their
+original lengths, with every other claim in them untouched:
+
+- The boss card line (three copies — splash map, boss-cards map,
+  HV108 LINES): "A hulking, shaggy beast, bear-like, with great horns
+  and red eyes." → "A hulking, shaggy black beast, great horns on a
+  cat's skull, a dark goat beard, eyes blazing red."
+- The enemy-definition desc and the Hill Book bestiary entry: same
+  fix ("bear-like in its bulk" / "bear-like beast" out, canon in);
+  the bestiary entry's Wren and fang lines stand as the Wren sweep
+  left them.
+- The lore entry "The Thing That Screams": "black-furred, bear-like
+  beast with great horns and eyes like a banked fire" → the canon;
+  the ridgetops / old-people sentences stand.
+- The in-game guide paragraph: "a hulking, shaggy, bear-like shape
+  that walks the ridge" → "a hulking, shaggy black shape that walks
+  the ridge, with great horns on a cat's skull, a dark goat beard,
+  and eyes blazing red."
+- The meeting narration: "Big and shaggy as a bear, great horns black
+  against the moon" → "Shaggy black, great horns on a cat's skull,
+  dark against the moon, a dark goat beard" — the unblinking red
+  eyes stand.
+
+Found and deliberately left: the three whelp lines (the cub is
+"shaggy" / "dark-furred," horn-buds showing, "too broad in the
+shoulder") — they describe the whelp, not the Howler, make no bear
+claim, and do not contradict the canon. The after-fight line ("red
+eyes still on the Traveler") already agrees with the canon. An
+exhaustive sweep confirms zero "bear-like," "as a bear," or "banked
+fire" remain anywhere in player-facing text. Applied with
+tools/howler-canon.js — strings only, skeleton byte-identical,
+node --check passes. Resolves REVIEW.md item 3.
+
+Plumbing: hv.js content hash refreshed in index.html + sw.js; build
+string stays 220, cache stays hv-final4-220.
+
+## Build 220 — FIX PASS part one: coverage-219 defects 1 & 4 (Dec 25, 2026)
+
+From the build-219 full-coverage playthrough
+(`~/workspace/hollow-veil-coverage-219/REPORT.md`). Two appended layers
+at the end of hv.js; no existing code edited. The Peck-road defect
+(HV75 hardFight filtering the parley choice) is deliberately NOT in
+this pass — it waits on Nick's design call.
+
+### A. Enemies may not end a tick inside solid tiles (defect 1)
+
+- Repro (coverage): the Mill Spark spawning at tile (31,9) in Harthall
+  Hearth kited east until it lodged inside wall cell (38,9) ("#"),
+  casting at the hero from inside the wall — unreachable by pathing,
+  steering, or melee; only a ranged Veil-shot could kill it. A
+  melee-only player soft-locks.
+- Root cause: core `Game.tickEnemies` integrates every enemy position
+  (chase, caster kite, charge, leash-homing) with no tile collision at
+  all. The hero has `Game.tryMove`'s box test; enemies have none. A
+  second mover, the combat-feel knockback pass inside `Game.tick`, is
+  only centre-point ground-checked, so a hard hit can also shove an
+  enemy's body box into a wall between frames.
+- Mechanism: the layer wraps `Game.tickEnemies` AND `Game.tick` (the
+  frame loop is tick-then-draw, so validating at the end of tick
+  covers every rendered frame). Each wrapper snapshots live enemy
+  positions, runs the original code unchanged, then validates where
+  each enemy ended up. A spot is illegal when the enemy's 16x16
+  body box (r=8 — the hero's own box in `Game.tryMove` /
+  `Game.snapToWalkable`) touches a solid tile (`HV2.tileSolid`:
+  `# H T C ^`; off-grid reads as "#"; water is NOT solid, so swimmers
+  and shore-haints are untouched). Illegal endings roll back
+  axis-by-axis — (newX, oldY), then (oldX, newY), then the old spot —
+  the hero's axis-separated rule. An enemy already inside solid tiles
+  when the tick begins (knocked there between ticks, or restored from
+  a save holding it there) is stepped to the nearest tile centre whose
+  box is clean, spiralling outward like `Game.snapToWalkable`.
+- No AI decision, stat, speed, damage, or targeting changes: only
+  final positions are clamped to legal ground.
+- Kill switch: `HV2.ENEMY_SOLID_220 = false`.
+
+### B. Bolin Camp fire-ring cook overlap (defect 4)
+
+- Repro (coverage): Cal's hat spot (peck_name) is at tile (24,22) in
+  Bolin Camp, inside the fire-ring's cook radius; USE there opened the
+  cook UI instead of picking the hat up, and USE presses while passing
+  the ring (exit hops) dropped the hero into cook mode.
+- Root cause: `CAMP_RINGS` puts the ring at (26,23) and
+  `HV2.Cooking.canCook` accepted it from up to 2.6 tiles away — the
+  hat tile is 2.24 tiles from the ring's centre — while the hv87
+  interact wrapper tries forage/cook BEFORE the rest of the USE chain.
+- Mechanism (both on `HV2.Cooking`; no camp content moves, no cook
+  mechanics change):
+  1. `tryCook` defers to quest pickups: if an active
+     `HV2.QUEST_PICKUPS` entry is within the pickup system's own USE
+     reach (Manhattan <= 2 tiles, needQuest started and not done, not
+     yet picked — the exact gate the pickup layer applies), `tryCook`
+     returns false and the interact chain reaches the pickup first.
+  2. `canCook`'s reach for camp RING spots (Campfires spots keep the
+     original reach) is trimmed from 2.6 to 1.6 tiles, so the cook
+     bubble hugs the ring itself. The hat tile (2.24) sits outside.
+- Kill switch: `HV2.COOK_OVERLAP_220 = false` restores both.
+
+### Plumbing
+
+- hv.js content hash refreshed in index.html + sw.js; build string
+  stays 220, cache stays hv-final4-220. Nothing pushed.
+
+## Build 220 — FIX PASS part two: THE PECK ROAD (coverage-219 defects 2 & 3)
+
+Nick's decision (voice, Dec 25, 2026): the parley with Jonas Peck is
+restored as a real player choice — "I would make it an option. It's a
+choice in the game." — and both roads must carry weight downstream:
+"everything needs to ride on the decision… based on every decision
+that's made in the game really." One appended layer at the end of
+hv.js; no existing code edited. Kill switch for the whole part:
+`HV2.PECK_ROAD_220 = false` restores shipped behaviour (the filters
+bite again, no follow offer, the ally NPC never appears; the data
+additions in C are inert while it is off).
+
+### A. The parley choice is restored (defect 2)
+
+- Repro (coverage): with all marks complete and no road chosen, the
+  live `D.peck.terms.choicesFn` returned only "Then we are at odds."
+  The base dialogue's parley — "I will not stand against you."
+  (sets chose_peck / faction night_ridge, gives the Night Ridge
+  Carbine, advances peck_problem peacefully) — never appeared.
+- What HV75.hardFight was for: HV75 is the hard-road layer (boss
+  levels/HP, poultice charges, XP, heal and travel rules — all of
+  those check `isHardRoad`). Its fight rule moves two boss decisions
+  behind the fight: you may not talk your way past Peck or the
+  Howler; instead HV75 adds post-fight decision nodes
+  (`D.peck.after_win` — "Get up. I will stand with Night Ridge." /
+  "The riding ends here." — and `D.howler.after_win` — spare or
+  fang) and opens them from its `onKill` hooks. That post-fight
+  decision is deliberate design and is NOT touched by this pass.
+- The defect: HV75's two pre-fight filters — the wrap on
+  `D.peck.terms.choicesFn` that deletes any choice setting
+  chose_peck, and the replacement `D.howler.meet.choicesFn` that
+  deletes the no-fight spare — never check `isHardRoad`. They apply
+  on every difficulty, Normal included (coverage played Normal), so
+  the peaceful choices the base dialogue wrote were dead everywhere.
+- Mechanism: this layer wraps both functions once more. For Peck's
+  terms, when the parley is missing AND the base dialogue's own
+  conditions hold (marks complete, no road chosen) AND the road-wide
+  mark-work gate holds (`HV2.markWorkDone` — the same later layer
+  defers Ila's and Cald's road choices until the marks are read;
+  that gate is shared design, not part of this defect, and is left
+  exactly as is), the base parley choice is re-inserted at the head
+  of the list, verbatim — same text, `set`, `give` and `advance`
+  as the base node, so everything downstream of it is the game's
+  own written content. For the Howler's meeting, the base spare
+  choice ("I will listen, and leave it.") is re-inserted verbatim
+  when HV75's filter removed it.
+- What hardFight still does after this pass: the after_win nodes
+  and their onKill hooks (choose the fight — or refuse to listen —
+  and the stand/spare decision still waits on the far side of it),
+  and nothing else changes. HV75's other features are untouched.
+
+### B. Peck can ride with you (defect 3)
+
+- Root cause (not a knock-on of defect 2): the only system that
+  injects "ride along" choices, walks a follower, assists in combat
+  and draws one — `HV2.Followers` — defines FOLLOWERS for josie,
+  wren and cole only. Peck has a complete base-companion record
+  (approval, the peck_name quest, portrait, home bald_knob) but no
+  FOLLOWERS entry, no dialogue wrap, no COMPANION_DRAW entry, and
+  `COMPANION_BY_ID.peck.canFollow` is never set — and
+  `Companions.following()` filters on canFollow, so he could never
+  be current follower either. No state the player can reach makes
+  the offer exist.
+- Second blocker, found in this pass: the core presence filters
+  (talk pick, sprite draw, HV104 name tag, ask prompt) all remove
+  the jonas_peck NPC from Bald Knob whenever chose_peck,
+  peck_hostile OR peck_problem is resolved. For the hostile and
+  beaten resolutions that is right; for the befriended one it makes
+  Peck's own "after" dialogue — the only place an offer could live —
+  unreachable after the parley.
+- Mechanism (mirrors the other three followers throughout):
+  1. `HV2.Followers.DEFS.peck` added: home bald_knob, assist range
+     170 / every 7s. He can join when peck_name is done, approval
+     is at his record's own gate (10), he is not hostile — or you
+     stood with him after the fight (chose_peck) — and he was not
+     killed and left (killCount without chose_peck).
+  2. `COMPANION_BY_ID.peck.canFollow = true` (the same grant the
+     Followers layer's install makes for wren and cole) and
+     `COMPANION_DRAW.peck = "jonas_peck"` (his own rich costume).
+  3. Every D.peck node except `start` and HV75's `after_win` is
+     wrapped with the Followers layer's own offer pattern: when he
+     can join and is not already with you, "Ride with me a while,
+     Peck?" (with the "(… will head home.)" suffix when another
+     companion is out) is spliced before the node's last choice,
+     carrying `followJoin: "peck"` into the existing
+     applyDialogChoice wrapper.
+  4. `Followers.assist` is wrapped for peck only: a carbine shot
+     mirroring Wren's (dmg round(6 + level*1.5), halved vs bosses,
+     gold streak bursts, first-help toast). Other followers pass
+     through untouched.
+  5. The ally NPC: a second Peck (`jonas_peck_ally`, same tile,
+     name, hat/coat and dialog as the knob's own entry) is added to
+     Bald Knob's npc list, gated through a wrap on
+     `HV2.npcIsPresent`: present only while chose_peck stands and
+     Peck is not currently following (while he follows, the
+     Followers home-hiding treats him like the others). The rich
+     figure renderer resolves him to Peck's own costume by name.
+     The two Pecks can never be present at once: the original shows
+     only before any resolution, the ally only after the friendly
+     one. Every presence consumer (talk pick, sprite draw, name
+     tag, ask prompt) goes through npcIsPresent, so one gate covers
+     them all.
+  6. The Followers layer's NAMES table is closure-private and has
+     no peck entry, so the three places it would print "undefined"
+     for him are covered here: the nudge toast is pre-empted with
+     the correct name (same text, "Jonas Peck would walk with you
+     now…"), the journal people-tab lead is post-processed
+     (undefined → Jonas Peck, lead card only), and the send-home
+     toast is corrected on its exact pattern.
+- New wording introduced by this part (and nothing else): the offer
+  line "Ride with me a while, Peck?", the join line ("Jonas Peck
+  rides with you. When a fight starts he shoots: a knobber's shot,
+  plain and final."), the matching first-assist toast, the nudge
+  toast (the Followers layer's own sentence with his name in it),
+  and a journal teaser in the Followers table's own format. No
+  existing game text is changed.
+
+### C. Both-paths audit (what the decision rides on)
+
+Verified by code audit; the firing of each item was spot-checked in
+the verification harness where noted in the run report.
+
+Peck road (parley, or stand-after-fight): chose_peck /
+faction night_ridge set; Night Ridge Carbine granted (legendary,
+piece 1 of the 3-piece "Bald Knobber" set — carbine, knobber night
+coat, lead camp signet — with set bonuses); peck_problem advances
+to done (its journal text covers the bargain: "Peck is dealt with,
+or bargained with."); the jonas_peck chapter (Bald Knob, with
+chapter card) completes — storyBossBeaten counts chose_peck, and
+the chapter-complete toast fires on it; the_thinning advances past
+its "faction" stage (the stage journal names Peck's road as one of
+the three); descent and hearth gates that read storyBossBeaten are
+satisfied; approval web reacts (Peck +14, Wren −14, Cald −8,
+Ila −6, Mara −4); the Bald Knobber Stance skill node and the rest
+of the set content are reachable; and Peck himself remains on the
+knob as your ally (part B) and can ride with you.
+Fight road (odds at the terms, or the meet's "I came to end the
+riding."): peck_hostile set; the boss spawns beside the hero;
+killing him grants the same carbine as loot, sets peck_beaten and
+advances peck_problem the same way; HV75's after_win then offers
+the second decision — stand with Night Ridge (converts to the Peck
+road above, carbine/advance idempotent) or end the riding (Peck
+gone for good). The roads diverge in flags, in Peck's fate, in who
+stands with you afterward, and in Wren's regard — they converge,
+by the game's own writing, on the chapter, the carbine and the
+descent.
+Cald road (the contrast): chose_cald / faction congregation,
+purge offered at the Under-Stone heart as its signature choice.
+
+Written up for Nick (NOT fixed — new content is his call):
+1. The Peck road has no signature choice at the Under-Stone heart.
+   Ila's road offers "Mend…", Cald's offers "Burn…"; a night_ridge
+   player is offered only the shared choices (warden, tear, plus
+   the earned drown / seventh-sign). Siding with Peck actually
+   REMOVES the mend choice (it requires chose_ila, faction yarb,
+   or no faction at all), so the road costs a finale option and
+   buys none of its own.
+2. `HV2.resolveEnding`'s fallback for a night_ridge player is
+   "seal" — the mend ending, whose text ("You mended what was
+   scored through…") is Ila-flavoured — yet seal is the one ending
+   a Peck player cannot pick at the heart (it hangs off the mend
+   choice). The fallback and the heart disagree about his road.
+3. The world does not visibly answer the bargain on Bald Knob
+   itself: the night riders still spawn hostile there after
+   chose_peck (only the boss spawn and Peck's own presence are
+   gated). Peck's road's unique content is front-loaded (chapter,
+   carbine, set, stance, and now the man himself riding with you);
+   after Bald Knob it runs on the shared spine.
+   What it would take: a night_ridge heart choice + ending text
+   (new writing, Nick's direction), and/or a riders-stand-down
+   rule for the knob on chose_peck. Neither is invented here.
+
+### Plumbing
+
+- hv.js content hash refreshed in index.html + sw.js; build string
+  stays 220, cache stays hv-final4-220. Nothing pushed.
+
+### Verification (fix-pass harness, real inputs throughout)
+
+Harness: `~/workspace/hollow-veil-fix-test/verify-peck.js`; shots in
+`~/workspace/hollow-veil-fix-test/shots-peck/`. Starting saves: the
+coverage branchpoint (marks read, no road chosen) and the coverage
+save taken inside Howler Den with the hunt active.
+
+- Unit probes: with the fix ON, terms returns the parley and the
+  Howler meet returns the spare; with `HV2.PECK_ROAD_220 = false`
+  both disappear again (HV75 behaviour restored exactly).
+- Parley road: parley visible in-dialogue at the terms; peck_name
+  run end-to-end (name_ask → hat at Bolin Camp → name_pay, approval
+  34); parley AND follow offer listed together at the terms; parley
+  taken → chose_peck, faction night_ridge, carbine granted,
+  peck_problem done; Peck still on the knob and talkable (his
+  "after" node); offer accepted → Peck current follower, Josie
+  headed home; Peck followed through the Bald Knob → Bolin Camp
+  transition (follower position 27px from the hero on arrival).
+- Fight road: odds → peck_hostile, boss spawns (320 HP); killed
+  (one disclosed scaffold: boss HP set to 3 so the level-2 harness
+  hero could land the real killing blows — HV75's onKill and
+  after_win flow fired naturally) → after_win opens → "stand"
+  converts to the Peck road (chose_peck, carbine, peck_problem
+  done).
+- Howler: meet opens on USE in the den; spare visible in-dialogue;
+  taken → howler_spared, howler_hunt done, no kill recorded, hero
+  HP unchanged.
+- Micro-probes: Peck's combat assist fires (actKind "fire",
+  9 damage at hero level 2, cooldown 7, first-help flag); the
+  journal people lead reads "Walking with you: Jonas Peck" (no
+  "undefined"); the nudge toast reads "Jonas Peck would walk with
+  you now…" (no "undefined").
+- Adjacent, by design (not defects): Wren's quest offers are
+  sequenced by earlier layers — HV102 hides the Howler offer until
+  Whitey is beaten, HV118 hides the Peck offer until the Howler is
+  settled; both offers stay re-reachable through Wren's "later"
+  hub nodes. Noted here so the restored choices' reachability is
+  understood end-to-end.
+
+## Prototype — branch `gandalf-duel-proto` (off build 220 @ ccb89da, NOT a numbered build)
+
+"Answering at the Fork": the Crossroads Fiddler duel reworked per
+`hollow-veil-duel-rework/DESIGN.md`, appended to hv.js as one patch layer.
+Kill switch: `HV2.DUEL_PROTO = false` (default ON in this branch only)
+restores the build-220 `HV2.Rhythm` duel untouched.
+
+- Scope: the first "thunder" showdown only, one tune — Cripple Creek
+  (traditional, key of A; A+B strains, 12 phrases of 4–8 notes). NG+
+  second-string rematch keeps the old rhythm path in this prototype.
+- In-world: no rhythm-highway mode cut. New game mode `answerduel` keeps
+  the crossroads on screen; a Lantern Glass phrase bar (DOM) shows his
+  phrase as string-dots while the new bowed-string synth
+  (`HV2.Audio.fiddle`) plays it; the five rhythm pads become five banjo
+  strings (D G B d g) in the `#touch` container. Answers use the existing
+  Karplus-Strong `HV2.Audio.pluck`; wrong strings thunk.
+- Judging: right strings in order, ±300 ms clean window (±380 ms on story
+  difficulty); the beat grid anchors to your first note of each answer (you
+  pick the tune up at your own attack) and the window judges relative timing
+  after it. Right-but-off-grid still counts and holds the light. No
+  score/combo/stars. Three wrong strings or two bars of silence = the
+  phrase falls apart; one slower replay is free, a second fall loses the
+  phrase. The lantern-light circle between the figures (canvas overlay
+  in the wrapped `Game.draw`) is the only meter.
+- Win: a duel result is handed to the existing `Game.finishRhythm`, so
+  the win books exactly as before (showdown_won, jam_unlocked,
+  crossroads_letter stage 2, bestiary defeat entry).
+- Lose (3 lost phrases): the night is spent — day + 1, clock set to
+  morning (0.30), hero wakes at the crossroads sign, journal gains the
+  DESIGN.md §2.6 line. Retry the next night. The design's colder-banjo
+  item-line variant is stubbed (wording is Nick's to approve).
+- Tune source: melody transcribed from the ABC in The Fiddler's
+  Companion, sourced there to Frank Maloy's plain setting of the
+  traditional tune (Devil's Box vol. 22 no. 3, Fall 1988, pg. 52);
+  tune traditional/PD (first printed Journal of American Folklore,
+  1915). Fingered one octave down into open-G, frets 0–4.
+- Content hash refreshed (hv.js?v=cccfafab16); cache hv-final4-220-duelproto.
+
+## Build 220 (branch gandalf-duel-proto) — Answering at the Fork, FULL CONVERSION
+
+The Cripple Creek prototype (above) proved the form; this pass converts
+every duel in the game to the in-world call-and-response and resolves the
+prototype's documented stubs. Still one appended patch layer at the end of
+hv.js, still governed by the kill switch `HV2.DUEL_PROTO` (default on in
+this branch): flag off, every duel takes the original HV2.Rhythm path,
+byte-for-byte the game as it was. Nothing else in the game was edited; no
+existing game text was changed.
+
+### The ladder as built
+
+The Dark Hat's showdown is now the design's whole sitting — six tunes,
+one lantern, phrases answered in full before the next tune begins:
+
+| # | Tune | BPM | Phrases | Notes |
+|---|------|-----|---------|-------|
+| 1 | Cripple Creek | 100 | 12 | the prototype's chart, unchanged |
+| 2 | Soldier's Joy | 106 | 6 | A strain, then the B strain twice through |
+| 3 | Old Joe Clark | 112 | 5 | verse figure, chorus twice through |
+| 4 | Shady Grove | 100 | 4 | the modal one; the light burns slowest here |
+| 5 | Arkansas Traveler | 116 | 4 | **completion phrases** — he plays the question half (4 notes), you play the answer half; nobody repeats anybody |
+| 6 | Devil's Dream | 122 | 8 | one fiddle bend in the B strain; the last phrase is the finale (below) |
+
+Three lost phrases in any one tune loses the duel (the count resets per
+tune; one light burns for the whole sitting). Story difficulty: phrases
+over 8 notes are split into bites of 8 or fewer (the design's §2.5
+"fewer notes at once"), tolerance +80ms; finale and completion phrases
+are never split.
+
+The other duelists, each with their tune from the same ladder, assigned
+by the design's curve (phrase length / speed / strangeness rising):
+
+| Duelist | Place | Tune as built | BPM | Phrases |
+|---------|-------|---------------|-----|---------|
+| Aunt Tamsen | The Gallows | Arkansas Traveler, echo form | 92 | 6 |
+| Linwood Bray | Stillhouse Hollow | Old Joe Clark + the hot finish | 112 | 6 |
+| Miss Calva | Drowned Shore | Shady Grove, her longer set | 96 | 6 |
+| A Boy With No Shadow (NG+) | High Ledge | Soldier's Joy, quick-time | 120 | 8 |
+| The Dark Hat, NG+ rematch | The Crossroads | Bonaparte's Retreat | 96 | 4 × 16 notes |
+
+Routing: `Game.beginShowdown` is wrapped; with the flag on, each
+startShowdown song in its home area starts the AnswerDuel instead
+("thunder" at the crossroads — first duel, and the NG+ second-string
+rematch when `flags.second_duel` is set — "annie", "rail", "haintblue",
+"oldchristmas" at their duelists' areas). Any other call falls through
+to the original path untouched.
+
+### Transcriptions and sources
+
+Same discipline as Cripple Creek: plain traditional settings, every note
+fingered onto the open-G banjo by the module's fingering (lowest fret,
+ties toward the melody strings), frets 0–7 (inside the synth's cached
+range). The tunes are traditional; the settings follow the printed
+tradition — no modern arrangement is copied.
+
+- **Cripple Creek** — as the prototype: ABC transcription in *The
+  Fiddler's Companion* (Andrew Kuntz, via ibiblio), sourced there to
+  Frank Maloy's plain setting of the traditional tune, *The Devil's Box*
+  vol. 22 no. 3 (Fall 1988) p. 52; the tune itself is traditional, in
+  print since the *Journal of American Folklore* (1915).
+- **Soldier's Joy** — traditional; in print since Aird's *Selection of
+  Scotch, English, Irish and Foreign Airs* (1782); the setting here is
+  the plain D-major strain pair of the old-time tradition (Ryan's
+  *Mammoth Collection*, 1883, carries it).
+- **Old Joe Clark** — traditional; sung in print from 1905, first
+  published 1918; plain verse/chorus setting, Mixolydian ♭7 and all.
+- **Shady Grove** — traditional; first printed in the *Journal of
+  American Folklore* (1915), of the Matty Groves ballad family; plain
+  Dorian setting.
+- **Arkansas Traveler** — melody traditional, in print since W. C.
+  Peters's 1847 sheet music (the famous dialogue is later vaudeville
+  and is not used); plain strain pair.
+- **Devil's Dream** — traditional, descended from the Scottish "The
+  De'il Among the Tailors" (c. 1790); plain setting.
+- **Bonaparte's Retreat** — traditional; first recorded 1924 (A. A.
+  Gray). Not the Copland ballet figure and not the 1950 Pee Wee King
+  arrangement — the old-time setting, open-tuned feel kept in the
+  fingering (the low string does the drone work).
+
+### The finale
+
+Devil's Dream's last phrase (11 notes) carries the design's wrong note:
+at index 8 the tune goes to D (midi 62, the open second string), and he
+plays D♯ (midi 63) instead. His call sounds the stranger note; the
+phrase bar draws it haint-blue on the string where it fingers, beside
+the true note's ember dot. Answering with the true note is an ordinary
+correct answer. Answering with *his* note — echoing the stranger — is
+judged separately: the light gutters hard (−0.25), and a second echo in
+the same tune loses the duel on the spot. One earlier B-strain phrase
+carries the design's other Devil-colour: a bent fiddle note
+(`HV2.Audio.fiddleBend`, a new voice beside `fiddle` — the saw pair
+ramping up into pitch); you answer it plain, as it truly goes.
+
+### Booking: met and held (the prototype's stub, resolved)
+
+The prototype's win kept the old path's bookkeeping, including booking
+the showdown as a bestiary **defeat** with a kill count — the fiction
+says nobody dies at the fork. Now, with the flag on:
+
+- `Game.finishRhythm` is wrapped (outside the existing second-string
+  wrap). For a won AnswerDuel on "thunder", the wrap holds
+  `HV2.BOOK_REACH` false across the original call — that flag gates
+  exactly the kill-count + defeat parenthetical, nothing else — then
+  books the held account itself: bestiary row `seen` + `held: true`
+  (new row field), and `Journal.checkStamps` (the *held_the_break*
+  stamp keys off `showdown_won`, which still sets). Everything else in
+  the original runs as written: `jam_unlocked`, `showdown_won`,
+  `crossroads_letter` → stage 2, the toast, and on the NG+ rematch the
+  second-string grant (that wrap sits inside this one and is untouched).
+- `HV2.healBookReach` is wrapped the same way: with the flag on, a save
+  carrying `showdown_won` (or the letter quest done) is healed to
+  seen + held instead of kill + defeat. A row already marked defeated
+  (an old-path win in an old save) is left exactly as it is — that
+  history happened.
+- Consequence, deliberate: `HV2.Tally` builds its boss list from kill
+  counts, so the Fiddler no longer tallies as a boss put down. He was
+  never fought. `HV2.storyBossBeaten` never included him; no chapter
+  gating touches him.
+- Honest limitation: the Hill Book's row label has no "held" wording of
+  its own (the label chain is forgiven / slain / spared / defeated /
+  seen). Editing that chain would mean editing base rendering, which
+  this patch layer does not do. A held Fiddler's row therefore reads
+  "Seen, and still walking." while carrying `held: true`, and the win
+  adds a journal line that says the true thing (below). Nick: if you
+  want the row itself to read "Met and held.", that's a one-line base
+  change with your wording — your call.
+- The other duelists' wins book through the original `finishRhythm`
+  unchanged (their old booking was a song unlock + toast, no kill), and
+  the wrap above only engages for song "thunder".
+
+### Losing, per duelist
+
+Lose = the night, everywhere: toast, day +1, clock to morning (0.30),
+wake beside the duelist, journal line. The Fiddler's words are the
+design's. The other duelists' lines are NEW WORDING in the same register
+(flagged for Nick's review — see the list at the end of this section):
+toast "The oak/hollow/water/ledge keeps you a while." and matching
+journal lines. Wake tiles: crossroads signpost (28,24); Tamsen (27,28);
+Linwood (30,28); Calva (26,30); the Boy (27,28).
+
+### The old engine's new home
+
+Per the design, `HV2.Rhythm` is now a toy inside the world and gates no
+story progress: every startShowdown entry routes to the AnswerDuel
+under the flag. The jam itself needed no code change — Josie's dialogue
+already offers the porch jam ("I'll keep time.") and the jukebox ("Let
+me pick a tune."), and the pause/title "Jam Mode" entry already gates
+on `jam_unlocked` / `porch_jam_done`, which the new duels still set
+through the original `finishRhythm`. The jam list keeps its pattern-
+built songs; teaching the jukebox the real tunes is the design's
+"later win", deliberately not done here. One deviation from the
+design's letter, in its spirit: the design lists Bonaparte's Retreat as
+the NG+ rematch tune *and* the Old Christmas boy on the ladder — the
+boy keeps his own converted duel (Soldier's Joy, quick-time), and
+Bonaparte's Retreat takes the rematch slot alone, so no tune is asked
+to be two things.
+
+### New wording (Nick's review)
+
+No existing game text was changed. These lines are new, written in the
+prototype Fiddler lines' register:
+
+- Toasts: "The oak keeps you a while." (Tamsen) · "The hollow keeps you
+  a while." (Linwood) · "The water keeps you a while." (Calva) ·
+  "The ledge keeps you a while." (the Boy)
+- Journal, on losing: "The oak kept me till morning. Annie's verse is
+  still hers." · "The hollow kept me till morning. Linwood still has
+  the break." · "The shore kept me till morning. The drowned tune is
+  still hers." · "The ledge kept me till morning. The boy still has his
+  reel." · NG+ rematch: "The fork kept me till morning. The second
+  string stays his another year."
+- Journal, on winning the ladder: "Met and held at the fork — every
+  tune answered true."
+
+### Housekeeping
+
+- index.html: hv.js?v=9690f2f056 (content hash, house rule).
+- sw.js: CACHE 'hv-final4-220-duelfull'. (The ASSETS list's stale
+  hv.js?v= entry is a pre-existing quirk the prototype also left alone.)
+- Audio proof of the finale: `~/workspace/hollow-veil-duel-proto/devils-dream-finale.mp3`
+  (his call with the stranger note, a held breath, the true answer —
+  rendered offline with the game's exact synth maths, as the Cripple
+  Creek render was).
+
+### Harness verification (headless Chromium, this branch, Dec 25–26 2026)
+
+All of it through the real dialogue paths unless noted:
+
+- **Fiddler ladder, full win:** all six tunes answered (275 notes, 0
+  wrong, 0 phrases lost on the clean run). Asserts: `showdown_won`,
+  `jam_unlocked`, `crossroads_letter` stage 2 + done,
+  `killCount.crossroads_fiddler` never set, bestiary row
+  seen + held and NOT defeated, toast "You held the break.", journal
+  stamp line "Held the Break", and the new line "Met and held at the
+  fork — every tune answered true."
+- **Finale both ways:** answering the true note wins (in the ladder
+  run); echoing his note twice loses the duel on the second echo —
+  phrasesLost 0, the loss came from the echoes — dawn wake at the
+  signpost with the fork journal line. (Echo test driven on a
+  Devil's-Dream-only sitting started through the module's own start,
+  since the ladder was already won on that save.)
+- **Fiddler loss** (an early run lost to patience/wrong strings): toast
+  "The fork keeps you a while.", day +1, 0.30, signpost wake, journal
+  "The fork kept me till morning. He still has my break."
+- **NG+ rematch win:** the "again" node served, Bonaparte's Retreat
+  played, `second_string` set, `fork_second_string` item granted, toast
+  "The second string is warm in your hand.", booking still held.
+- **Tamsen win** (Arkansas Traveler, "annie" unlocked), **Linwood win**
+  (Old Joe Clark + hot finish, "rail"), **Calva win** (Shady Grove,
+  "haintblue"), **the Boy win** (Soldier's Joy quick-time,
+  "oldchristmas") — each with the original duelist toast "You held
+  their break. The tune is yours to play on the porch."
+- **Tamsen loss:** toast "The oak keeps you a while.", wake (27,28),
+  day +1, 0.30, journal "The oak kept me till morning. Annie's verse is
+  still hers."
+- **Porch jam:** Josie's "I'll keep time." starts HV2.Rhythm practice
+  ("porch"); her tunes node serves "Let me pick a tune." and the PORCH
+  JUKEBOX opens listing the earned duel tunes.
+- **Flag off:** HV2.DUEL_PROTO=false → the Fiddler duel takes the old
+  HV2.Rhythm path (mode "rhythm", duel, "thunder"), AnswerDuel idle.
+- **healBookReach:** flag on + won save without a row → seen + held,
+  kill stays 0; flag on + old defeated row → untouched; flag off → the
+  original heal (kill 1, defeated).
+- **Story difficulty:** Bonaparte's 16-note phrases split to 8+8
+  (8 phrases, max 8 notes), tolerance 0.38.
+- Screenshots: `~/workspace/hollow-veil-duel-proto/shots-full/`
+  (per-duelist call frames, the finale's blue stranger note, the porch
+  jam, the jukebox). Harness note: two screenshots taken at duel start
+  also show the opening-letter overlay — a harness artifact of forcing
+  the intro state; the letter is dismissed long before any duel in
+  real play and never overlays one.
+
+## Prototype (branch gandalf-tb-proto, off build 220) — turn-based battle for the first wisp fight (Dec 25, 2026)
+
+A PROTOTYPE for Nick's verdict, not a rollout. Nick's complaint about
+real-time combat: convoluted, two things attack at once, enemies stand
+on top of you. His ask: try ONE fight the turn-based way — a battle
+scene, you act, it acts, plain turns.
+
+Scope: ONLY the first-10 teach Will-o'-the-Wisp at Yarrow Crossing
+(the `haint_wisp` spawned by `Game.startFirst10Fight`, flagged
+`_first10`). Engaging it — hero attacks it, its first hit lands, or any
+hero strike is aimed at it — opens a Lantern Glass battle scene and the
+world pauses behind it (game mode "battle"). Every other fight in the
+game is untouched and stays real-time.
+
+- Numbers are the game's own: hero ATTACK calls `HV2.resolveStrike`
+  with the same ctx `Game.attack` uses; the wisp's turn mirrors
+  `Game._harmHero` line for line (`HV2.hitDamage`, haint-ward effect,
+  the first-10 damage cap of 2 and the 50%-of-max hero HP floor).
+  Skills go through `Game.cast`, poultices through `Game.useItem`.
+- Choices: Attack / Defend (next hit at half strength) / Skill (the
+  hero's real active skills) / Poultice (best carried heal, count
+  shown; falls back to the Simple Poultice skill) / Run (60% escape;
+  the wisp stays in the world and backs off briefly).
+- WIN calls `Game.onKill` — identical coins/XP/loot/journal as the
+  real-time kill. LOSE calls `Game.onDeath` — the normal wake-on-the-
+  porch handling. Note the teach fight is un-losable by design in the
+  real game too: the first-10 floor keeps the wisp from ever dropping
+  the hero below half health.
+- Gate: `HV2.TURNBASED_PROTO`, default ON in this branch only. Setting
+  it false restores the real-time teach fight exactly.
+- Cache name bumped to hv-final4-220tb1 on this branch so prototype
+  test browsers do not serve the cached build-220 hv.js.
+
+## Prototype v2 (branch gandalf-tb-proto) — battle as a scene, groups, sturdy foes (Dec 25, 2026)
+
+V2 of the turn-based prototype, answering Nick's three notes on v1:
+the stage was an empty box; the Wendy's game he cited fields two or
+three enemies at once, each visibly acting; and foes must be sturdy —
+"it can't just hit him once and be dead."
+
+- STAGE: the battle stage now opens on a snapshot of the very spot in
+  the world where the fight started (the game canvas, dimmed behind
+  glass), a lantern-light pool on the ground, and combatants rendered
+  LARGE from their world sprites (`spr122_*`, with the painted card as
+  fallback and the `*_down` sprite for the death fall). The hero stands
+  at 238px; a solo foe at 276px, scaling to 206px in a trio.
+- GROUPS: engaging any non-boss hostile (hero attack, its hit landing,
+  or a hero strike aimed at it) gathers a group of up to 3: the engaged
+  foe, its same-kind pack (chain rule — same-kind foes within 520px of
+  any member), then the nearest other hostiles within 240px. Stage
+  order mirrors world left-to-right. The player taps a foe to mark it
+  (gold halo, lit chip, marker triangle); ATTACK and targeted skills
+  land on the mark; the mark auto-moves when its foe falls. The enemy
+  phase runs one foe at a time — telegraph, windup, lunge, its own
+  damage floater and log line — never a merged blur. Defend now braces
+  against every hit in the coming enemy phase.
+- STURDINESS (turn-based mode only): standard foes get HP x1.5
+  (Will-o'-the-Wisp 20 -> 30); the first-10 teach wisp gets HP x3
+  (12 -> 36). Foe pow is unchanged (wisp pow 6 = 4 dmg per hit against
+  the starting hero's def 10; a trio threatens ~12/round). A 3-wisp
+  fight runs about 6 player attacks. Scaling is applied when the
+  battle opens and restored when it closes — on a win the kills are
+  booked through `Game.onKill` per foe first; on flight or defeat the
+  survivors hand their real numbers back, damage kept in proportion,
+  so real-time play and the flag-off path see byte-identical stats.
+- Wrinkles carried from v1: skill cooldowns tick 4s per completed
+  round while the world clock is frozen in battle (the skill menu
+  shows "ready in about N more rounds" and disables cooling skills),
+  and the stage compacts when the skill menu opens so the panel fits
+  short viewports.
+- Still prototype scope: bosses and scripted fights stay real-time,
+  companions do not take turns yet, flee is a flat 60% at any group
+  size. Gate unchanged: `HV2.TURNBASED_PROTO`, default ON here only.
+  Cache name bumped to hv-final4-220tb2 on this branch.
+
+## Full conversion (branch gandalf-tb-proto) — every fight, bosses, companions (Dec 25, 2026)
+
+Nick approved the full conversion by voice (Dec 25, 2026): it looks
+good, he won't know for sure until he plays it, convert them — with
+his conditions as requirements: multiple enemies can join, the fight
+takes you to a battle scene, and you see the battling. The v2
+prototype layer is replaced wholesale by the conversion layer (same
+gate, `HV2.TURNBASED_PROTO`, default ON in this branch only; false
+restores real-time combat completely). Cache name hv-final4-220tb3.
+
+- SCOPE: `isFoe` no longer excludes bosses — every hostile entity in
+  every area converts, through the same three engagement hooks
+  (hero attack, a foe's hit landing via `_harmHero`, a hero strike
+  via `resolveStrike`). The attack hook's reach extends to 150px for
+  bosses (their bodies are bigger than the 84px trash-foe reach).
+  Gather/stage/mark/enemy-phase are v2's, unchanged. Boss figures
+  render larger (302px solo).
+- STURDINESS RULE (generalizes v2's wisp-only numbers): at battle
+  open, each foe's turn-based HP = its real HP x a multiplier derived
+  from the hero's own expected damage — `perHit` = `HV2.hitDamage`
+  of one hero attack against that foe (current derived pow, foe def
+  + ward, crit excluded). Targets: teach wisp x3 flat (the
+  v2-verified tutorial pacing); minions (<=20 HP) 2 solid hits;
+  ordinary foes 3; brutes (80+ HP) 4; bosses 10. Ordinary multipliers
+  clamp to [x1.5, x5] of real HP; boss multipliers clamp to
+  [x0.6, x2.5] — real-time boss HP is priced for continuous DPS, so
+  the raw number converts by rounds, not by value: ten solid rounds
+  is the same fight. Pow is never scaled. Scaling is applied at open
+  and restored on any close (win/flee/lose), damage kept in
+  proportion, exactly as v2 — the world and the flag-off path never
+  see inflated numbers. Worked table at the reference hero (fresh
+  start: pow 15, the v1/v2 test hero; the multiplier is computed
+  live, so a stronger hero's table shifts — perHit rises, weak-foe
+  multipliers stay on the x1.5 floor, hits-to-kill falls):
+
+  | creature | RT HP | perHit | x | TB HP |
+  |---|---|---|---|---|
+  | Will-o'-the-Wisp | 20 | 15 | 1.50 | 30 |
+  | Snake Joint (bit) | 12 | 15 | 2.50 | 30 |
+  | Fiddleback | 14 | 15 | 2.14 | 30 |
+  | Blind Spring-Fish | 18 | 15 | 1.67 | 30 |
+  | Cottonmouth | 22 | 15 | 2.05 | 45 |
+  | Yard Dog | 28 | 14 | 1.50 | 42 |
+  | Joint-Snake | 36 | 14 | 1.50 | 54 |
+  | Hoop Snake | 40 | 14 | 1.50 | 60 |
+  | Woods Hog | 70 | 12 | 1.50 | 105 |
+  | Wampus Cat | 90 | 13 | 1.50 | 135 |
+  | Karst Lurker | 96 | 11 | 1.50 | 144 |
+  | Ruin Keeper | 110 | 11 | 1.50 | 165 |
+  | Bottoms Walker (boss) | 160 | 11 | 0.69 | 110 |
+  | The Ozark Howler (boss) | 270 | 11 | 0.60 | 162 |
+  | Jonas Peck (boss) | 320 | 11 | 0.60 | 192 |
+  | The Gowrow (boss) | 340 | 9 | 0.60 | 204 |
+  | The Under-Stone (boss) | 380 | 10 | 0.60 | 228 |
+
+  (Full 42-creature table is reproducible in-game via
+  `HV2.TurnBattle.sturdyInfo(id)`.) At boss-appropriate gear
+  (pow ~30) the boss rows land on ~10-12 hits: e.g. the Gowrow's
+  perHit rises to ~18, its TB HP stays 204 on the x0.6 floor.
+- ENEMY TURNS run the game's own brain: the action kind comes from
+  `Game._enemyNextKind` (melee / bolt / charge / howl for ordinary
+  foes and un-phased bosses), and once a boss crosses the BossPhase
+  threshold (`HV2.BossPhase.AT` = 50% of its turn-based HP) the phase
+  is entered through `HV2.BossPhase.enter` — the boss's own tag line
+  is spoken in the battle log — and `_enemyNextKind` starts dealing
+  the phase patterns (surge / volley / ring / tear / rattle, per
+  boss), translated at the release multipliers `HV2.BossPhase`
+  itself uses: surge x1.1, tear x1.05, volley = 3 shots x0.8, ring =
+  6 bolts x0.8 with a coin-flip to land each (in the open they are
+  dodged by moving; the stage abstracts the dodge), rattle x0.8 +
+  the howl status, charge x1.35, bolt x0.9. The phase stagger costs
+  the boss its next action, as the phase does in real time. Every
+  damaging action lands through the real `Game._harmHero` (held at
+  zero i-frames for the call), so hit damage, haint wards, on-hit
+  statuses (poison/bleed/burn), the first-10 cap and difficulty
+  layers are the game's own numbers, not a mirror — v2's hand-mirror
+  of `_harmHero` is gone. Status durations tick in 0.5s substeps
+  across the round (tickStatuses pulses at most once per call), so
+  a damage-over-time status deals exactly its real-time total.
+  Defend still halves the incoming
+  multiplier; Josie's slow multiplies a foe's next action by 0.65
+  (STATUS.slow's own number). Hero statuses tick once per round
+  (4s, the cooldown tick): poison burns in battle as it does out.
+- COMPANIONS: the current follower stands on stage beside the hero
+  (rendered from the game's own companion draw functions) and acts
+  every second round — their real-time assist cadence (Josie 9s,
+  Wren 6.5s, Cole 7.5s) against 4s rounds. Effects are
+  `HV2.Followers.assist`'s own: Josie slows every foe (next action
+  x0.65) and heals the hero 5% of max (min 2); Wren shoots the mark
+  for round(5 + level x 1.4), halved against bosses; Cole sweeps
+  the mark for round(3 + level x 0.9), halved against bosses, and a
+  non-boss he hits is held fast and loses its next action (the
+  root). As in `Followers.hurt`, a follower's blow never kills a
+  boss (floored at 1 HP); a follower kill on a trash foe books
+  through the same onKill path as the hero's. Cole's knockback has
+  no stage meaning and is not translated. Jonas Peck has no
+  follower definition in this build (his follow offer is the known
+  coverage defect), so there is no Peck assist to convert; the ally
+  slot reads `HV2.Followers.current` live, so any follower the game
+  gains is picked up automatically.
+- SPLIT: `HV2.maybeEnemySplit` fires from real damage as usual; the
+  Joint-Snake's bits spawn into the world mid-battle and are adopted
+  onto the stage when a slot is free (they wait in the world if the
+  stage is full, and join when a slot opens — including before a win
+  is declared). Bits are sturdied as minions (30 HP at reference).
+- KILL BOOKING: trash foes book `Game.onKill` at the moment of death
+  (real-time timing); boss kills are swept at the win so a story
+  boss's onKill never fires mid-battle behind the panel. The v2
+  kill-count snapshot guard keeps every kill booked exactly once.
+  World floaters raised during a battle are dropped at close (the
+  panel already showed every number) so they don't burst all at
+  once back in the world; the hero's pre-battle i-frames are
+  restored at close.
+- FLEE: 60% against ordinary groups (v2), 40% when a boss stands
+  among the living — a boss is harder to break away from.
+- NOT CONVERTED, by nature: the Crossroads Fiddler (an NPC; his
+  "fight" is the banjo duel resolved by `Game.finishRhythm`, never
+  a combat entity — the duel system is untouched), and scripted
+  non-combat encounters generally (dialogue, the duel, Josie's
+  porch jam). Searched and found to have no combat consumer in the
+  code, so they convert as their AI class: Snawfus's "decoy",
+  the Hag's "hex", the Drowned Kin's "soak", the Howler Whelp's
+  "howl" (only bosses howl through `_enemyNextKind`), Opal Wray's
+  "vanish". The Last Harthall has a bestiary entry and sprites but
+  no spawn path in this build (`HV2.bookReach` returns nothing);
+  if reached it converts as a boss automatically. There were no
+  prototype staging spawns in game code to remove (v2's staged
+  wisps lived in the test harness, not the build).
+
+- Verification fixes folded in before the conversion commit's
+  harness pass closed: the kill-booking guard is per-entity (a foe
+  whose kill books at death was re-booked by the win sweep — every
+  kill now counts exactly once, harness-verified on the teach wisp,
+  a wisp trio, the Joint-Snake split, Momo and the Gowrow); foe
+  names that already carry "The" (The Gowrow, The Under-Stone) no
+  longer double it in telegraphs and action lines.
+
+## Build 221 — WORLD OVERHAUL step 1: Yarrow Crossing environment redraw (branch gandalf-world-sample, LOCAL ONLY, not pushed)
+
+The production pass behind the approved concept stills
+(~/workspace/hollow-veil-world-upgrade/concept/), governed by
+CONSTITUTION.md: layout, geography, buildings, signs, NPC placements
+and canon NEVER change; the environment's rendering becomes ours.
+Nick's centre: "I love them as they are, but I think they could be
+better." Scope: Yarrow Crossing only.
+
+How the town's environment actually lives in the tree (mapped first):
+the town is a 60x44 tile grid rendered by the core engine — procedural
+atlas tiles (grass/path/dirt) + the build-124 painted ground pattern
+(g124_yarrow_ground.webp, a 768x768 repeating texture laid over "."
+tiles at 256 world px per repeat) + code-drawn buildings (build-166
+roof/wall texture wrap) and props + the WORLD_163 decal chunks and the
+build-173 lighting grades. There is no full-area painting. The town's
+one true painting is the ground texture; it ships through FOUR
+channels: the art/ file, the ART_INLINE base64 embed in art-inline.js
+(the hv102 error-fallback channel), the HV124_ART path registration,
+and HV124_ART_META. NPC/creature figures are all sprites/entities —
+no figures are painted into the town environment (the well-square
+wisp is an entity), so nothing human needed flagging or repainting.
+
+What changed:
+1. Repainted ground texture, NEW key g221_yarrow_ground (the build-124
+   original is untouched in every channel): one clean generation from
+   g124_yarrow_ground as reference, no chained edits — same patch
+   layout and scale, engraved woodcut grain worked into ground and
+   dirt, deeper darks, richer warmer browns. 768x768, WebP q76,
+   166,220 bytes (original 117,842; the grain costs bytes). Wrap test:
+   no visible seam at the repeat; edge-step ratios match the original's
+   character, and the pattern draws at 1/3 scale in game. Ships via
+   art/g221_yarrow_ground.webp + a new ART_INLINE entry appended to
+   art-inline.js + sw.js precache.
+2. WORLD_220 layer (appended to hv.js, house style). Kill switch
+   HV2.WORLD_220 = false restores the remembered town exactly:
+   - Registers the new key in HV124_ART + HV124_ART_META and wraps
+     HV2.hv124Ground so yarrow_crossing's ground pattern reads
+     g221 while the flag is on, g124 while it is off.
+   - An engraved-grain ground pass wrapped around
+     Render.drawGroundDecals (after the WORLD_163 chunks; same 8-tile
+     chunk geometry, hash-deterministic, cached, skipped under LowFx):
+     fine diagonal grain on dirt ("."), plank grain along the road
+     direction on streets (","), darker tufts + soft base shade on
+     grass ("g"), and a soft grounding shade on the ground directly
+     below tree/wall tiles. It draws under the lighting pass, so the
+     build-173 morning/dusk/night grades grade it like everything
+     else; the lighting system itself is untouched, and no light is
+     baked into the paint beyond the texture's richer base colour.
+   - No layout, tile, logic, wording, sprite or minimap changes.
+     (mm_yarrow_crossing.webp is a map graphic, not environment
+     rendering; left as-is.)
+
+Plumbing: HV_BUILD_162 -> "221", sw cache -> hv-final4-221, hv.js
+content hash refreshed in index.html (7395e4a69b -> 1b2d1b9b1d);
+desktop.js untouched.
+
+Verification (harness, 393x852 @2x, well square — the concept spot —
+plus walk spots; ~/workspace/hollow-veil-world-upgrade/production-shots/):
+- prod-morning/dusk/night (flag ON): the same place, richer — warmer,
+  more defined dirt, engraved grain in ground and street, deeper
+  grass; night lantern pool and fireflies grade over the new ground
+  exactly as before.
+- prod-off-morning/dusk/night (flag OFF): matches the concept befores —
+  the kill switch returns the remembered town byte-for-byte in
+  rendering (old key confirmed in-page: HV124_GROUND.yarrow_crossing
+  .key flips g221 <-> g124 with the flag).
+- Walk spots west/east/south/north across town: no seams, tears or
+  misalignments at texture repeats or chunk borders.
+- Interaction: standing at the well (29,18) and pressing USE fired the
+  well-curb moment line in place — props/prompts align. The north-exit
+  transition itself was NOT reached in the harness (the hero walked
+  from (29,3) to the tile below the exit before the run stalled, and
+  later attempts died with the shared VM's browser under fleet load);
+  exits are area data + core logic, neither touched by this build,
+  but the transition is recorded as not-reached, not passed.
+- Zero page errors in the completed runs.
+
+Honest read: the feeling survives — it is unmistakably the same town,
+drawn by the hand that drew the creatures. What production could not
+keep from the concept: the concept stills baked a dramatic golden
+relight (long raking shadows, pooled lamplight at morning) into the
+paint; per the brief, engine light stays the engine's, so the shipped
+gain is texture, grain and colour richness rather than that staged
+light. The pre-existing soft tone banding at the ground pattern's
+repeat boundary is unchanged in character (the new texture's edge
+statistics match the original's). Tree canopies and building timber
+keep their existing build-166/procedural rendering — the redraw's
+paint covers ground and green, as scoped.
+
+**Wayfaring Stranger title theme (Nick's ask, Dec 25, 2026; branch
+`gandalf-title-song` off the Gaegu state e8d05e0).** Nick: "Can that song
+play on the title page?" — the song being the Wayfaring Stranger v3
+master he locked as The Projectors' theme and had preserved the same
+evening (`~/workspace/user/keepsakes/wayfaring-stranger-v3-theme-master.mp3`).
+The Projectors film is scrapped; its theme now opens the game instead.
+
+- The master ships **bit-identical** — no re-encode: copied to
+  `audio/wayfaring-stranger-title.mp3` (1,394,355 bytes, md5
+  89bfc3ade2363bde51a381ea70b21c80, 58.0 s, 192 kbps 44.1 kHz stereo,
+  peak −4.1 dB). It is in the sw.js ASSETS precache, so the title song
+  works fully offline; the price is +1.36 MB on the install download.
+- Appended patch layer at the end of hv.js (house style), exposed as
+  `HV2.TitleSong`. Kill switch: `HV2.TITLE_SONG = false` restores the
+  previous title behaviour exactly (at the shipped `HV2.TITLE_AUDIO`
+  default of false that is a stopped ambience bed and no theme — the
+  title was silent under its UI sounds; this layer replaces that
+  silence, it does not displace any playing music). If TITLE_AUDIO is
+  ever re-enabled, its synth "title" theme shares the music bus and
+  would overlap the song — the two title-music switches are alternatives,
+  not layers.
+- Behaviour: fades in over 2.5 s on the title, stays through character
+  creation (still pre-game), loops while the title is up, and fades out
+  over 1.2 s the moment play begins (new game, continue, save-slot load,
+  NG+ — anything that leaves the title modes). The loop is a 4 s
+  two-deck crossfade chosen for this recording's shape: the performance
+  decays to near-silence across its last ~6 s (−53 dB by 54 s, −83 dB in
+  the final half-second) and the opening hum rises out of near-silence,
+  so the tail drifts straight into the next beginning — no hard cut, no
+  trimmed audio.
+- Autoplay honesty: iOS Safari (and desktop Chrome) refuse audible
+  audio before the first gesture. The layer decodes the buffer and
+  waits; the moment HV2.Audio's context is actually running — the
+  game's own pointerdown unlock, i.e. the player's first tap anywhere
+  on the title — the song starts. Where autoplay is allowed it starts
+  on its own. Either way there is no error state and no double-start.
+- Routing: song → own fader → `HV2.Audio.music` bus, so the settings
+  music slider (default .7), master volume and mute govern it exactly
+  like the synth themes. While the song owns the title it keeps the
+  ambience bed stopped, so nothing beds under the vocal. The title's
+  lantern/eye FX audio is untouched.
+
+Plumbing: hv.js content hash refreshed to aa62bd7d28 in index.html +
+sw.js; build string stays 220, cache stays hv-final4-220.
+
+## Music sample (branch gandalf-music-sample, off build 220 e8d05e0)
+
+Sample only — not a numbered build. One area theme, "town" (Yarrow
+Crossing), plays a real recording instead of the synthesized tune,
+behind HV2.MUSIC_SAMPLE (default ON in this branch; set it false and
+the game is exactly build 220). hv.js is untouched.
+
+- New file music-sample.js (loaded after motion.js, hash a4c6157ea0):
+  watches what the Theme engine wants; when it wants "town", it fades
+  the synth bus down and loops the recording through the music bus
+  (so the Music volume slider and mute still govern it), and hands
+  back on any theme change, boss fight, rhythm mode, or mute.
+  HV2.MusicSample.debugInfo() reports deck state.
+- Track: music/arkansaw-traveler-yarrow.mp3 (798,765 bytes, MP3
+  96kbps mono, 66.5s loop) — "Arkansaw Traveler," Henry C. Gilliland
+  & A. C. (Eck) Robertson, two fiddles. Victor 18956-B, recorded
+  June 30, 1922, issued Sept 1, 1922. Tune traditional (19th c.);
+  recording published 1922 — public domain in the US on both layers.
+  Source: Internet Archive item
+  Gilliland_and_Robertson-Arkansaw_Traveler (78 rpm digitization).
+  Prep: 29.5s-96.0s (two full tune cycles, phrase-matched by chroma),
+  3s raised-cosine crossfade into the pre-roll so the wrap is
+  seamless, gentle 55Hz high-pass, level set to sit as a present
+  background (deck gain 0.22 in music-sample.js).
+- sw.js: cache bumped to hv-final4-220-music-sample; music-sample.js
+  and the track added to the precache so the PWA carries them offline.
+
+## Music rollout batch 1 (branch gandalf-music-sample, on top of the music sample)
+
+Four more area themes now play real pre-1926 recordings through the
+same HV2.MUSIC_SAMPLE system (default ON in this branch; flag off =
+exactly build 220, all synth). music-sample.js is generalized from the
+one-track sample to a theme->track table (hash 4619a39596); hv.js is
+still untouched. Each loop: phrase-matched whole tune cycles (cycle
+lengths found by pitch-class self-similarity), 3s raised-cosine
+crossfade into the pre-roll, 55 Hz high-pass, MP3 96 kbps mono,
+level-matched to the town sample (RMS -25.6 dBFS; all four land within
+0.5 dB). Seam quality measured on the shipped MP3s as the wrap's max
+sample step vs the file's 99.9th-percentile step: 0.61-1.18 (a clean
+wrap sits near 1.0; a click would be many times larger). Full
+provenance per track:
+~/workspace/hollow-veil-music-rework/PROVENANCE.md.
+
+- post_oak_ridge -> music/cripple-creek-post-oak.mp3 (636,387 bytes,
+  52.96s loop, source 29.10-82.06s = 2 cycles of 26.51s): "Cripple
+  Creek," Fiddlin' Powers & Family, Victor matrix B-30597, recorded
+  Aug 19, 1924 (DAHR lists the take as an instrumental ensemble).
+  Covers Post Oak Ridge, The Gallows, Bolin's Camp, The Howler's Den,
+  Flowering Glade, Hanging Hollow.
+- white_stag_woods -> music/sallie-gooden-white-stag.mp3 (680,273
+  bytes, 56.62s loop, source 27.15-83.77s = 8 strains of 7.06s):
+  "Sallie Gooden," A. C. (Eck) Robertson, fiddle, Victor 18956-A,
+  recorded Jun 30, 1922. 46 isolated surface ticks repaired by
+  neighbour-median before levelling. Covers White-Stag Woods, Widow's
+  Bluff, Bald Knob, High Ledge.
+- under_karst -> music/cluck-old-hen-karst.mp3 (791,555 bytes, 65.90s
+  loop, source 20.50-86.40s = 3 cycles of 21.90s): "Cluck Old Hen,"
+  Fiddlin' Powers & Family, Edison Diamond Disc 52083, matrix 10620,
+  recorded Oct 6, 1925. The transfer is ~19 dB quieter than the others;
+  42 tick samples (two passes) were repaired so the loop could be
+  level-matched (+12.3 dB) without the ticks capping the gain. Covers
+  Gowrow Ravine, Yocum Vault, The Underground River, The Under-Karst.
+- drowned_shore -> music/first-waltz-drowned-shore.mp3 (631,999
+  bytes, 52.60s loop, source 5.10-57.70s = 4 strains of 13.18s):
+  "First Waltz," Marconi Brothers (accordion duet), Columbia A2891,
+  recorded 1918; Auguste Durand, 1880s. Covers Crooked River, Drowned
+  Shore, Ferry Crossing.
+- Batch adds 2,740,214 bytes of audio; the five recordings together
+  weigh 3,538,979 bytes. sw.js: cache bumped to
+  hv-final4-220-music-batch1; all four tracks added to the precache.
+- Title theme deliberately NOT touched: HV2.TITLE_AUDIO / the
+  Wayfaring Stranger title-song work owns the title screen. The
+  audit's 4th slot fell to drowned_shore (3 areas, tied with
+  spanish_mine at 3; the river family was picked for mood variety —
+  spanish_mine is karst-adjacent and this batch already covers the
+  caves).
+
+## Music rollout batch 2 (branch gandalf-music-sample, on top of batch 1)
+
+Every remaining area theme, plus the boss and ending mode themes, now
+plays a real pre-1926 recording through the same HV2.MUSIC_SAMPLE
+system (default ON in this branch; flag off = exactly build 220, all
+synth). music-sample.js's theme->track table grows from 5 to 18
+entries (hash aa2b1c5f89); hv.js is still untouched. Prep is the
+batch standard (phrase-matched whole cycles, 3s crossfade into the
+pre-roll, 55 Hz high-pass, level-matched to the town sample); the
+quiet violin sides are encoded at 80 kbps mono per the audit's size
+strategy, the rest at 96 kbps. Two prep refinements, both documented
+per track in PROVENANCE.md: a pass-2 tick repair (the fix_cluck.py
+method) where isolated surface ticks were capping the gain, and a
+seam micro-shift (start/end shifted together, loop length unchanged)
+where the first wrap measured hot. Final wrap ratios: 0.39–1.19
+(batch 1 shipped 0.61–1.18). The folk sides all land at RMS
+-26.0/-26.1 dBFS; five salon/orchestral sides are peak-capped by
+their performances' genuine dynamic range (-25.9 to -29.2) — the same
+documented outcome as batch 1's Cluck Old Hen, not compression.
+Full provenance per track:
+~/workspace/hollow-veil-music-rework/PROVENANCE.md (entries 6–18).
+
+- fog_caves -> music/fifth-nocturne-fog-caves.mp3 (329,710 bytes,
+  32.90s loop, source 17.30-50.20s): "Fifth Nocturne" (Leybach),
+  Maud Powell, violin, Victor, 1917. Covers Fog Caves.
+- pine_churchyard -> music/ave-maria-pine-churchyard.mp3 (329,188
+  bytes, 32.85s loop): "Ave Maria" (Schubert/Wilhelmj), Mischa
+  Elman, violin, Victor, 1919. Covers Pine Churchyard.
+- burned_mill -> music/the-swan-burned-mill.mp3 (327,359 bytes,
+  32.66s loop): "The Swan" (Saint-Saens), Maud Powell, Victor,
+  1914. Covers Burned Mill, Harthall Ruins.
+- wisp_bottoms -> music/the-smiler-wisp-bottoms.mp3 (382,477 bytes,
+  31.80s loop): "The Smiler" (Wenrich), Fred Van Eps, banjo, Edison
+  51514, rec. Feb 25, 1925. Covers Wisp Bottoms.
+- ilas_cabin -> music/silver-threads-ilas-cabin.mp3 (331,016 bytes,
+  33.02s loop): "Silver Threads Among the Gold" (Danks), Maud
+  Powell, Victor, 1914. Covers Ila's Cabin.
+- cedar_glade -> music/mississippi-sawyer-cedar-glade.mp3 (404,734
+  bytes, 33.65s loop): "Mississippi Sawyer," Don Richardson,
+  fiddle, Columbia, rec. Apr 16, 1916. Covers Cedar Glade.
+- stillwater_hollow -> music/cradle-song-stillwater.mp3 (300,714
+  bytes, 30.00s loop): "Slavonic Cradle Song" (Neruda), Maud
+  Powell, Monarch, 1904. Covers Stillhouse Hollow.
+- crossroads -> music/southern-blues-crossroads.mp3 (509,119 bytes,
+  42.36s loop): "Southern Blues" (Ferera), Ferera & Paaluhi, slide
+  guitars, Edison 51616, rec. Sep 4, 1925. Covers The Crossroads,
+  Devil's Promenade.
+- howler_run -> music/grey-eagle-howler-run.mp3 (440,469 bytes,
+  36.63s loop): "Grey Eagle," Uncle "Am" Stuart, fiddle, Vocalion,
+  rec. Jun 6, 1924. Covers Howler Run.
+- spanish_mine -> music/largo-spanish-mine.mp3 (668,780 bytes,
+  66.80s loop): "Largo" (Handel), Maud Powell, Victor, 1916.
+  Covers The Spanish Mine, Sinkhole Country, Lead Camp.
+- harthall_hearth -> music/missouri-waltz-harthall.mp3 (584,038
+  bytes, 48.60s loop): "The Missouri Waltz" (Logan/Eppel), Jaudas'
+  Society Orchestra, Edison, 1917. Covers Harthall Hearth.
+- boss -> music/sugar-in-the-gourd-boss.mp3 (526,673 bytes, 43.81s
+  loop): "Sugar in the Gourd," Fiddlin' Powers & Family, Edison
+  Diamond Disc 52083, matrix 10623, rec. Oct 7, 1925 — the same
+  disc/session as batch 1's Cluck Old Hen. Plays in boss fights.
+- ending -> music/meditation-ending.mp3 (505,357 bytes, 42.05s
+  loop): "Meditation" from Thais (Massenet), Mischa Elman, violin,
+  HMV, 1917. Plays in the ending sequence.
+- Batch adds 5,639,634 bytes of audio; all eighteen recordings
+  together weigh 9,178,613 bytes in the precache. sw.js: cache
+  bumped to hv-final4-220-music-batch2; all thirteen tracks added
+  to the precache.
+- Title theme still deliberately NOT touched (Wayfaring Stranger
+  owns it). drowned_shore: a second, direct search for a pre-1926
+  string-band waltz found none with a documentable trail (the
+  era's string-band waltzes are 1927+); the "First Waltz"
+  placeholder stands — see PROVENANCE.md, "The drowned_shore
+  waltz, revisited."
+
+### Build 222 — THE FOLD (Dec 26, 2026)
+
+Every finished Dec 25–26 branch folded into ONE build tree on branch
+`gandalf-final-fold` — the single Working Copy upload. Nothing pushed; Nick
+pushes. Method: hv.js landed per branch by token-level 3-way merge (proper JS
+lexer + GNU-diff hunk combiner) against each branch's merge-base, so string
+edits and appended layers compose without dropping a layer; PATCHES.md
+sections appended in fold order; plumbing reconciled once at the end.
+
+Constituents (original branch @ commit):
+- Trunk: gandalf-220-local @ 2ba3564 — Lantern Glass UI, Gaegu, pale-gold
+  text, compass (HV2.UI_220 / HV2.COMPASS_220).
+- Fold 1: gandalf-rewrite-full @ 43aa244 — full story-voice rewrite
+  (ab7e9b0, 91c3c5d, f37ac24, 484e69e, 2b72578) + post-pass (5bf872d Lara
+  greeting out, d939f6e Wren sweep, 43aa244 Howler 1998 canon) + guide.html.
+- Fold 2: gandalf-fix-220 @ d11431c — 9371b69 enemy-solid + cook overlap
+  (HV2.ENEMY_SOLID_220 / HV2.COOK_OVERLAP_220), d11431c Peck road restored
+  (HV2.PECK_ROAD_220).
+- Fold 3: gandalf-duel-proto @ cf2e87d — edd75a2 prototype + cf2e87d full
+  duel conversion (HV2.DUEL_PROTO).
+- Fold 4: gandalf-tb-proto @ 78665cd — b6889e0 / b7045e3 prototypes +
+  ed8db0c full turn-based conversion + 78665cd fixes (HV2.TURNBASED_PROTO).
+- Fold 5: gandalf-world-sample @ 9baea32 — "Build 221" Yarrow Crossing
+  ground redraw (HV2.WORLD_220; g221 ground via art file + ART_INLINE).
+- Fold 6: gandalf-title-song @ ee7fbcb — Wayfaring Stranger v3 on the title
+  (HV2.TITLE_SONG; audio bit-identical to the keepsake master, md5
+  89bfc3ade2363bde51a381ea70b21c80).
+- Fold 7: gandalf-music-sample @ 0f00ede — 33dd22f / 22dc433 / 0f00ede,
+  18 pre-1926 recordings for every theme (HV2.MUSIC_SAMPLE, music-sample.js).
+- Fold 8: gandalf-world-sample @ 9993228 — Yarrow Crossing second pass:
+  engraved canopy/trunk grain, timber grain, wood-bodied fences, and the
+  golden dawn restored as an engine light grade (HV2.WORLD_222_TOWN /
+  HV2.WORLD_222_DAWN, under the WORLD_220 family; defaults ON).
+
+Identity: HV_BUILD_162 = "222", hv.js sha1 = 0728783152 (index.html + sw.js),
+cache hv-final4-222, music-sample.js sha1 = aa2b1c5f89. sw.js precache is the
+union of all branches (35 entries: fonts, icons, 18 music tracks, title song,
+g221 ground). All kill switches survive; shipped defaults are the NEW
+behaviours ON (compass, turn-based, duels, recordings, title song, Peck road,
+world redraw, autosave); HV2.TITLE_AUDIO stays off (the title song owns the
+title — they are alternatives, not layers).
+
+PENDING PICKS (not in this build; cherry-pick onto gandalf-final-fold when
+they land, then refresh the hv.js hash + this section):
+- The Peck heart commit(s) on gandalf-fix-220 after d11431c (not landed as
+  of this fold; branch still at d11431c).
+- The world rollout batches on gandalf-world-rollout after 9993228 (the
+  remaining 32 areas; branch created at 9993228, no batch commits yet).
+  Nick HELD the upload (Dec 26, 2026) until the whole map is one hand —
+  this tree is a DRAFT checkpoint, not the upload build. The final
+  integrated build takes the next clean build number after 222.
+
+## Build 222 — WORLD OVERHAUL step 2: Yarrow Crossing single hand — canopies, timber, fences + the dawn restored as light (branch gandalf-world-sample, LOCAL ONLY, not pushed)
+
+Nick approved the 221 ground ("I think it looks good", Dec 26, 2026)
+and ruled "A single hand for sure" for what stands above it; added
+ruling the same day: the concept stills' baked golden dawn may be lost
+only if losing it does not take the beauty of the first dawn over
+Yarrow Crossing — if it does, bring it back as LIGHT, not paint.
+
+Channel map (mapped first): canopies and timber have no raster
+channels — no art files, no embeds, no atlas tiles. Trees are
+Render.tree -> oakTree/cedarTree, deterministic from the tile seed
+(variant, scale, flip, lean, blob/layer tables). Buildings are
+Render.building -> _drawCabin/_drawFalseFront/_drawChurch/_drawSmithy
+with per-kind roof/body colours, plus the build-166 pattern wrap
+(cabin/inn/sheriff/ruin/shed kinds only; store/church/smithy never
+received it). Fences are Render.fence props — pure ink, no wood fill.
+The new hand therefore ships through the same channel as the old: one
+appended painter layer in hv.js. Full map + production notes:
+~/workspace/hollow-veil-art-rework/world-222-yarrow/MANIFEST.md.
+
+The layer (Yarrow only; every stroke clipped inside the base
+painters' own geometry, so silhouettes are the base game's):
+- Render.tree wrap: engraved-grain overlay re-derived from each
+  tree's seed — denser two-angle engraved hatch and a deepened lower
+  core in every oak blob / cedar layer, warm flecks on lit edges,
+  vertical grain + warm wash + base shade on trunks; follows the
+  base cover-fade alphas.
+- Render.building wrap: for a town building's call the build-166
+  pattern wrap stands down (its generic tiles are the old hand) and
+  fills are watched for the kind's own colours — wall fill gets
+  plank grain inside the wall rect (the painter's planks, windows
+  and door paint over it); roof path fill gets an engraved wash
+  inside the roof's own path (fill-only overlay; the painter's
+  outline path is never disturbed); shingle-field fills get a finer
+  second row engraving clipped to the roof triangles + a warm ridge
+  highlight. Church walls are plaster, not timber — left as painted;
+  only its roofs are grained.
+- Render.fence wrap: warm wood body stroke centred on and narrower
+  than the base ink rails/pickets + a thin warm top light.
+- Render.drawLighting wrap — the dawn grade. Verdict on the concept's
+  golden dawn: it did NOT hold in 221 (at the game's morning hour the
+  build-173 morning wash has already faded; the shipped morning read
+  as grey daylight). Restored as light per Nick's ruling: warm
+  low-sun soft-light wash from the upper right, a soft pool of dawn
+  light over the square, raking shafts in the build-166 morning
+  family (skipped under LowFx), weighted across the game's own
+  Dawn+Morning hours (.18 ramp-in, full to .42, out by .52). No
+  per-object shadows faked — those belong to the figures.
+
+Kill switches: HV2.WORLD_220=false restores the remembered town
+whole (ground included). Sub-flags defaulting to follow WORLD_220:
+HV2.WORLD_222_TOWN (canopy/timber/fences), HV2.WORLD_222_DAWN (dawn
+grade). No new art files; precache list and art-inline.js unchanged.
+
+Verification (harness, 393x852 @2x, zero page errors;
+~/workspace/hollow-veil-world-upgrade/production-shots-2/, before-221
+pairs copied in; harness prod-shots-2.js + prod-shots-2b.js):
+- Well square morning/dusk/night + Dawn band (t=0.26) + the four 221
+  walk spots, flag on: no seams or layout drift. 221-vs-222 dusk
+  visible-diff 1.31% (timber/canopy edges + dynamic life only).
+- Flag off: ground key flips back to g124 in-page; off-dusk/off-
+  morning diffs vs the 221 off shots show only dynamic life (wisp,
+  birds, critters, motes) and a one-session help overlay — zero
+  environment pixels. The kill switch returns the remembered town.
+- Sub-flag isolation at the well (morning): town pass alone moves
+  1.67% of pixels (it lives where trees/buildings stand); dawn grade
+  alone moves 61.9% (it is the light). Three-way morning comparison
+  (concept / 221 / 222): morning-comparison.png.
+- Framing spots carry the read: inn wall + fence run, church +
+  steeple, sheriff roof + oak canopies, buildings at dusk.
+- Interactions: well-curb moment fires in place; Josie Fiddler's
+  dialogue opens (portrait, name, choices) from her west side.
+- North-exit transition not re-attempted (untouched by this pass;
+  not-reached in 221, remains the phone's to judge).
+
+Honest read: the town now reads as one drawing — the canopies carry
+the same engraved grain and deepened darks as the ground, the timber
+is warm-grained in the same browns, the fences are wood inside their
+ink. The dawn is back as light: warmer and more golden than 221 by a
+wide margin, a touch gentler than the concept's staged paint (its
+longest shadows were baked; not faked). Where it still strains: the
+church's plaster walls stay pale against the deepened town (a
+different material, kept honest); crop rows and small shrubs are
+atlas/procedural greens outside this pass's scope; at the open well
+square the timber pass is quiet by geography — its work shows at the
+town's edges, where the buildings and trees actually stand.
+
+## Build 223 — WORLD_220 rollout batch 1: the town ring in a single hand (branch gandalf-world-rollout, LOCAL ONLY, not pushed)
+
+Nick ruled Dec 26, 2026 that the upload waits until the whole map is
+redrawn in the single hand — all 33 areas, Yarrow the approved template,
+rollout in batches per his verdicts. Full census + batch plan:
+~/workspace/hollow-veil-world-upgrade/ROLLOUT-MAP.md. Batch 1 is the
+town ring — Yarrow's direct neighbours, sharing its exact rendering
+systems: post_oak_ridge, cedar_glade, crooked_river, pine_churchyard.
+
+One appended layer at the end of hv.js:
+- The approved build-222 painter overlays re-gated from yarrow_crossing
+  to the ring, unchanged in hand: Render.tree engraved canopy/trunk
+  grain, Render.building timber fill-watch (the ring's one building is
+  Pine Churchyard's church — roofs grained, plaster walls left honest),
+  Render.fence wood body, and the dawn grade as engine light
+  (drawLighting wrap, same Dawn+Morning weighting as town).
+- A build-221-style engraved-grain chunk pass (Render.drawGroundDecals
+  wrap, cached 8-tile chunks, hash-deterministic, under the lighting
+  pass) generalized to the ring's tile set: grass tufts + grain, road
+  grain along the path direction, dirt grain, gravel speck, bluff
+  strata, stone grain, wood/floor plank grain, grounding shade below
+  trees and stone. Water tiles untouched — the water pass is batch 4;
+  Crooked River's land takes the hand now, its river waits.
+- No layout, tile, logic, wording or sprite changes; every stroke sits
+  inside the base painters' own geometry.
+
+Kill switches: HV2.WORLD_220 = false restores every area's remembered
+self; HV2.WORLD_223_RING = false turns off batch 1 only; sub-flags
+HV2.WORLD_223_GROUND / _223_TOWN / _223_DAWN default to following it.
+
+Verification (harness, 393x852 @2x, zero page errors across both runs;
+shots in ~/workspace/hollow-veil-world-upgrade/rollout-batch1/):
+on/off pairs at each area's characteristic hour — post_oak_ridge
+morning + dawn band, cedar_glade morning, crooked_river morning at the
+bank, pine_churchyard dusk + morning at the church. On-vs-off visible
+diff 70-74% at morning hours (the frame-wide dawn grade dominates, as
+it did in town: 61.9% for the grade alone in build 222's isolation),
+30% at dusk (ground + canopy + church grain only). WORLD_220=false vs
+WORLD_223_RING=false in cedar_glade differ by 2.34% — dynamic life
+only, zero environment pixels: both switches restore the same
+remembered rendering. Real transition walked: Yarrow Crossing north
+exit -> Post Oak Ridge (arrived (28,38), mode=play, screenshot on
+arrival). HV_BUILD_162 -> "223", sw cache hv-final4-223, hv.js hash
+a8c08d2774 in index.html + sw.js. No new art files; precache unchanged.
+Production notes: ~/workspace/hollow-veil-art-rework/world-223-ring/MANIFEST.md.
+
+## Build 224 — the dawn light un-barred (branch gandalf-world-rollout, LOCAL ONLY, not pushed)
+
+Nick's verdict on batch 1's frames (Dec 26, 2026, from his own
+screenshots of Crooked River morning, Pine Churchyard morning, Post Oak
+Ridge dawn): the light falls in long diagonal bars — long straight
+lines with visible breaks in them. He was right, and the bars had TWO
+sources drawing the same wrong shape:
+
+1. The dawn grade's shafts (222 town layer, re-gated to the ring in
+   223): four rects at one angle (0.42 rad), evenly spaced, flat alpha
+   across their width, gradient only along their length — hard long
+   side edges, striping the whole frame.
+2. The build-166 morning wash inside base drawLighting: five rects,
+   same construction. This set predates the grade, runs in every area,
+   and is the set visible in the live game — Nick's phone screenshots
+   were of it as much as of the grade.
+
+The fix, one treatment in both places:
+- The grade's shaft loop is replaced by a single shared renderer,
+  HV2.dawnShafts, defined once in the 222 layer and called by both the
+  222 (town) and 223 (ring) drawLighting wraps. Six shafts at
+  hash-varied angles (0.42 +/- 0.08 rad), widths (56-154px) and
+  irregular spacing; each feathered across its width by a gradient
+  (alpha zero at both edges, every rect drawn wider than its gradient
+  so no rect edge can ever show); each broken along its length into
+  six drifting segments whose alpha follows a sine envelope and
+  hash-gaps — some segments gutter to near-nothing, like sun through
+  canopy; over it, fourteen soft radial dapples of warm light.
+- The 166 wash loop is edited in place (the only way to reach it —
+  it lives inside base drawLighting): same positions, sway, shimmer
+  and alpha budget, widened x1.7 for the feather, with the identical
+  cross-feather gradient and segmented length. NOTE: this one edit is
+  base code, not flag-gated — the bars Nick rejected live in the
+  shipped game itself, so the corrected wash applies wherever the
+  wash runs. The grade's own layers remain fully flag-gated as
+  before (WORLD_220 / WORLD_222_DAWN / WORLD_223_* untouched; LowFx
+  still skips the shafts).
+
+Untouched: the grade's warmth, strength, well/square pooling, and
+Dawn+Morning weighting (dawnW) — Nick approved the gold; only its
+rendering as bars was rejected.
+
+Verification (harness, 393x852 @2x, zero page errors; before/after
+pairs in ~/workspace/hollow-veil-world-upgrade/dawn-fix/): the exact
+frames Nick judged — crooked_river morning at the bank,
+pine_churchyard morning at the church, post_oak_ridge dawn, yarrow
+well square morning. After frames show no continuous hard diagonal
+edge crossing any frame; the light reads as soft pooled dawn with
+dappled variation. Batch-1 regression run re-passed (on/off diffs in
+family, 73.55% church-morning; zero page errors; the walk-only
+transition probe stalled at the exit sign as documented in 223 —
+tap-USE crossing, not a defect). HV_BUILD_162 -> "224", sw cache
+hv-final4-224, hv.js hash 353e54e4c3 in index.html + sw.js. No new
+art files; precache otherwise unchanged.
+
+## Build 225 — WORLD_220 rollout batch 2: the inner woods in a single hand (branch gandalf-world-rollout, LOCAL ONLY, not pushed)
+
+Batch 2 of the single-hand rollout (map:
+~/workspace/hollow-veil-world-upgrade/ROLLOUT-MAP.md): the woods-biome
+heartland — ila_cabin, stillhouse_hollow, white_stag_woods,
+the_gallows, bolin_camp, howler_run, hanging_hollow, snawfus_glade,
+howler_den. The densest forest on the map: 343 oak/cedar tiles across
+the nine areas.
+
+One appended layer at the end of hv.js — the build-223 layer's five
+wraps re-gated from the ring to the woods, unchanged in hand:
+- Render.drawGroundDecals wrap: the engraved-grain chunk pass over
+  the woods' tile set (grass, path, dirt, gravel, bluff strata —
+  Howler Run's and the Den's bluff bands take it here — stone, wood,
+  floor; grounding shade below trees and stone). Water untouched:
+  the Ila's Cabin and Stillhouse ponds (64 tiles each) wait for
+  batch 4 with Crooked River's water.
+- Render.tree wrap: the 222 canopy/trunk grain, at its fullest here.
+- Render.building wrap: the 222 timber fill-watch. It fires on Ila's
+  Cabin — the batch's only building-painter structure — plank-grained
+  walls, engraved shingles, on the home the player returns to. Bolin
+  Camp has no building-painter structures (the camp renders through
+  props and decals); the watch stands armed there and the
+  ground/canopy hand carries the area.
+- Render.fence wrap: stands ready; no fence props in the batch.
+- Render.drawLighting wrap: the dawn grade at town's strength and
+  Dawn+Morning weighting, calling the build-224 un-barred shafts
+  (HV2.dawnShafts) shared from the 222 layer.
+- No layout, tile, logic, wording or sprite changes; every stroke
+  sits inside the base painters' own geometry.
+
+Kill switches: HV2.WORLD_220 = false restores every area's remembered
+self; HV2.WORLD_225_WOODS = false turns off batch 2 only; sub-flags
+HV2.WORLD_225_GROUND / _225_TOWN / _225_DAWN default to following it.
+
+Verification (harness, 393x852 @2x, zero page errors across all runs;
+shots in ~/workspace/hollow-veil-world-upgrade/rollout-batch2/):
+on/off pairs at characteristic hours — ila_cabin dawn at the cabin
+67.7% and morning 78.9%, stillhouse_hollow morning 69.8%,
+white_stag_woods dawn 70.7% and morning 69.0%, bolin_camp morning
+70.4%, howler_run morning 70.4%, snawfus_glade morning 68.7% visible
+diff (morning diffs dominated by the frame-wide dawn grade, as in
+222/223; the four ila/stillhouse/stag-dawn figures were re-measured
+from the saved frame pairs at the same >8 threshold after the run
+log scrolled). Dusk pairs: the_gallows 4.8%, hanging_hollow 4.5%,
+howler_den 5.9% — no dawn weight at dusk and those start frames are
+open ground, so the grain alone reads quiet there. Kill-switch proof
+in white_stag_woods: batch-flag-off vs WORLD_220-off frames in the
+main run differed 8.40% across a two-minute gap; re-run back-to-back
+they differ 0.77%, while a same-state control recapture differs
+4.37% — the dense woods' ambient life (falling leaves, motes,
+wandering creatures) drifts more between frames than the two
+switches do; both restore the same remembered rendering,
+environment-identical. Real transition walked: Post Oak Ridge west
+exit -> Ila's Cabin (arrived (52,20), mode=play). Visual read of the
+dawn frames (White-Stag Woods, Ila's Cabin): the fixed shafts render
+as soft, broken, pooled light — no continuous hard diagonal edge in
+any frame; the dawn is clean in deep woods. HV_BUILD_162 -> "225",
+sw cache hv-final4-225, hv.js hash b1385b9f24 in index.html + sw.js.
+No new art files; precache unchanged. Production notes:
+~/workspace/hollow-veil-art-rework/world-225-woods/MANIFEST.md.
+
+## Build 226 — WORLD_220 rollout batch 3: roads & bluffs in a single hand (branch gandalf-world-rollout, LOCAL ONLY, not pushed)
+
+- One appended patch layer: the build-225 layer's five wraps re-gated
+  to the_crossroads, devil_promenade, widows_bluff, bald_knob,
+  high_ledge (flag family WORLD_226_ROADS / _GROUND / _TOWN / _DAWN
+  under WORLD_220). Painter overlays verbatim (canopy/trunk grain,
+  timber fill-watch armed — no building-painter structures in the
+  batch, fences likewise), dawn grade calling the build-224 un-barred
+  shafts (HV2.dawnShafts); the grade weighs zero at night, so the
+  Crossroads keeps its honest dark.
+- Ground chunk pass identical to 223/225 for grass/path/dirt/gravel/
+  stone/wood/floor (road grain at scale on the two road areas); the
+  bluff (^) branch rebuilt as the batch's headline — an engraved face
+  that follows the rock's own banding: the base face painter's two
+  light seam lines per tile are replicated from its own area hash and
+  given engraved tick shadow + a deepened companion under the second;
+  worn ledge seams (hashed segments) on the face's row boundaries;
+  the lip tile (by the base painter's south/north-face rule) catches
+  a warm rim, the foot tile deepens; ashlar joints staggered per
+  tile, rare weather streaks, sparse pits. Water untouched (batch 4),
+  including the base painter's pools at the bluffs' feet.
+- No layout, tile, logic, wording or sprite changes; every stroke
+  sits inside the base painters' own geometry.
+
+Kill switches: HV2.WORLD_220 = false restores every area's remembered
+self; HV2.WORLD_226_ROADS = false turns off batch 3 only; sub-flags
+HV2.WORLD_226_GROUND / _226_TOWN / _226_DAWN default to following it.
+
+Verification (harness, 393x852 @2x, zero page errors across all runs;
+shots in ~/workspace/hollow-veil-world-upgrade/rollout-batch3/):
+on/off pairs at characteristic hours — Bald Knob by day 69.45%,
+Widow's Bluff at dawn 76.85%, Devil's Promenade morning 70.31%
+(dawn/morning diffs dominated by the frame-wide dawn grade, as in
+222/223/225), High Ledge dusk 5.77%, the Crossroads at night 2.70%
+(the hand lives inside the lantern light; the dark beyond the
+duel site's circle stays the base game's dark). Widow's Bluff dusk
+face frame: on/off 21.95% — the engraved face is the diff.
+Kill-switch proof at Widow's Bluff (dusk, single entry, back-to-back):
+batch-flag-off vs WORLD_220-off differ 4.61%, same-state control
+5.89% — environment-identical (a first dawn attempt at the proof was
+discarded as methodology noise: animated shafts + title card + help
+overlay; the dusk proof replaces it). Real transition walked: the
+Crossroads north exit -> Bald Knob (arrived (28,39), mode=play).
+HV_BUILD_162 -> "226", sw cache hv-final4-226, hv.js hash 09761a79e7
+in index.html + sw.js. No new art files; precache unchanged.
+Production notes:
+~/workspace/hollow-veil-art-rework/world-226-roads-bluffs/MANIFEST.md.
+Batch 4 (water & bottoms) does not start until Nick's verdict on
+batch 3.
+
+## Build 227 — the full bluff face comes to the woods (branch gandalf-world-rollout, LOCAL ONLY, not pushed)
+
+- Nick approved the full face (Dec 26, 2026: "I approve the full
+  face"). One appended patch layer re-gates the build-226 engraved
+  face branch — verbatim, following each rock's own banding hash —
+  to howler_run (240 bluff tiles) and howler_den (200), whose bands
+  (rows 2–6, north-facing, a 4-wide path gap mid-band in each) wore
+  batch 2's lighter 225 strata. The face draws as its own chunk pass
+  over the 225 ground chunks, gated by WORLD_227_FACE under
+  WORLD_220 and following batch 2's gates (WORLD_225_WOODS /
+  _225_GROUND must be on).
+- The 225 layer's bluff branch stands down in the two areas while
+  the face draws (documented in-place edit, build-224 precedent):
+  its light strata + deepening are skipped there when
+  WORLD_227_FACE is on, and its chunk cache key gains a ":face227"
+  variant for the two areas so mid-session flag toggles re-bake the
+  right chunks both ways. No double-drawing; FACE off restores the
+  225 rendering exactly.
+- No layout, tile, logic, wording or sprite changes; every stroke
+  sits inside the base face painter's own geometry.
+
+Kill switches: HV2.WORLD_220 = false restores every area's
+remembered self; HV2.WORLD_227_FACE = false stands the full face
+down in the woods and the build-225 light strata return there.
+
+Verification (harness, 393x852 @2x, zero page errors across all
+runs; shots in ~/workspace/hollow-veil-world-upgrade/rollout-batch4/,
+p1-*): on/off pairs at the Den and the Run framed on solid bluff
+runs (Den hero (12,9), Run (14,9) — both bands carry a mid-map path
+gap the first framing attempts centred on). The Den's band, unseen
+from its start frame in batch 2, is framed properly here. Screen
+pixel-diffs in these two areas are dominated by ambient life
+(drifting leaves, fireflies, wandering creatures — same-state
+controls run 3–11%), so the decisive proof was taken at the chunk
+level: intercepting the chunk canvases the decal wraps draw shows,
+with the face on, a third chunk per position painting ONLY bluff
+tiles (350–800 painted px/tile) while the 225 chunk's bluff tiles
+are empty (stood down); with WORLD_227_FACE off the third chunk
+vanishes and the 225 chunk's bluff tiles carry the light strata
+again (~330–380 px/tile). The background chunk system beneath both
+is byte-identical across the toggle. HV_BUILD_162 -> "227", sw
+cache hv-final4-227, hv.js hash 4af5799b2a in index.html + sw.js.
+No new art files; precache unchanged. Production notes:
+~/workspace/hollow-veil-art-rework/world-227-woods-face/MANIFEST.md.
+Batch 4 (water & bottoms) follows in build 228.
+
+## Build 228 — rollout batch 4: water & bottoms (branch gandalf-world-rollout, LOCAL ONLY, not pushed)
+
+- One appended patch layer in two parts. THE LAND: the approved
+  painter overlays (canopy/trunk grain, timber fill-watch, fences,
+  engraved-grain ground chunk pass, dawn as light with the build-224
+  un-barred shafts) re-gated to ferry_crossing, drowned_shore and
+  wisp_bottoms under WORLD_228_BOTTOMS (sub-flags _228_GROUND /
+  _228_TOWN / _228_DAWN follow it). The ground pass carries its
+  bluff branch verbatim; no bluff tiles stand in the batch.
+- THE WATER (the batch's headline, section 5 of the layer): water
+  renders in Render.drawWater — the pass that paints the water body
+  OVER the ground — so a ground-chunk treatment would be painted
+  over. The layer wraps drawWater and, after the base pass, lays an
+  engraved register over the wet tiles, clipped to the game's own
+  organic shoreline loops (area._orgShores) so no stroke crosses
+  the water's edge: wavy engraved wave grain on every wet tile (a
+  dark cut with a pale companion — the bluff face's seam-and-
+  catch-light pairing), a second angled register and a darkened
+  bottom in the deep tiles, deepening by distance from shore,
+  hatched shallows where water meets land (paired strokes parallel
+  to the shore), rare warm glints. Gated by WORLD_228_WATER to
+  every area whose water waited: the three batch areas plus
+  crooked_river (batch 1), the ponds at ila_cabin and
+  stillhouse_hollow (batch 2), and widows_bluff / bald_knob /
+  high_ledge — which a tile probe shows hold no water tiles at
+  all: the water at the bluffs' feet is Crooked River itself, and
+  it is treated. The base pass's animated currents, lily pads,
+  knees, mud islands and sunken log are untouched and swim over
+  the engraving; docks, the Ferryman and all water logic are
+  untouched. One tuning note: the register's first tuning was
+  invisible against the water body's dark palette (deltas of 2–4
+  units); it was strengthened once, to land-hand contrast, before
+  verification.
+- No layout, tile, logic, wording or sprite changes; shorelines
+  and silhouettes are the base game's own.
+
+Kill switches: HV2.WORLD_220 = false restores every area's
+remembered self; HV2.WORLD_228_BOTTOMS = false turns off batch 4
+(land and water); HV2.WORLD_228_WATER = false stands the water
+pass down everywhere while the land hands stay.
+
+Verification (harness, 393x852 @2x, zero page errors across all
+runs; shots in ~/workspace/hollow-veil-world-upgrade/rollout-batch4/,
+b4-* and wc-*): Ferry Crossing at dawn (whole batch 67.99% vs
+17.13% same-state floor — dawn drift and traffic run high there);
+Drowned Shore at dusk (water pass alone 14.97% vs 3.72% floor);
+Wisp Bottoms at night (11.86% — the pair is combat-contaminated:
+the Bottoms Walker's first-sighting card fires at its lair and the
+fight was live behind the frames; the hand is visible in the
+lantern circle on its pools); retro sites: Crooked River in the
+frame Nick judged (water toggle 9.59% vs 2.25%; in-water close-up
+12.07% vs 2.04%), Ila's pond (7.93% vs 0.81%), Ferry in-water
+close-up (9.35% vs 2.34%), Drowned in-water at dusk (3.45% vs
+3.07% — dusk swallows contrast; the shore-side pair carries the
+proof there). A direct-call test of the wrapped drawWater (harness
+diag228b.js) restored exactly (mean 23.95 on / 20.75 off / 23.95
+on). Kill-switch proof at Drowned Shore: batch-off vs WORLD_220-
+off differ by 6.84% against a 10.03% same-state floor — the two
+off states are indistinguishable within the area's ambient noise.
+One real transition walked in real play: Crooked River's east edge
+into Ferry Crossing at dawn (arrived (3,22), mode play). The v1
+harness run is on record too: its later pairs were zeroed by the
+Walker's undismissed modal — a framing failure, not a code one;
+v2 dismisses cards in go(). HV_BUILD_162 -> "228", sw cache
+hv-final4-228, hv.js hash 51a82e29b4 in index.html + sw.js. No new
+art files; precache unchanged. Production notes:
+~/workspace/hollow-veil-art-rework/world-228-water-bottoms/MANIFEST.md.
+Batch 5 (karst & ruins) does not start until Nick's verdict on
+batch 4.
+
+## Build 229 — WORLD_220 rollout batch 5: karst & ruins in a single hand (branch gandalf-world-rollout, LOCAL ONLY, not pushed)
+
+- One appended patch layer. The approved painter overlays
+  (canopy/trunk grain, timber fill-watch, fences, engraved-grain
+  ground chunk pass, dawn as light with the build-224 un-barred
+  shafts) re-gated to sinkhole_country, lead_camp, burned_mill and
+  harthall_ruins under WORLD_229_KARST (sub-flags _229_GROUND /
+  _229_TOWN / _229_DAWN / _229_WATER follow it).
+- THE GROUND grows three devices for ruin and karst. (1) SINKHOLE
+  RIMS: the base decal painter lays soft dip patches on a 3-tile grid
+  (hash area.id+":rg:cx:cy", patch when rh%3===0 at anchor
+  (3cx+1,3cy+1)); in the two karst areas the chunk pass replicates
+  that placement and engraves each dip — pale limestone lip on the
+  upper arc, deepened inner shadow on the lower arc, five hashed
+  fracture cracks radiating outward, drawn per tile and clipped to
+  the tile so chunk seams cannot cut a rim. (2) STONE, TWO WAYS: a
+  '#' tile touching H/f work is LAID stone and takes ashlar joints
+  with the bluff face's tick shadow; wild stone takes fracture grain
+  (one main crack, one branch, limestone catch on the top edge).
+  (3) Karst grass accents: limestone chalk flecks in both karst
+  areas; dark lead-grey slag flecks with a rare cold glint in
+  lead_camp; a pale dust fleck on the halls' 'f' floors.
+- THE MILL, LEARNED FIRST: Render._drawMill shrinks a big mill to
+  .62/.78 of its plot and draws the cabin there. The fill-watch
+  follows it via an effRect resolver replicating the shrink, and a
+  cabinStarted gate holds the roof grain until the wall match, so
+  the mill's roof-coloured rubble shards (drawn before the cabin)
+  are not grained as roof. A post-draw CHAR overlay gives the ruined
+  mill its burn: soft vertical char streaks with crackle and ash
+  blooms climbing the wall, scorch fans over the windows, char on
+  the roof deepening toward the break, fracture ticks on the base's
+  own rubble shards (placement and skip condition replicated from
+  the "millr" hash) and across its two fallen beams.
+- THE RUIN: a post-draw overlay for Harthall carries the base
+  roof-break down the wall as a branching crack at .6 of the width,
+  lays six fallen-stone shards along the wall foot, and deepens the
+  wall-foot shade. Full hand, honest dark.
+- THE WATER: section 5 wraps the already-wrapped drawWater and lays
+  the build-228 engraved register (wchunk verbatim) over
+  burned_mill's race and pond under _229_WATER — the 228 set does
+  not reach it, and this wrap reaches nothing else.
+- Census notes that shaped the batch: lead_camp holds NO timber
+  works in code (no buildings, props or floor tiles — the camp is
+  ground and scatter), so the timber test lands on the mill alone;
+  both ruins' buildings are inferBuildings products (mill ruined +
+  unlit; the hall ruined + lit).
+- Verified (harness, 393×852, zero page errors): on/off pairs at
+  characteristic hours (sinkhole dawn 67.95% / morning 69.22%,
+  lead morning 72.50%, mill morning 73.57% / dusk 4.15% — below the
+  frame's own 8.45% ambient floor of drifting embers, harthall
+  morning 66.06% / inside 74.57% / dusk 20.91%); kill-switch proof
+  at Harthall (batch-off vs WORLD_220-off 2.09% < same-state floor
+  2.39% — environment-identical restore); rim proof by ground-only
+  diff heatmap (clean elliptical traces at the replicated :rg:
+  anchors); char proof by wall crop compare; one real transition
+  walked Sinkhole Country → Lead Camp (arrived (3,22), play mode —
+  the exit is a tap-USE prompt tile). Shots:
+  ~/workspace/hollow-veil-world-upgrade/rollout-batch5/.
+- Plumbing: HV_BUILD_162 → "229", sw.js cache hv-final4-229, hv.js
+  hash 429ce79bab in index.html + sw.js. No new art files; precache
+  unchanged. Production notes:
+  ~/workspace/hollow-veil-art-rework/world-229-karst-ruins/MANIFEST.md.
+  Batch 6 (the caves & the deep — the last batch) does not start
+  until Nick's verdict on batch 5.
+
+## Build 230 — WORLD_220 rollout batch 6: the caves and the deep in a single hand — THE LAST BATCH (branch gandalf-world-rollout, LOCAL ONLY, not pushed)
+
+- With this batch all 33 areas carry the single hand. One appended
+  patch layer (flags WORLD_230_CAVES under WORLD_220; sub-flags
+  _230_FLOORS / _230_GROUND / _230_TOWN / _230_WATER follow it) for
+  fog_caves, spanish_mine, gowrow_ravine, yocum_vault,
+  underground_river, under_karst and harthall_hearth. Census: all
+  seven are pure cave — '#' walls, 'g' floors, small '~' water, no
+  buildings, props or trees in code. Caves have no dawn — there is
+  no grade section; the lantern is the light and the hand lives
+  inside its reach.
+- THE LAST TWO PAINTED FLOORS: fog_caves and harthall_hearth held
+  the map's last build-124 pattern paintings. Each got ONE clean
+  generation repaint in the house hand (the 221 discipline — no
+  chained edits, measured before acceptance) shipped as new keys
+  through every channel (art file, ART_INLINE embed, HV124 ART +
+  META, sw.js precache): g230_fogcaves_floor.webp (768×768, 89,112 B;
+  luminance 35.01 → 36.94 with the original's 1.22 META lift kept;
+  wrap seam ratios 1.39/0.90 vs the original's 1.87/1.14; edge-map
+  layout correlation 0.849) and g230_harthall_floor.webp (768×631,
+  46,208 B; luminance 73.96 → 73.22, lift 1; seams 3.41/0.95 vs
+  6.83/4.21; structural edge correlation 0.559). A hv124Ground wrap
+  swaps the keys (the wrap also covers the darkened wall pattern
+  those two areas draw); WORLD_230_FLOORS off — or WORLD_220 off —
+  restores the original g124 keys exactly.
+- THE CAVE FABRIC: a chunk-cached (8-tile, hash-deterministic)
+  grain pass over a drawGroundDecals wrap gated to the seven
+  areas — strata seams, fracture and wall-foot catch-lines on '#'
+  walls; fine grain on 'g' floors, warm variant in
+  harthall_hearth. The build-172 slabs, glowing veins and
+  stalagmites of the base cave decals are untouched; Gowrow
+  Ravine's already-heavy base hatching is left alone.
+- THE WATER UNDERGROUND: the build-228 engraved register in its
+  underground form (cold-teal catch-lines, rare cold glints) via a
+  drawWater wrap clipped to area._orgShores — fog_caves,
+  spanish_mine, underground_river, under_karst pools.
+- THE WORKED THINGS: post-draw grain on the three code-drawn
+  landmarks — _lmMineTipple (timber grain, joint shadow, nail
+  heads), _lmVault (rivet shade, scratches), _lmCaveMouth (strata
+  in the arch, gated to fog_caves only so the Howler Den's
+  approved painter keeps its own hand).
+- Verified (harness, 393×852, zero page errors in every run):
+  on/off pairs at characteristic spots (mine-start 6.70% over a
+  0.46% ambient floor, hearth-start 28.52%/1.37%, vault-door
+  10.94%/2.21%, fog-mouth 5.08%/2.17%, tipple framed 8.54%/2.78%;
+  several deep-cave pairs sit at or below their ambient floors —
+  fog, pulsing veins, animated water and moving creatures move
+  more pixels than grain does; the read there is visual);
+  floors-only swap 71.82% with the g124 key probe returning under
+  WORLD_230_FLOORS off; kill-switch proofs at fog_caves (batch-off
+  vs WORLD_220-off 0.15% < floor 0.07% family) and under_karst
+  (0.22% / 0.11%) — environment-identical restore on a
+  painted-floor area and a slab area; one real transition walked
+  Spanish Mine → Under-Karst in play (east onto the (46,18) stair
+  tile, USE; arrived (4,23), play mode). Note: that stair is
+  story-gated in the base game — areaGate refuses a fresh tester
+  until the Under-Karst has been visited; the gate is base
+  behaviour (builds 118/148), untouched here. Shots:
+  ~/workspace/hollow-veil-world-upgrade/rollout-batch6/.
+- Plumbing: HV_BUILD_162 → "230", sw.js cache hv-final4-230, hv.js
+  hash 3b166cdb02 in index.html + sw.js; precache +2 (the two g230
+  floors); art-inline.js embeds both new keys. Production notes:
+  ~/workspace/hollow-veil-art-rework/world-230-caves/MANIFEST.md.
+  The rollout is complete: 33 of 33 areas in the single hand.
+  What remains is the fold (Peck heart + oath art + all rollout
+  batches into gandalf-final-fold) and Nick's one upload, on his
+  word.
+
+## Build 230 — Lead Camp gets its camp (branch gandalf-lead-camp, LOCAL ONLY, not pushed)
+
+Nick's instruction (Dec 26, 2026): "Give lead its camp." The build-229
+census found lead_camp holding no structures at all — a mining camp
+that was only ground and scatter. This build BUILDS the camp, as
+set-dressing only: no dialogue, NPCs, items, quests or encounters
+added; no existing content moved or altered.
+
+- THE CAMP: a timber headframe over the shaft (22,10, 4×3) — four
+  legs, girts and X-bracing, crown beam with a spoked sheave, rope
+  and ore bucket over a dark shaft mouth, windlass, ladder, and a
+  plank deck drawn by its own painter; two canvas wall tents
+  (13,13 and 33,14, 5×3 — the captain's with a stovepipe and a
+  breath of smoke, the second patched, its door offset); a small
+  ridge tent (18,24, 4×3) with its bedroll; an ore wagon (6,18,
+  5×2) — sideboards, stakes, ore heap, spoked wheels, tongue resting
+  on a stone. Dressing on the landmark channel: the game's own
+  _lmFireRing burning at (24,18), ore sacks at (26,8), an ore pile
+  with the shovel stuck in it at (12,19), a cordwood stack at
+  (11,14), a water keg on a trestle at (38,17).
+- HOW IT STANDS: the structures are buildings in the game's own
+  systems — footprints stamped '#' (solid stone) in lead_camp's
+  cells with matching entries in area.buildings, and new building
+  kinds (headframe / tentwall / tentridge / wagon) with painters on
+  Render._buildings, drawn in the locked woodcut hand (ink outline,
+  hatched shade, the cabin palette's timbers, their grain in the
+  painters — the WORLD fill-watches key on known kinds and pass
+  these by, by design). Stone, not 'H': the world ground pass
+  renders 'H' floor as a raised plank platform larger than the
+  footprint it serves (probed in the harness: a brown slab standing
+  proud behind each tent), while '#' is the karst's own footing and
+  the 229 pass already speaks it. The existing Breakables scatter
+  (13 crates/barrels for this area) re-anchored itself around the
+  new buildings unasked — barrels at the wagon and both tents,
+  crates at the headframe's foot and the ridge tent's door.
+- PLACEMENT keeps everything existing clear: all four exits and
+  their landings, the start tile, both mine-wight spawns, the
+  survey_lost spawn and his moment at (28,12), the chest (16,10),
+  the cache (40,14), the Yocum lore stone (24,20), the ore-bucket
+  landmark (22,16), and the east-west desire line.
+- Verified (harness, 393×852, zero page errors across the whole
+  session): the camp framed morning and dusk; bump tests — the
+  hero stops exactly at the foot of tent A (ty 17), the headframe
+  (ty 13), the wagon (ty 20) and a crate (ty 28); all four exits
+  crossed and returned (west and south walked end-to-end; east and
+  north are story-gated by the base game — the gates' own refusal
+  texts verified at the tiles, the transitions themselves verified
+  with the gate scaffolded off in the harness only); the surveyor
+  moment fires on its spot (toast, journal line, +40 XP); the
+  chest opens (Lead-Camp Signet + 8 gold); the Yocum Silver lore
+  reads at its stone; save/load in the area restores the session
+  whole with the camp standing. Kill-switch proof in a fresh
+  browser (flag set before load): HV2.LEAD_CAMP_230 = false →
+  0 buildings, every cell '.', no painters registered, no errors —
+  the camp was never built. Shots:
+  ~/workspace/hollow-veil-world-upgrade/lead-camp/.
+- Plumbing: HV_BUILD_162 → "230", sw.js cache hv-final4-230, hv.js
+  hash 328ff9b7f7 in index.html + sw.js. No new art files; precache
+  unchanged. Production notes:
+  ~/workspace/hollow-veil-art-rework/world-230-lead-camp/MANIFEST.md.
+  Built on gandalf-lead-camp from gandalf-world-rollout @ 73b9003
+  (build 229) because batch 6 holds the rollout worktree; this
+  branch is picked into the rollout line after batch 6.
+
+## Build 220 — FIX PASS part three: THE PECK ROAD GETS ITS OWN HEART
+
+Nick's call, Dec 26, 2026 ("I'd say it should get its own heart"),
+closing the thinness part two's audit wrote up: at the Under-Stone
+heart the night_ridge road had no signature choice (Mend needs
+chose_ila / yarb / no faction, so siding with Peck removed it), and
+`resolveEnding`'s fallback sent night_ridge to "seal" — the mend
+ending in Ila-flavoured text, hanging off a choice the Peck player
+was never offered. Bald Knob's night riders also stayed hostile
+after `chose_peck`. One appended layer at the end of hv.js; no
+shipped code edited. Kill switch: `HV2.PECK_HEART_220 = false`
+restores the shipped heart choice set, shipped ending resolution,
+and shipped rider behaviour exactly. (Part two's
+`HV2.PECK_ROAD_220` still governs the restoration itself.)
+
+### A. The signature choice — "Swear the riders to the marks."
+
+Built only from the game's own Peck material: his terms ("Leave
+the knobbers their night work… Stand with us, even, and the carbine
+is yours"), his meet ("ride to keep a county the law forgot about.
+I talk like a lawman because somebody's got to"), the the_thinning
+faction journal ("let Jonas Peck use the panic"), and the folklore
+("a police, and then something rougher than a police"). The choice
+is gated on `chose_peck || faction === "night_ridge"` — the same
+gate style as seal (chose_ila) and purge (chose_cald) — and inserted
+ahead of the shared warden choice, where the signature choices lead
+their lists. Its confirmation node is the stone's dry answer: it
+has been prayed at and burned at; it has never once been policed.
+The consequence differs in kind: no mark is written and nothing is
+burned — the thin places stay open on purpose and the Night Ridge
+becomes the county's standing night-law, Peck's "use the panic"
+made permanent and sworn.
+
+### B. Its own ending — "oath" / THE RIDERS KEEP THE NIGHT
+
+`HV2.ENDINGS` gains `{id:"oath", title:"THE RIDERS KEEP THE NIGHT",
+line:"You wrote no last mark. You swore the riders to the thin
+places, and the county keeps its fear — and is kept by it."}`.
+`applyEndingChoice` is intercepted for "oath" before the base map
+can see it — the base map falls back to `map.seal` for unknown ids,
+which would have stamped chose_ila/yarb onto Peck's ending. The
+interception sets chose_peck, faction night_ridge, oath_sworn,
+ending, and advances the_thinning to stage 8 (the shared "decided"
+step every road takes; the other roads have no heart-specific
+journal entry, so neither does this one — verified against the
+shipped pattern). `Chapters.slides` names the road actually taken
+on slide 2 ("You stood with Peck, and swore the riders to the
+marks.") with the base marks suffix preserved word for word.
+Peck's epilogue fate line for the oath ending is his own, banded
+high/mid/low like the shipped table (the seal fallback's "took his
+riders off the knob when the marks held" would be fiction-wrong —
+the riders never come off the knob; they are sworn onto it).
+`EndingsFound.list` counts the seventh ending while the switch is
+on and filters it back out when off. No epilogue art exists for
+"oath" (epiArt falls back to the monogram plate, credits to the
+title keyart) — a future art batch item, not a code gap.
+
+### C. The fallback reconciled
+
+`resolveEnding` wrap: a state carrying chose_peck / night_ridge
+that resolves to "seal" was never offered seal at the heart — that
+landing came from the base comma fallback or the seventh-sign
+demotion — so it resolves to "oath". Explicit roads keep
+precedence (the wrap only fires when the base chain already
+returned "seal"): tore_veil still tears, drowned_county still
+drowns, a warden choice still resolves warden, and a pure Ila
+state (yarb without chose_peck) keeps her seal untouched. A
+night_ridge player who takes a shared choice lands on that
+choice's own ending; one who reaches the fallback lands on his
+road's ending. A state carrying both roads' flags (talked to Ila
+AND parleyed) follows its faction of record — the last road
+taken: yarb keeps her seal, night_ridge takes the oath. The heart
+and the ending logic now agree.
+
+### D. The riders answer the bargain
+
+On Bald Knob, while `chose_peck` stands, night_rider and
+night_captain entities stand down: aggro multiplied to 0.0001 (0
+itself fails — the tick reads `en._aggroMul||1`), windups cleared
+every tick before the original tickEnemies runs, and damage gated
+at resolveStrike, applyTrueDamage, and Followers.hurt so the
+bargain cannot be broken by accident or experiment. Marking runs
+in spawnArea and in a tickEnemies pre-pass, so it covers both a
+fresh entry and the parley taken mid-visit on the knob itself. One
+toast, once per save, on first standing entry: "The riders keep
+their posts and let you pass. The bargain holds." Scoped to Bald
+Knob and to the flag: the game models no way to break the road
+(Peck never revokes; only his death sets peck_hostile, and the
+parley road removes him from the spawn table), so the flag IS the
+bargain — the stand-down follows chose_peck automatically.
+Switching off mid-visit restores each rider's pre-bargain aggro
+multiplier and clears the mark. The lone night_rider spawn at
+Bolin Camp (the HV75 boss-fight arena) is out of scope per the
+brief (Bald Knob only) and stays hostile.
+
+### Plumbing
+
+- hv.js: one appended IIFE layer (marker `_hv220heart` on every
+  wrap). Build string stays 220; cache stays `hv-final4-220`;
+  content hash refreshed in index.html + sw.js precache
+  (`afa4968bf7` → `512b38e4f4`).
+
+### Verification (fix-pass harness)
+
+Two shifts; the first was cut off after its run completed but
+before committing, the second audited the diff, re-ran, and added
+the visual pass. hv.js identical across both (hash `512b38e4f4`).
+
+- **State probes (A1–A16)** — ending registered with its exact
+  title/line; confirmation node carries the policed line and the
+  `oath` ending choice; factionless heart = [seal, warden, tear];
+  night_ridge heart = [oath, warden, tear] (oath leads, Mend gone);
+  Ila heart unchanged; switch OFF returns the night_ridge heart to
+  the shipped [warden, tear]. Resolve matrix: peck_plain → oath,
+  peck_tear → tear, peck_drown → drown, peck_warden → warden,
+  ila → seal, mixed_knob → oath, mixed_yarb → seal, switch OFF →
+  seal. applyEndingChoice("oath") sets ending/oath_sworn/faction
+  and advances the_thinning to stage 8 (done). Chapters: title
+  slide is the oath title; road slide names the Peck road with the
+  base marks suffix word for word. Peck's oath fate line is his
+  own (high band probed); his seal line untouched. Endings list
+  counts seven with the switch on, six with it off.
+- **Real play (B)** — travelled to Bald Knob, took the real parley
+  (chose_peck + night_ridge from the dialogue itself), then the
+  heart via the game's own post-boss dialog call (descent/kill
+  flags staged — disclosed scaffold, same as part two): the oath
+  is offered first, the stone answers with the policed line,
+  "Swear them in." lands on the NEW ending screen (mode=ending,
+  title THE RIDERS KEEP THE NIGHT, road slide naming the road,
+  flags ending=resolved=oath, oath_sworn set).
+- **Shared choice from the Peck road (C)** — warden taken at the
+  same heart resolves and titles WARDEN OF THE HOLLOW; heart and
+  fallback agree.
+- **Non-Peck heart (D)** — Mend present, no oath, shipped set.
+- **Riders (E)** — night on Bald Knob with the bargain standing:
+  two night_riders + the night_captain spawn already stood down
+  (mark set, toast flag set once); four seconds beside a rider,
+  hero untouched; all three damage paths gated (strike dmg 0,
+  true damage 0, follower hurt no-op, hp 58 → 58). Switch OFF:
+  riders spawn unmarked and hunt again (180 → 104 px). No-bargain
+  control: hostile, unmarked. One logged FAIL (E5) was a harness
+  probe artifact — it read `e.maxHp`, entities store `hpMax`;
+  the riders' hp was identical at spawn and after (58/58/80),
+  and E6 proves the gates independently. Probe fixed in the
+  harness; a confirmation re-run re-passed A1–A16 in full before
+  a runtime restart cut it during B travel — B–E stand on the
+  first run against the identical tree.
+- **Visual pass (393×852, `visual-peck-heart.js`)** — the first
+  run's heart/ending screenshots caught the Under-the-Hills area
+  card, not the screens (state probes were read live and stand);
+  the visual pass dismisses the card first. Shots in
+  shots-peck-heart/: `visual-heart-choices-night-ridge` (oath
+  leads the list in the Under-Stone's dialogue),
+  `visual-heart-oath-confirm` (the policed line, "Swear them
+  in."), `visual-ending-oath-title` (1 of 5, THE RIDERS KEEP
+  THE NIGHT, monogram plate), `visual-ending-oath-road`
+  (2 of 5, THE ROAD YOU TOOK), `visual-heart-choices-non-peck`
+  (Mend, no oath). The E-series rider shots from the first run
+  are real gameplay frames and stand as taken.
+
+### Art addendum — the oath ending's plates (Dec 26, 2026)
+
+Nick: "Paint the oath end as well." The oath ending shipped with no
+epilogue art, so its slides and the credits plate fell back to the
+monogram. It has its plate now: one woodcut painting — a lantern
+rider in the foreground holding the gold up on the ridge road, the
+sworn riders spaced along the crest behind him, the county asleep
+in the valley below with its windows lit, full moon over all —
+painted in one clean generation in the set's hand (dark woodcut,
+umber/sepia night, lantern-gold the one warm accent; staged at
+`~/workspace/hollow-veil-art-rework/endings/oath/` with MANIFEST).
+
+Registered exactly as the other six endings' art is registered:
+`epilogue_oath_1` (1280×720, slide 1), `epilogue_oath_2` (1280×800,
+slide 2), `epilogue_oath_5` (1280×720, slide 5 + credits plate) —
+the art/ files, `HV2.ART` + `HV2.ART_META` registrations (appended
+layer at the end of hv.js), `HV.ART_INLINE` embeds in
+art-inline.js, and the sw.js precache. _1 and _5 are one painting
+(the set's _1/_5 are two frames of a scene; this ending has one
+painting, used at both ends of its telling); _2 is its full
+1280×800 frame and _1/_5 its centre crop. The monogram remains
+the fallback only if the art is missing. Build string stays 220;
+cache stays `hv-final4-220`; hv.js `?v=` hash recomputed
+(SHA-1 first-10: `c3cb485ec6`) in index.html + sw.js.
+Verified in the harness (393×852, `visual-oath-art.js` +
+`visual-oath-credits.js` in hollow-veil-fix-test): real parley at
+Bald Knob → heart → "Swear them in." → ending reached; slide 1
+renders `epilogue_oath_1`, slide 2 `epilogue_oath_2`, slide 5
+`epilogue_oath_5`, and the credits plate ("The last plate") renders
+`epilogue_oath_5` with the frame's `has-art` class — no monogram
+anywhere on the oath road. Shots: shots-peck-heart/
+`visual-ending-oath-art-{title,road,final,credits}`.
+
+## Build 220 — THE DREAD PASS, SAMPLE: THE WELL AT NIGHT
+
+Nick approved the dread-elements set Dec 26, 2026: horror as an
+element of the game, like beauty — small authored moments of
+presence, no gore, no jump-scares, nothing gating progress. The full
+set (the well / red eyes in the treeline / the Gallows rope / the
+distance-keeping light / the Drowned Shore figure / the cave light)
+is approved in direction; this build is the SAMPLE — the well only —
+for Nick's verdict before the rest are built. One appended layer at
+the end of hv.js; no shipped code edited. Kill switch:
+`HV2.DREAD_220 = false` — the well is only a well, exactly as
+shipped.
+
+Mara's warning made real ("Some nights it remembers being a
+mouth."). On certain nights something stands at the Yarrow Crossing
+well (prop tile 29,18): a still, too-tall shape drawn in the game's
+woodcut language inside `Render.well`'s own draw call (world order,
+under the night lighting, so the lantern finds it the way it finds
+everything else) — drowned-coat body in duskDeep/ink, parchment
+hatch, arms hung too long, head a smooth dark oval. No face. Dead
+still, where every townsfolk breathes.
+
+The night is seeded, never schedulable: a hash roll on the day
+number (exposed for testing as `HV2.DreadWell220.rollFor /
+eligibleDay`), eligible on ~22% of nights — and only ~7% once it
+has been seen, ever. It never forms on day 1 (the opening owns that
+night), never outside free play (`mode !== "play"`, dialogue,
+preview), never in a storm, and never under the player's nose (it
+only stands once the hero is > 3.4 tiles off). State machine runs in
+a `Game.tick` wrap: present → seen (the well inside the camera
+while it stands) → gone. Cross within 2.4 tiles and it is simply
+not there — a hard cut, no fade; `flags.dread_well_night` persists
+the night so it cannot re-form before dawn, even across a reload.
+
+Sound, on the game's own audio: while it stands and the hero is
+within 9 tiles, the well's water sounds wrong — a drip cadence on
+`HV2.Audio`'s context and ambience bus in the idiom of its own
+evDrip/evEerie events, each drip lower than the last, the gaps
+stretching (0.9s → 4.2s), and every fifth drip a low detuned
+off-note underneath (96Hz against 101.5Hz). It stops the moment
+the shape is gone. No new audio engine; if the context is locked
+or absent, the visual stands alone.
+
+Aftermath, once: the first time it is truly seen, one journal line
+is written silently (`HV2.addJournal`, autosaved) — no toast, no
+Hill Book entry, no quest, no reward. NEW WRITING, flagged for
+Nick's review: "Yarrow Crossing: somebody stood at the well last
+night, at the edge of the lantern light. When I crossed the
+square, nobody. But the bucket was still swinging on its rope."
+
+Build string stays 220; cache stays `hv-final4-220`; hv.js `?v=`
+hash recomputed (SHA-1 first-10: `c3cb485ec6`) in index.html +
+sw.js. Verification: harness at 393×852 (script + shots/GIF in
+`~/workspace/hollow-veil-dread-sample/`).
+
+## Build 220 — THE DREAD PASS: THE REST OF THE SET
+
+The well sample was approved (👍 on the approach GIF, Dec 26, 2026);
+the remaining five moments, built to the sample's exact standard.
+One appended layer at the end of hv.js; no shipped code edited.
+Seeded rarity throughout — a hash roll on the day, salted per
+moment so the five do not cluster: ~22% of eligible nights, ~7%
+once seen; never on day 1, never outside free play, never in a
+storm (the outdoor four), never while a boss theme owns the air.
+Nothing gated, no prompts, no fights, no rewards; hard-cut
+vanishes; one silent journal line per moment, the first time it is
+truly seen. Kill switches: `HV2.DREAD_220 = false` stills the set;
+per moment, `HV2.DREAD_EYES_220` / `DREAD_ROPE_220` /
+`DREAD_LIGHT_220` / `DREAD_SHORE_220` / `DREAD_CAVE_220`.
+
+1. **Red eyes in the treeline** (howler_run) — two red points at
+   Howler head height (34px up) on the ridge: east spot (44,5) on
+   the Den approach, west spot (14,3), chosen by the day's roll.
+   Drawn after the lighting pass (they are lights in the dark, not
+   things lit by one), steady — the rewrite's meeting line says his
+   eyes "never once blink," so these do not blink. Vanish radius
+   5 tiles (the well's is 2.4 — he is warier); arm radius 6. Never
+   in the Den itself, never an encounter. NEW WRITING: "Howler Run:
+   red eyes in the treeline, high up, keeping their distance. When
+   I walked at them, the dark was only dark." — claims no more
+   than was seen.
+2. **The Gallows rope** (the_gallows) — three older ropes drawn
+   over `Render._lmGallows`' own call, at the painter's own
+   coordinates, hanging from the beam beside its one taut rope.
+   Two sway in the wind's rhythm (cycle 4.6s); the third swings
+   half a cycle out, and the creak schedule (extremes at
+   .25/.33 — a pair; the wrong rope at 0/.5) puts its creak
+   between the pairs. Creaks are the game's own audio idiom: a
+   detuned triangle glide + bandpassed pink-noise breath on the
+   ambience bus, audible within 11 tiles. Nothing on any rope.
+   Stand within 2.2 tiles of the post and the swaying stops dead
+   for the night — the ropes hang limp (phase "still"). NEW
+   WRITING: "The Gallows: the ropes were creaking in the wind's
+   time, all but one. That one swung half a beat off, like it kept
+   time with weather from somewhere else."
+3. **The light that keeps its distance** (devil_promenade,
+   post_oak_ridge, the_crossroads) — a lantern glow on the road
+   centre line, 4.4 tiles ahead east–west / 8.5 north–south (the
+   portrait view is wider than it is broad), re-placed every tick
+   at exactly that distance from the hero: never nearer, never
+   farther, with a carried lantern's small sway. It ends — gone
+   next glance, night flag set — when the player turns back
+   (reversal sustained 0.6s), leaves the road band, or crowds it
+   against the road's end (under 5.5 tiles of room). NEW WRITING
+   (place name templated from the area): "<Area>: a lantern on the
+   road ahead kept its distance the whole way — never nearer,
+   never farther — and no hand under it that I could see. When I
+   turned back, the road behind me was dark."
+4. **The Drowned Shore figure** (drowned_shore) — a bowed figure
+   at the water's edge (tile 24,32, between the church step and
+   the water step), drawn inside the `Render.drawLighting` wrap
+   BEFORE the shipped lighting pass, so the dark finds it like
+   everything else; a dark reflection smudge in the water below.
+   Dusk or night (t ≥ .66 or < .25). Vanish at 3.2 tiles — reached
+   the sand: nobody. While it stands, the area's waltz is
+   distance-gated through the theme system's own fade
+   (`Audio.Theme._fadeTo` on its bus — verified to hold against
+   the per-tick sync): ~0.30× at range, swelling to ~0.92× at the
+   sand, restored over 1.4s when the figure goes. Overlap note for
+   the fold: this branch is the fix line; batch 4's water hand
+   (rollout line) treats the water register only — this layer
+   draws on the sand and in the lighting pass. No shared surface.
+   NEW WRITING: "The Drowned Shore: somebody stood at the water's
+   edge in the dusk, facing the water. By the time I reached the
+   sand, nobody — and the waltz playing on, the way it does."
+5. **The cave light** (under_karst) — a steady glow (no flicker —
+   no lantern ever burned this even) crossing the long southern
+   gallery (y = 33.5 tiles) westward at 2 tiles/s, triggered when
+   the hero settles in the mid chambers (rows 18–28) on an
+   eligible day. One bell tone — sine 196Hz with its 541Hz
+   partial, 3.4s decay, a sound the game makes nowhere else —
+   struck once when it comes within 15 tiles. If the hero closes
+   within 4 tiles it goes out rather than be met. Documented
+   divergence: no isNight gate — the deep does not know the sun,
+   so this one seeds on the day you went down. NEW WRITING: "The
+   Under-Karst: far down the long gallery, a light crossed the
+   dark — steady, no lantern's flicker, and nothing under it that
+   I could see. It never slowed."
+
+Hooks: `Game.tick` (state machines), `Render.drawLighting`
+(figure before, eyes/lights after), `Render._lmGallows` (ropes).
+Per-frame cost: a handful of hypot checks per moment in tick;
+draws only while a moment stands. Build string stays 220; cache
+stays `hv-final4-220`; hv.js `?v=` hash recomputed (SHA-1
+first-10) in index.html + sw.js. Verification: harness at 393×852
+(scripts + shots/GIFs in `~/workspace/hollow-veil-dread-pass/`),
+including an injected oscillator log as the creaks' and the
+bell's evidence trail.
+
+**Addendum (same day, verification-driven):** two guard rules were
+refined after harness work against the shipped layer. (1) An
+interruption — a creature card, a dialogue, a battle — no longer
+ends a moment: the state waits, exactly as the well sample's own
+figure waits out a conversation, and the sighting still counts when
+the moment ends properly. The one exception is the shore figure:
+its waltz duck is a live change to shared audio, so on interruption
+the theme is handed back and the figure dissolves, spending no
+night flag. (2) The cave light is exempt from the boss-theme
+guard: the Under-Karst's boss flag is latched for the whole
+descent, so the guard would have stilled that moment forever. It
+answers to free play only — a boss fight is a battle, and a battle
+is not "play" mode. The four outdoor moments keep the stricter
+rule. hv.js `?v=` refreshed again for these two edits
+(`f6343029c6`); cache stays `hv-final4-220`.
+
+### Build 231 — THE FOLD, ENDGAME (Dec 26, 2026)
+
+Every approved branch married into ONE build on `gandalf-final-fold` — the
+single Working Copy upload. Nothing pushed; Nick pushes. Method: each source
+diff proved to be a pure EOF append on its branch (plus build 224's three
+surgical edits), so the marriage is verified block transplants — anchors
+checked before every move, syntax checked after every stage.
+
+Fold 9 — world rollout (gandalf-world-rollout @ d4cb7be, builds 223–230):
+the 3,733-line EOF layer block appended whole; build 224's dawn fix
+transplanted by anchor — the 51-line HV2.dawnShafts block inserted after
+dawnW, the 222 grade's 10-line shaft loop replaced by the dawnShafts call,
+and the build-166 morning-wash feather applied as a 309→780-char segment
+replace inside the base drawLighting line (segment located verbatim in the
+fold tree first). g230 repainted floors via art files + ART_INLINE IIFE +
+HV124 registration already inside the layer block; PATCHES sections
+223–230 appended.
+Fold 10 — Lead Camp (gandalf-lead-camp @ bd62fc4, picked onto the 230 tip):
+388-line layer + PATCHES section appended. Its self-label "230" is
+superseded by this build's identity.
+Fold 11 — Peck heart + oath art + dread (gandalf-fix-220 @ ac0b99f +
+563daa4; gandalf-dread-sample @ 24abc33 + c35469e): the three commits form
+one 1,022-line EOF append on their line (heart, oath registrations, the
+well, the five) — appended whole after the rollout and camp layers; oath
+plates via art files + the ART_INLINE oath IIFE; PATCHES sections appended.
+
+Identity: HV_BUILD_162 = "231", hv.js sha1 = 5fbff3d71e (index.html +
+sw.js), cache hv-final4-231. sw.js precache gains the two g230 floors and
+the three oath plates; audit: 642 entries, zero missing on disk, 75.33 MiB
+across 635 unique files (music 8.75 MiB, title song 1,394,355 B
+bit-identical to the keepsake master).
+
+Final verification (harness, 393×852, zero page errors across the whole
+run): title → creation → rewritten opening letter and opening dialogue;
+Yarrow at dawn (un-barred light) and at night on an eligible day with the
+dread shape standing at the well; turn-based group fight (3 wisps gathered
+at TB-sturdy 30 HP, attack resolves both ways, rewritten battle prose);
+Tamsen's banjo duel at the Gallows (invitation → Arkansas Traveler opening
+→ answering → clean loss exit); the Peck road in real play — parley offered
+and taken (chose_peck, faction night_ridge, Night Ridge Carbine,
+peck_problem advanced), the heart offering "Swear the riders to the marks."
+first, the confirmation node verbatim, ending = oath with
+THE RIDERS KEEP THE NIGHT in the ending sequence and the oath painting
+behind the slides, the riders' stand-down toast firing in play after;
+Lead Camp standing (headframe/tentwall×2/tentridge/wagon registered; bump
+test stops the hero exactly one tile south of tent A); the Drowned Shore
+figure present against the treated 228 water (phase present, waltz ducked,
+seen registered, vanish on approach observed); Fog Caves with the g230
+floor registered in HV124_ART and WORLD_230_FLOORS on; save/continue
+round-trip through a full page reload.
+Kill switches spot-checked in the merged build: PECK_HEART_220 off →
+heart choices revert to the shipped set [warden, tear], on → oath returns;
+LEAD_CAMP_230 pre-seeded false before load → 0 buildings, zero errors.
+WORLD_220 / DREAD_220 / UI_220 / TURNBASED_PROTO / DUEL_PROTO off-states
+stand on their branches' floor-level proofs (the merged layers are the
+branch layers verbatim); the harness Chromium destabilised late in the
+session and their pre-load re-checks could not be re-run — recorded
+plainly, not smoothed over.
