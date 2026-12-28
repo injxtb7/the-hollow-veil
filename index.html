@@ -906,6 +906,51 @@ html.hv234-boot.hv240-boot #boot-splash{background:linear-gradient(180deg, rgba(
    layer) removes the class and build 240's feather returns
    exactly. */
 html.hv234-boot.hv240-boot.hv241-boot #boot-splash{background:linear-gradient(180deg, rgba(11,12,10,0) 0%, rgba(11,12,10,0) 83%, rgba(11,12,10,0.50) 86.5%, rgba(11,12,10,1) 89%, rgba(11,12,10,1) 100%), radial-gradient(ellipse 125% 72% at 50% 46%, rgba(38,54,44,0.50) 0%, rgba(38,54,44,0) 60%), linear-gradient(180deg, #0D1611 0%, #090F0C 55%, #040706 100%);}
+
+/* Build 242 — both full-screen surfaces sized to the VISIBLE
+   window (HV2.TITLE_SIZE_242 / HV2.BOOT_SIZE_242). The finding
+   (code-checked Dec 28, 2026): build 233 contains ZERO
+   occurrences of 100lvh in index.html or hv.js — the title
+   screen there carried NO height declaration at all, and
+   neither did the boot splash: both are
+   position:absolute;inset:0 and took the layout viewport's
+   height from the stretch. Build 238 gave the portrait title
+   height:100lvh (.hv238-cover, above); builds 239/240 swapped
+   the value for var(--hv-vh,100dvh) (.hv239-fit on the title,
+   the hv239-boot/hv240-boot rules on the splash). On Nick's
+   iPhone the home-screen webview's layout height is 793pt
+   while 100lvh resolves to the full 852pt screen — so the
+   title box has kept resolving taller than the window it is
+   shown in, and the painting's bottom rows plus the fade's
+   finishing rows hang below the visible edge and are
+   clipped. That is why 240's melt and 241's restored 233
+   fade — both measured blended in the desktop harness, where
+   lvh equals the window height and the split does not exist
+   — changed nothing on his phone: they perfected a region
+   that is not visible there. With .hv242-size kept on the
+   portrait title screen by the hv.js layer (unless
+   HV2.TITLE_SIZE_242 is false), the height returns to auto:
+   the 233 geometry, the inset:0 stretch, sized by the layout
+   viewport itself. No viewport unit and no script-measured
+   variable governs it, and the bottom-anchored fade (26% of
+   the box) completes its grade inside the visible area
+   again. This rule has the 238/239 rules' exact selector
+   shape and comes after them, so it wins while the class is
+   present; flag off removes the class and build 241 returns
+   exactly. Landscape titles never carried a height rule and
+   are untouched. The boot half is the same restoration for
+   the splash: its only height rules were the 239/240
+   var(--hv-vh,100dvh) pair; under html.hv242-boot (boot
+   inline script; ?boot242=0 or window.__hvBoot242===false
+   withholds it; HV2.BOOT_SIZE_242=false strips it via the
+   hv.js layer) the splash's height is auto — the inset:0
+   stretch again. --hv238-shift is NOT restated: it is
+   composition, not sizing — it is computed from --hv-vh,
+   which the 240 inline publisher sets pre-paint in every
+   real boot — and leaving it untouched is what keeps the
+   240/241 composition rect-identical. */
+#overlay-root.title-mode .title-screen.is-portrait-art.hv242-size{height:auto;}
+html.hv242-boot #boot-splash{height:auto;}
 </style>
 </head>
 <body>
@@ -937,6 +982,7 @@ html.hv234-boot.hv240-boot.hv241-boot #boot-splash{background:linear-gradient(18
   try { if (window.__hvBoot234 !== false && !/(?:\?|&)boot234=0(?:&|$)/.test(location.search || '')) document.documentElement.classList.add('hv234-boot'); } catch (e) {}
   try { if (window.__hvViewport239 !== false && !/(?:\?|&)viewport239=0(?:&|$)/.test(location.search || '')) document.documentElement.classList.add('hv239-boot'); } catch (e) {}
   try { if (window.__hvBoot241 !== false && !/(?:\?|&)boot241=0(?:&|$)/.test(location.search || '')) document.documentElement.classList.add('hv241-boot'); } catch (e) {}
+  try { if (window.__hvBoot242 !== false && !/(?:\?|&)boot242=0(?:&|$)/.test(location.search || '')) document.documentElement.classList.add('hv242-boot'); } catch (e) {}
   /* Build 240 — the boot inline script publishes --hv-vh/--hv-vw
      ITSELF, from the first frame. Build 239's publisher lives in
      hv.js, which has not run while the splash is up, so every real
@@ -1040,7 +1086,7 @@ html.hv234-boot.hv240-boot.hv241-boot #boot-splash{background:linear-gradient(18
 })();
 </script>
 <script>if(document.fonts&&document.fonts.load){document.fonts.load('700 20px Gaegu');document.fonts.load('400 20px Gaegu');}</script>
-<script src="./hv.js?v=2d2d645e6c"></script>
+<script src="./hv.js?v=5a22fee16a"></script>
 <script src="./desktop.js?v=eb420e5e7c"></script>
 <script src="./motion.js?v=f252744667"></script>
 <script src="./music-sample.js?v=aa2b1c5f89"></script>

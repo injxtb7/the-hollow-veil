@@ -7682,3 +7682,73 @@ false strips the class and 240's feather returns exactly.
   next evidence is his screenshot, not another bench theory.
 - iOS geometry is harness-reproduced (insets stamped,
   visualViewport honest at 793), not device-run.
+
+## Build 242 — both screens sized to the visible window (Dec 28, 2026)
+
+The forensic finding, code-checked after build 241's restored
+fade changed nothing on Nick's phone: build 233 (be13f3e)
+contains ZERO occurrences of `100lvh` in index.html and hv.js.
+The title screen there carried no height declaration at all —
+`.title-screen` is `position:absolute;inset:0` and took the
+layout viewport's height (793pt on his phone) from the
+stretch; the boot splash was sized the same way. Build 238's
+JOB 2 gave the portrait title `height:100lvh` — the LARGE
+viewport height, the full 852pt screen — and builds 239/240
+swapped the value for `var(--hv-vh,100dvh)` without changing
+the outcome on device: the title box kept resolving taller
+than the 793pt window it is shown in, so the painting's
+bottom rows and the fade's finishing rows hang below the
+visible edge and are clipped. 240's melt and 241's restored
+233 grade both measured blended in the desktop harness —
+where lvh equals the window height and the split does not
+exist — and both were perfecting a region that is not
+visible on his phone.
+
+- **JOB 1 — TITLE (`HV2.TITLE_SIZE_242`, default ON).** A new
+  hv.js layer keeps `.hv242-size` on the title screen; the
+  companion rule in index.html (the 238/239 rules' exact
+  selector shape, later in source, so it wins while the class
+  is present) sets `height:auto` — the 233 geometry restored:
+  the inset:0 stretch, sized by the layout viewport itself.
+  No lvh/dvh unit and no script-measured variable governs the
+  title's height while the flag is on, and the
+  bottom-anchored fade (26% of the box) completes its grade
+  inside the visible area again. Everything 241 kept is
+  untouched: the restored grade with its face mask (face
+  bands vs shipped 241: worst |ratio−1| 0.0011), the
+  strengthened wordmark, the footer, the startup image still
+  absent. Flag off removes the class and 241 returns exactly.
+- **JOB 2 — BOOT (`HV2.BOOT_SIZE_242`, default ON).** The
+  audit found the splash's only height rules were the
+  239/240 `var(--hv-vh,100dvh)` pair — the same disease
+  shape. The boot inline script adds `html.hv242-boot`
+  pre-paint (`?boot242=0` or `window.__hvBoot242===false`
+  withholds it; the hv.js layer strips it if the flag is
+  false), and the CSS sets the splash's `height:auto` under
+  it — the inset:0 stretch again. The 240 composition is not
+  restated: `--hv238-shift` still computes from `--hv-vh`
+  (published pre-paint by the 240 inline publisher in every
+  real boot), and the harness proof is that no rect drifted:
+  logo top 73pt, "Lighting the lantern..." bottom 98.77% of
+  the splash, pixel diff vs the shipped 241 boot inside the
+  breathing animation's own envelope (mean |Δ| 0.133).
+- **Verification, with the split modelled explicitly** (the
+  desktop harness cannot split lvh from layout height
+  natively): BEFORE — the 241 code with the window at 852 and
+  the visible cut at 793: the title box computed 852px, the
+  fade sat 73.4% through its run at the cut (alpha ~0.40 of
+  its 0.88 full grade), texture std 3.64 — alive — at the
+  last visible row, and the footer (pt 828–844) lay entirely
+  below the cut. AFTER — 242 at 793: title and splash
+  computed heights both 793px == the visible viewport; the
+  fade box ends at 793 with its grade complete (texture last
+  reads at 96.09% of the canvas, flat for the last 30 rows,
+  last row (10.25, 11.22, 9.97) — 241's verified bottom,
+  reproduced); footer bottom 8px above the edge. Zero page
+  errors in every run; flag-off frames sit inside the same
+  animation-phase envelope 241 documented for its own
+  on/off pair. The modelled split is a model — Nick's phone
+  remains the only true test.
+- Identity: build string 242, hv.js sha1 `5a22fee16a` filled
+  into index.html + sw.js, cache `hv-final4-242`, precache
+  audit clean (0 missing across the sw.js refs).
