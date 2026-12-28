@@ -7560,3 +7560,125 @@ e564468371), cache hv-final4-240 unchanged; precache audit
 clean (0 missing); footer reads "Build 240"; zero page errors
 in every verification run. Package rebuilt from this tree —
 see ~/workspace/hollow-veil-240-fix/FILELIST.md.
+
+## Build 241 — the old fade back, the face lifted only (HV2.TITLE_FADE_241) + the boot's foot, flat (HV2.BOOT_FOOT_241)
+
+Branch `gandalf-241-fade` on top of build 240 (d9acd51). Nick's
+order, Dec 28, 2026: "Build it: old fade back, face lifted only."
+His forensic verdict on live 240: the title "had been full screen
+the entire time until we tried to bring the Howler's face out of
+the dark." The audit (Audit 3) had the mechanism: the 59pt strip
+below the 793pt canvas is iOS's in every build, but the pre-234
+fade dissolved the painting's bottom edge into it, so no seam
+ever read; build 234's shade fix re-graded the WHOLE fade to lift
+the face, and the dissolve went with it. Four attempts since —
+238's sizing, 239's viewport + startup image, the re-add test,
+240's melt — all failed on his phone: the melt measured blended
+on the bench, but a colour match cannot fake texture. This build
+is the one combination never tried.
+
+### Job 1 — the title (HV2.TITLE_FADE_241, default on)
+
+The companion CSS in index.html restores the 233-era fade grade
+VERBATIM as the bottom grade — extracted from be13f3e, where the
+.hv233-shade rule governed the portrait title (26% tall; stops
+0 -> 0.08@40% -> 0.38@72% -> 0.88@100%; both repeating grain
+overlays as shipped) — and keeps the face at the 234 standard
+with a soft clear zone in the fade itself: an elliptical mask on
+the fade element (ellipse 40% x 66% at 37.5%, 16% of the fade
+box; mask-alpha 0 out to 78% of the ray, ramping 78->100%, fully
+opaque from box y ~82% — screen ~95.5% — down at every x). The
+face (x 20-55%, box y 0-62%: eyes at box ~12%, muzzle/beard
+~19-50%) sits inside the clear zone; below the beard and across
+the bottom rows the exact grade that hid the seam for two months
+holds. The rule supersedes the melt when the flag is on (same
+specificity, later in source); HV2.TITLE_MELT_240 is untouched
+beneath it. Flag OFF removes the class and build 240 returns
+exactly. Portrait only; painting, layout and wordmark untouched.
+The hv.js layer mirrors the melt layer (layoutTitleArt /
+TitleEye.apply wrappers, 1s keeper, resize).
+
+### Job 2 — the boot's foot (HV2.BOOT_FOOT_241, default on)
+
+The loading screen showed the same strip: the A2 boot's
+ink-green ground ends in texture against flat black, where the
+pre-A2 boot was black at the foot and never showed a seam.
+240's feather reached the strip's colour only AT the last row;
+on Nick's phone the bottom still read as a gap ("good at the top
+now, not at the bottom"). The boot inline script now also adds
+html.hv241-boot pre-paint (?boot241=0 or
+window.__hvBoot241===false withholds it), and the CSS re-grades
+the head layer of the splash's background stack to FULLY OPAQUE
+#0B0C0A from 89% of the splash down (0 until 83%, 0.50@86.5%,
+1@89%, 1@100%) — flat meeting flat for the bottom ~11%. The rest
+of the stack is verbatim; background layers paint below every
+splash child, so lantern, cord, glow pool, kindling line and
+text do not move and are not dimmed; the pool's glow spills over
+the flat foot and fades into it on its own gradient. The hv.js
+layer is the runtime half of the flag (mirrors BOOT_240): flag
+false strips the class and 240's feather returns exactly.
+
+### Verification (harness 393x793, iPhone insets stamped, seeded save; zero page errors in every run)
+
+- FACE STANDARD (x 20-55%, 2% bands, 74-90% of screen height,
+  241-on vs the shipped 240 title): every band ratio within
+  0.9991-1.0004; worst |ratio - 1| = 0.0009 — identical to the
+  melt's own figure in 240. Max pixel diff 1.2. The 234 face is
+  pixel-for-pixel the shipped 240 face; no halo (the grade the
+  mask feathers into is itself ~0 until deep in the box).
+- BOTTOM STANDARD (per-row texture, std over the left 80%):
+  texture (std > 2) last reads at 96.09% of canvas height and
+  the last 30 rows are flat (std 0.71 at the last row) — the
+  233-era captures in the audit dissolved at ~95.5% with std
+  ~1.2-1.6 in the flat zone. Last row RGB (10.25, 11.21, 9.97)
+  against the strip's (11, 12, 10): the 0.88-alpha grade sits
+  ~0.8 under the strip colour at the last row, exactly as the
+  233 original did (its grade also topped out at 0.88). Edge
+  measure: the raw max single-row luminance step in the bottom
+  40 rows is 2.77, and it is the restored grain overlay's own
+  3pt period (row means sawtooth ~10.8 / ~12.9 with a 3-row
+  cycle — the grain shipped in the 233 grade verbatim); with
+  the grain's period averaged out, the max step is 0.12 — the
+  smoothest of the three grades (melt 0.23, 234 sliver 0.22).
+  There is no edge; there is grain, as there was for two
+  months. Control rows: the 234 sliver (240 melt-off) reads
+  texture to 99.87% of the canvas with last-row std 2.97.
+- BOOT FOOT (ground corners, x 2-12% / 88-98%): last row
+  (11.00, 11.78, 9.60), distance 0.62 to the strip colour, std
+  0.31 — flat. Max single-row step over the bottom 15% is 1.09
+  (240's feather: 1.70). The background layer itself is opaque
+  #0B0C0A from 89% down; the residual brightness above the
+  strip colour in the 89-96% rows is the lantern glow's spill
+  (a child element of the approved composition, the same glow
+  240 accepted at centre), over a ground that is now the
+  strip's exact colour. Composition rect-identical to 240
+  (BOOTGEO: logo top 73pt, text bottom 98.77%, cord/lamp/mist/
+  line all equal, on and off).
+- FLAG OFF = 240 EXACTLY. Boot with ?boot241=0 is
+  PIXEL-IDENTICAL to the shipped 240 boot (mean |diff| 0.000,
+  max 0.0). Title with HV2.TITLE_FADE_241=false pre-seeded: the
+  hv241-fade class never lands; in the fade-governed zone
+  (y 90-100%, x 58-80%) the frame matches the shipped 240 title
+  with mean |diff| 0.057 and zero sampled pixels over 2. The
+  full-frame residual (mean 0.210, 1.58% of samples over 2) is
+  capture-to-capture animation phase — the archived 240 tree's
+  own melt-on/melt-off pair differs by MORE on the same ruler
+  (0.156 mean, 2.41% over 2) — plus the footer digit (241 vs
+  240, the identity bump itself).
+- Identity: build string 241, hv.js sha1 2d2d645e6c, cache
+  hv-final4-241; precache audit clean (0 missing across all
+  644 file references, every ?v= hash verified); footer reads
+  "Build 241". Startup image stays removed; the strengthened
+  wordmark is untouched in all its channels.
+
+### Not claimed
+
+- The letterbox itself is still not cured — no build can paint
+  below the canvas. What is restored is the exact arrangement
+  that made it invisible for two months (the 233 grade) with
+  the one improvement Nick asked for kept (the face at the 234
+  standard, measured). 240's lesson stands: his phone outranks
+  every number here. If the seam still reads on device, the
+  next evidence is his screenshot, not another bench theory.
+- iOS geometry is harness-reproduced (insets stamped,
+  visualViewport honest at 793), not device-run.

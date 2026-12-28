@@ -698,6 +698,42 @@ html.hv220 .hv103-art-letter .letter-sign{color:#1A1410}
    build 240 title exactly. */
 .title-screen.is-portrait-art.hv234-shade.hv240-melt .title-ink-fade{height:16%;background:linear-gradient(180deg, rgba(11,12,10,0) 0%, rgba(11,12,10,0) 55%, rgba(11,12,10,0.056) 65%, rgba(11,12,10,0.111) 75%, rgba(11,12,10,0.181) 82%, rgba(11,12,10,0.351) 88%, rgba(11,12,10,0.572) 93%, rgba(11,12,10,0.799) 97%, rgba(11,12,10,0.930) 99%, rgba(11,12,10,1) 100%);}
 
+/* Build 241 — the old fade back, the face lifted only (companion
+   to the hv.js HV2.TITLE_FADE_241 layer). Nick's forensic verdict
+   on live 240 (Dec 28): "The title had been full screen the entire
+   time until we tried to bring the Howler's face out of the dark."
+   He is right, and the mechanism is in the audit (Audit 3): the
+   59pt strip below the 793pt canvas is iOS's in every build, but
+   the pre-234 fade dissolved the painting's bottom edge into it,
+   so no seam ever read. Build 234 re-graded the WHOLE fade to
+   free the face; the dissolve went with it. Four attempts since
+   (238 sizing, 239 viewport + startup image, the re-add test,
+   240's melt) all failed on his phone — the melt measured blended
+   on the bench, but a colour match cannot fake texture: the
+   painting's grain still stops dead against flat black. So this
+   build does the one combination never tried: the 233-era grade
+   restored VERBATIM as the bottom grade (the .hv233-shade rule
+   above: 26% tall, stops 0 -> 0.08@40% -> 0.38@72% -> 0.88@100%,
+   both grain overlays as shipped), and the face kept at the 234
+   standard by a soft clear zone in the fade itself — an
+   elliptical mask, transparent across the face, feathered out to
+   full grade below the beard and across the bottom rows. In fade
+   -box coordinates (the box is the screen's bottom 26%, so box
+   y = (screen y - 74%) / 0.26): the face spans x 20-55%, box
+   y 0-62% (eyes at box ~12%, the muzzle/beard ~19-50%); the
+   ellipse (40% x 66% at 37.5%, 16%) holds mask-alpha 0 out to
+   78% of its ray — clear across the whole face, corners
+   included — ramps 78->100%, and is fully opaque from box
+   y ~82% (screen ~95.5%) down at every x, so the bottom rows
+   carry the exact grade that hid the seam for two months. No halo: outside the face the grade
+   it feathers into is itself near zero until deep in the box.
+   With .hv241-fade (kept on the title screen by the layer unless
+   HV2.TITLE_FADE_241 is false) this rule supersedes the melt —
+   same specificity as the melt rule, later in source. Flag off
+   removes the class and build 240 returns exactly. Portrait
+   only; landscape untouched. Painting and layout untouched. */
+.title-screen.is-portrait-art.hv234-shade.hv241-fade .title-ink-fade{height:26%;background:repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(26,20,16,0.22) 2px, rgba(26,20,16,0.22) 3px), repeating-linear-gradient(90deg, transparent, transparent 4px, rgba(11,12,10,0.16) 4px, rgba(11,12,10,0.16) 5px), linear-gradient(180deg, rgba(11,12,10,0) 0%, rgba(11,12,10,0.08) 40%, rgba(11,12,10,0.38) 72%, rgba(11,12,10,0.88) 100%);-webkit-mask-image:radial-gradient(ellipse 40% 66% at 37.5% 16%, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 78%, rgba(0,0,0,1) 100%);mask-image:radial-gradient(ellipse 40% 66% at 37.5% 16%, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 78%, rgba(0,0,0,1) 100%);}
+
 /* Build 238 — title cover (companion to the hv.js 238 layer).
    On Nick's phone the portrait title's layout box resolves short
    of the device screen (the percentage height chain sizes to the
@@ -850,6 +886,26 @@ html.hv240-boot #boot-splash .boot-a2-logo{top:max(6.1%, calc(var(--sat) + 14px)
    hv234-boot AND hv240-boot: ?boot240=0 returns build 239's
    boot exactly, ?boot234=0 returns the pre-A2 screen. */
 html.hv234-boot.hv240-boot #boot-splash{background:linear-gradient(180deg, rgba(11,12,10,0) 0%, rgba(11,12,10,0) 90%, rgba(11,12,10,0.30) 95%, rgba(11,12,10,0.65) 98%, rgba(11,12,10,1) 100%), radial-gradient(ellipse 125% 72% at 50% 46%, rgba(38,54,44,0.50) 0%, rgba(38,54,44,0) 60%), linear-gradient(180deg, #0D1611 0%, #090F0C 55%, #040706 100%);}
+/* Build 241 — the boot's foot, flat (HV2.BOOT_FOOT_241). The
+   240 feather reached the strip's colour only AT the last row;
+   on Nick's phone the boot's bottom still read as a gap (he
+   circled it: "good at the top now, not at the bottom"). The
+   pre-A2 boot never showed a seam because its foot was flat
+   black meeting flat black. With html.hv241-boot (boot inline
+   script; ?boot241=0 or window.__hvBoot241===false withholds
+   it) the head layer of the same background stack is re-graded
+   so the wash reaches FULLY OPAQUE #0B0C0A at 89% of the splash
+   and holds flat through the last row: the bottom ~11% of the
+   ground IS the strip's colour, textureless, so there is no
+   edge left for the eye to find. The rest of the stack is
+   verbatim, and background layers paint below every splash
+   child — lantern, cord, glow pool, kindling line and text do
+   not move and are not dimmed; the pool's glow still spills
+   over the flat foot and fades into it on its own gradient.
+   Flag off (or HV2.BOOT_FOOT_241=false, stripped by the hv.js
+   layer) removes the class and build 240's feather returns
+   exactly. */
+html.hv234-boot.hv240-boot.hv241-boot #boot-splash{background:linear-gradient(180deg, rgba(11,12,10,0) 0%, rgba(11,12,10,0) 83%, rgba(11,12,10,0.50) 86.5%, rgba(11,12,10,1) 89%, rgba(11,12,10,1) 100%), radial-gradient(ellipse 125% 72% at 50% 46%, rgba(38,54,44,0.50) 0%, rgba(38,54,44,0) 60%), linear-gradient(180deg, #0D1611 0%, #090F0C 55%, #040706 100%);}
 </style>
 </head>
 <body>
@@ -880,6 +936,7 @@ html.hv234-boot.hv240-boot #boot-splash{background:linear-gradient(180deg, rgba(
   var flameSrc = "data:image/webp;base64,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";
   try { if (window.__hvBoot234 !== false && !/(?:\?|&)boot234=0(?:&|$)/.test(location.search || '')) document.documentElement.classList.add('hv234-boot'); } catch (e) {}
   try { if (window.__hvViewport239 !== false && !/(?:\?|&)viewport239=0(?:&|$)/.test(location.search || '')) document.documentElement.classList.add('hv239-boot'); } catch (e) {}
+  try { if (window.__hvBoot241 !== false && !/(?:\?|&)boot241=0(?:&|$)/.test(location.search || '')) document.documentElement.classList.add('hv241-boot'); } catch (e) {}
   /* Build 240 — the boot inline script publishes --hv-vh/--hv-vw
      ITSELF, from the first frame. Build 239's publisher lives in
      hv.js, which has not run while the splash is up, so every real
@@ -983,7 +1040,7 @@ html.hv234-boot.hv240-boot #boot-splash{background:linear-gradient(180deg, rgba(
 })();
 </script>
 <script>if(document.fonts&&document.fonts.load){document.fonts.load('700 20px Gaegu');document.fonts.load('400 20px Gaegu');}</script>
-<script src="./hv.js?v=967a78abc8"></script>
+<script src="./hv.js?v=2d2d645e6c"></script>
 <script src="./desktop.js?v=eb420e5e7c"></script>
 <script src="./motion.js?v=f252744667"></script>
 <script src="./music-sample.js?v=aa2b1c5f89"></script>
