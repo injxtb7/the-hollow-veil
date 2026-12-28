@@ -7302,3 +7302,261 @@ build 238 tree (commit 448f77's contents): hv.js, index.html,
 sw.js, PATCHES.md modified; startup-1179x2556.png added at the
 repo root. No folders — the iOS Files folder-paste trap cannot
 recur. NOT pushed — Nick pushes via Working Copy on his word.
+
+## Build 240 — boot recomposition + the stronger wordmark (HV2.BOOT_240)
+
+From Nick's phone probe of build 239 (Dec 27, 2026) and the bench
+audit that followed it (~/workspace/hollow-veil-240-audit/AUDIT.md,
+Audit 2). Nick approved both halves: "Build 240 — boot fix plus
+the stronger wordmark." The title band from the same probe is NOT
+in this build: the audit's row math shows the painting reaching
+the canvas bottom in every build since 232 — the band is the iOS
+letterbox below the canvas, and its remaining lever is the
+post-propagation re-add described in the audit, not page code.
+
+JOB 1 — THE BOOT RECOMPOSITION. Three root causes, all measured
+by the audit in the real boot condition (hv.js not yet loaded):
+
+(a) The splash never received --hv-vh while it was showing.
+Build 239's publisher lives in hv.js (tick239), which by
+definition has not run while the splash is up — harness EXTRA at
+both phone heights read hvVh: null. Every real 239 boot sized
+#boot-splash to the 100dvh fallback (index.html, the hv239-boot
+rule). In the app 100dvh happens to equal the visible height, so
+the bottom fit; the variable the build was sold on never
+arrived.
+
+(b) No boot rule anywhere referenced the safe area.
+.boot-a2-logo's top:6.1% is 48.4pt at the 793pt canvas; the logo
+image's "THE" glyphs (rows 40–120 of 784) land at ~58pt — within
+~1pt of the 59pt safe-area boundary, horizontally centred in
+the Dynamic Island's span. Nick's "the word sits behind the
+camera" is the measurement, not a metaphor.
+
+(c) In iOS Chrome 100dvh resolves LARGER than the visible
+viewport, so the same fallback pushed the composition's tail —
+kindling line and "Lighting the lantern..." — behind the bottom
+toolbar (his Chrome boot shot: a gold sliver of the text line
+visible at the toolbar's top edge).
+
+The fix, all inside the boot's own pre-hv.js world:
+
+- The boot inline script now publishes --hv-vh/--hv-vw ITSELF,
+  pre-paint, with the 239 layer's own measure (window.
+  visualViewport, inner-size fallback), and keeps it fresh on
+  resize / orientationchange / visualViewport-resize. hv.js's
+  keeper publishes the same values once it loads; nothing
+  downstream changes.
+- A new CSS block gated on html.hv240-boot: the splash height
+  and the --hv238-shift cap resolve against that pre-paint
+  --hv-vh (same formulas as 239's rules — the 238 lantern
+  lowering's intent, ~68px at 852, is preserved), and
+  .boot-a2-logo's top becomes max(6.1%, calc(var(--sat) +
+  14px)): 73pt on Nick's phone, "THE" glyph tops at ~83pt,
+  clear of the status strip with ~24pt of margin; where there
+  is no safe area (desktop) the 6.1% stands. The lantern
+  group's anchors are percentages of the splash plus the shift
+  cap, so they re-derive from the same visible height — the
+  Chrome cut is cured by the same stroke: at a 740pt visible
+  height the splash IS 740, and line + text sit inside it.
+- The gate mirrors hv234/hv239: the boot inline script adds
+  html.hv240-boot unless ?boot240=0 or window.__hvBoot240===
+  false (which also withholds the publisher), and the small
+  hv.js tail layer (HV2.BOOT_240, default on) strips the class
+  if the flag is set false. Flag off = build 239 boot exactly,
+  fallback and all.
+- The approved A2 composition is untouched: same lantern
+  painting, sin^2-windowed mist, kindling line with its
+  breathing segment, "Lighting the lantern..." with three
+  periods. The seam discipline is unchanged (the mist masks
+  are height-relative and the splash's ground grade is
+  unchanged; the handle-height seam is re-measured in
+  verification below).
+
+JOB 2 — THE WORDMARK, STRENGTHENED (art/title_logo.webp).
+The audit measured the approved wordmark art as uniformly
+translucent: alpha of the letter mass ~0.57 (lit-pixel alpha
+141–149/255 in every band). HOLLOW VEIL survives on stroke
+mass (46.1% of its band lit); "THE"'s thin strokes light only
+9.1% of theirs. This is a PIXEL OPERATION on the existing art,
+never a regeneration — the drawing is Nick-approved as drawn:
+
+- Alpha channel scaled x1.75, clamped at 255; RGB untouched.
+  The shipped file decodes with RGB bit-identical to the old
+  file at every pixel (the re-encode is lossless WebP with
+  exact=True — a first pass without it silently rewrote the
+  RGB of fully transparent pixels and was redone). Alpha 0
+  stays 0; the edges' relative falloff is the old falloff,
+  scaled. Letter-core alpha goes from a ~170 mean to ~248 —
+  effectively solid; the wordmark's drop-shadow on the boot
+  splash deepens in proportion, as a solid sign's would.
+- The logo ships through four channels and all four carry
+  the new bytes: art/title_logo.webp itself (the boot splash's
+  <img>), HV.ART_INLINE["title_logo"] in art-inline.js, the
+  data-URI copy embedded in hv.js's own art map (the channel
+  the title screen actually renders from — the first title
+  harness run caught it still serving the old art, which is
+  why this list is explicit), and HV2.ART_META.title_logo's
+  byte count in hv.js. File size:
+  462,680 -> 1,165,736 bytes — the growth is the lossless
+  encode; re-quantizing the approved painting to save bytes
+  was not an option. Git holds the old file.
+- Both renderings verified after the change (harness shots in
+  ~/workspace/hollow-veil-240-fix/shots/): the boot splash at
+  phone geometry, and the title screen, where the wordmark
+  sits over the painting's sky — it reads as the same carved
+  sign, only solid; spelling untouched (it is the same pixels,
+  brighter).
+
+Verification (harness, playwright Chromium; boot runs with
+hv.js ABORTED — the real first-paint condition; --sat stamped
+59px / --sab 34px as in the 239/240-audit harnesses; full table
+in the build 240 FILELIST):
+
+- "THE" glyph tops, measured off the rendered frames: build
+  239 at the 793pt canvas = 57.4pt — inside the 59pt status
+  strip; build 240 = 82.0pt, clear of it by 23pt (at 852:
+  61.0 -> 82.0pt). Logo top 48.4 -> 73pt at 793.
+- --hv-vh is live during the splash: EXTRA reads "793px" /
+  "852px" / "740px" with hv.js aborted (239 read null in every
+  boot run), and the shift resolves against it.
+- Kindling line + text inside the visible frame at all three
+  heights: text bottom 97.99% (852), 98.77% (793), 99.14%
+  (740) — identical to 239's window-height numbers, as the
+  composition below the logo did not move. In the Chrome
+  simulation (852 window, visualViewport faked to 740 — the
+  condition from Nick's Chrome shot) 239's text bottom sits at
+  112.82% of the visible frame (cut, reproduced); 240's splash
+  takes the 740 and the text lands at 99.14% of visible. Cured.
+- Seam at the mist band's top row (the handle-height seam's
+  address): single-row step 0.03 at 793, 0.09 at 852 — identical
+  to 239; no new line anywhere (max |step| within +/-12 rows
+  of the band edge <= 0.49, soft gradient only).
+- Wordmark, same ruler before/after (luminance >= 50 over the
+  logo's "THE" band): boot — lit coverage 8.4% -> 9.8%,
+  lit-mean 107 -> 138 (the audit's captures read 9.1% / 109 on
+  their ruler); title — lit-mean 131 -> 185 at unchanged
+  coverage (19.9% -> 19.8%) and an unchanged bounding box: the
+  same drawing, burning solid. File side: letter-core alpha
+  mean 170 -> 248; decoded RGB bit-identical to the old file.
+- Flag-off (?boot240=0): no hv240-boot class, --hv-vh
+  unpublished, logo top back to 48.4pt, shift back to the
+  unresolved 100dvh form — build 239 boot exactly. HV2.
+  BOOT_240 pre-seeded false: the hv.js layer strips the class
+  at runtime. Title/bootflow on the full tree: footer reads
+  "Build 240". Zero page errors in every run. Precache audit:
+  636 entries (37 install + 599 art-warming, same count as
+  239), 0 missing.
+
+Package: hollow-veil-240-overlay.zip — 6 files vs the pushed
+build 239 tree (commit e55c31's contents): hv.js, index.html,
+sw.js, PATCHES.md, art-inline.js and art/title_logo.webp
+modified. No folders. NOT pushed — Nick pushes via Working
+Copy on his word.
+
+## Build 240 — revision (pre-push, Dec 28, 2026)
+
+Three changes on Nick's word after the 239 phone probe and the
+audit (~/workspace/hollow-veil-240-audit/AUDIT.md). The boot
+recomposition and wordmark work above stand untouched.
+
+1. THE STARTUP IMAGE IS REMOVED (Nick's decision). Build 239's
+   <link rel="apple-touch-startup-image"> is out of index.html.
+   It displayed full-screen at launch — a bare wordless keyart
+   page flashing before the lantern — and bought nothing: after
+   the decisive retest (Safari-confirmed Build 239, delete +
+   re-add post-propagation) the letterbox stood unchanged, so
+   the lever is spent. startup-1179x2556.png stays in the repo
+   dormant and unreferenced (it was never in the precache); no
+   deletion step is added to the upload. Launches return to
+   boot-first, as before 239.
+
+2. THE TITLE MELT (HV2.TITLE_MELT_240, default on). One hv.js
+   layer keeping a .hv240-melt class on the title screen (same
+   hook points as 233/234) + companion CSS re-grading the SAME
+   .title-ink-fade element under .hv234-shade.hv240-melt.
+   Final geometry: the gradient is 234's grade verbatim through
+   75% of the fade box (96% of screen height), then eases in —
+   0.111 @75%, 0.181 @82%, 0.351 @88%, 0.572 @93%, 0.799 @97%,
+   0.930 @99%, 1.0 @100% — to alpha 1.0 of #0B0C0A at the
+   canvas's last row, through the dark ground below the beard.
+   Verification (harness 393x793 and 393x852, iPhone insets
+   stamped, seeded save, zero page errors in every run):
+   - Face bands (x 20-55%, 2% bands, 74-90% of screen height,
+     melt on vs melt off): worst |ratio - 1| = 0.0009 at 793;
+     at 852 the eight ratios span 0.9997-1.0012 with max pixel
+     diff 1.2 — the melt's alpha is 0 across every band by
+     construction; the residue is load-to-load noise. The 234
+     standard holds.
+   - Bottom rows at 793, full width, melt ON: per-row std
+     decays 2.46 -> 0.50 across the last 14 rows and the last
+     row reads RGB (10.50,11.50,9.50) against the strip's
+     (11,12,10) — a 0.63-luminance step into the strip, no
+     edge. Melt OFF (the unrevised 240 title): last row
+     (8.43,9.17,12.33), std 3.14 — texture alive and blue-cast
+     at the cut, 2.3 luminance below the strip.
+   - At ~50% brightness (pixel values halved) the melt-on
+     frame's last row reads (5.00,5.50,4.50) against the halved
+     strip (5.5,6,5), std 0.35 — the seam stays hidden at the
+     brightness where Nick first saw the shade problem.
+   - Footer/gear are NOT dimmed: on the footer text + gear
+     strokes (off-shot pixels with luminance > 60 in the
+     bottom-right zone), on/off mean ratio 1.0016, max diff
+     1.8. The melt treats the painting only.
+   - Flag off (HV2.TITLE_MELT_240 pre-seeded false): the class
+     never lands and the title is the unrevised build 240
+     title exactly (verified in the same runs).
+
+3. THE BOOT GROUND FEATHER. Nick, live 239: the boot "also has
+   the same gap at the bottom — it never did before." Same
+   strip, second screen: the A2 ground is ink-green and ended
+   on a straight edge against #0B0C0A where the pre-A2 boot was
+   black at the bottom. One extra layer at the head of the
+   splash's background stack (gated html.hv234-boot.hv240-boot
+   in index.html) washes #0B0C0A from alpha 0 at 90% of the
+   splash to 1.0 at the last row; the rest of the stack is the
+   shipped ground verbatim. Background layers paint below every
+   splash child — the lantern group, kindling line and text do
+   not move (boot geometry at 793 is rect-identical to the
+   unrevised 240: logo top 73pt, text bottom 98.77%).
+   Verification (real first-paint condition, hv.js aborted):
+   ground corners (x 2-12% and 88-98%, clear of the lantern
+   pool), last 24 rows at 793 — build 239's boot ends at RGB
+   (3.98,6.78,5.61), luminance 5.81, a green-cast cliff 5.8
+   below the strip's 11.6; the revised boot converges row by
+   row to (10.96,11.78,9.62), luminance 11.29, max single-row
+   step 0.49 — no edge. The centre columns end ~1.2 luminance
+   above the strip: that is the lantern pool's own soft glow
+   (an element of the approved composition), not an edge.
+   ?boot240=0 returns build 239's boot exactly (logo 48.4pt,
+   --hv-vh unpublished, step present), as before.
+
+4. THE BOOT WORDMARK, SHOWN (Nick: "the [word] is still
+   blurred at the top — that needs fixed this time too").
+   - No blur exists in the logo's stack in the shipped files:
+     .boot-a2-logo's only filter is drop-shadow(0 8px 22px
+     rgba(0,0,0,0.55)); no rule on #boot-splash, #app, body or
+     html applies any filter; there is no backdrop-filter
+     anywhere in index.html or hv.js. The blur() calls inside
+     the splash belong to the lantern's glow, pool, flame and
+     mist children (z-index 0, at the lantern's address, below
+     the logo's z-index 2) — none touches the logo. hv.js's
+     two blur() uses are a canvas art operation and the battle
+     backdrop, and hv.js has not loaded while the splash is up
+     in any case. The softness was the art's ~57% alpha plus
+     the wordmark's seat inside the status strip; 240 fixed
+     both (alpha x1.75; logo top 73pt, glyph tops ~82pt).
+   - The crop Nick judges (shots-rev/boot-wordmark-crop-793.png)
+     is taken from the final packaged files at 393x793 with
+     hv.js aborted. "THE"-band numbers on one ruler (logo-
+     relative y 4-20%, x 30-70%, luminance >= 50): build 239
+     coverage 22.6%, lit-mean 127; revised 240 coverage 25.1%,
+     lit-mean 168 — identical to the unrevised 240 on the same
+     ruler (the revision did not touch the art), and the crop
+     shows the letters carved and solid, clear of the top.
+
+Identity after revision: hv.js sha1 967a78abc8 (was
+e564468371), cache hv-final4-240 unchanged; precache audit
+clean (0 missing); footer reads "Build 240"; zero page errors
+in every verification run. Package rebuilt from this tree —
+see ~/workspace/hollow-veil-240-fix/FILELIST.md.
