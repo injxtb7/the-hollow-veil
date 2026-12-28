@@ -7752,6 +7752,69 @@ visible on his phone.
 - Identity: build string 242, hv.js sha1 `5a22fee16a` filled
   into index.html + sw.js, cache `hv-final4-242`, precache
   audit clean (0 missing across the sw.js refs).
+## Build 244 — the boot's method, finished on the title (Dec 28, 2026)
+
+Nick's order, after 243's phone probe split the two screens — the load
+screen fixed ("I don't see a box"), the title still banded ("totally
+visible... almost looks green black at the bottom"): "How did you fix
+the load screen? Use the same method." The boot's method was: the
+ground itself is flat page-black #0B0C0A, full stop, so there is no
+edge left for the eye to find. 243 had matched the benchmark's MEAN
+darkness in the painting's last rows but left them dark TEXTURE —
+texture ending is what the eye catches. So:
+
+1. THE PAINTING FINISHES FLAT, in the file. From the shipped 243
+   painting, a second deterministic pass (no generative edit): above
+   row 2172 the file is pixel-identical to 243 (face untouched, max
+   diff 0); across the existing ramp (rows 2172-2300) each pixel
+   blends toward #0B0C0A on an amplitude-weighted smoothstep
+   (residual = (painting - flat) x (1-t)^1.6), so the texture dies
+   ahead of the colour: per-row std 31.7 -> 10.4 -> 1.5 -> 0 across
+   rows 2236/2260/2280, indistinguishable from flat from ~2280, and
+   from row 2300 (90.0%) to the last row every pixel is exactly
+   (11, 12, 10) — per-row std 0, row-mean exact. Lossless WebP,
+   1,569,260 B (sha1 af172bf6...), shipped byte-identical through
+   every channel 243 used: the art/ file, the hv.js EMBED_ART data
+   URI, the art-inline.js ART_INLINE data URI; ART_META bytes
+   updated. Browser canvas readback of the shipped img confirms
+   rows 2290/2350/2550 decode to exactly (11, 12, 10).
+
+2. THE INK VIGNETTE STOPS TINTING THE FLAT. Running the composed
+   frame down layer by layer found a second painter the file work
+   could not reach: HV2.TitleInk (a 232-era layer) lays canvas
+   vignette ellipses of INK [4,4,9] — a deep navy — at alpha up to
+   ~0.95 over the painting's bottom corners and ~0.74 at bottom
+   centre. With the painting flat, the composed bottom still read
+   (4.6, 4.6, 8.7) through the stack — the "green black" itself.
+   The fix keeps the ink's colour and shape and takes its brush
+   away at the foot: after the vignette ellipses are drawn, a
+   destination-out gradient erases the vignette canvas on a
+   smoothstep from painting row 2172 (where the painting's own
+   grade begins) to row 2300 (where it is flat), so over the flat
+   zone the ink paints nothing at all. Above the grade the vignette
+   is byte-for-byte the 243 layer — the face bands measure
+   unchanged — and the amber glows and soft-light noise canvases
+   are untouched. (Changing INK's colour instead was tried in
+   verification and rejected: it brightened the lower face bands
+   up to 1.23x against 243.) This is the one change in 244 beyond
+   the painting file, and it is the boot method applied to the
+   layer that broke it: the boot has no ink canvas, which is why
+   the boot could go flat and the title could not. The 241 fade
+   (Nick's restored 233 grade, grain and all) is NOT touched;
+   FEET_Y and layoutTitleArt are NOT touched.
+
+3. THE ANCHOR, RUN DOWN (no change). Through the real layout path
+   the portrait img displays 393x852pt with translateY +27.98pt at
+   BOTH window heights, so the 793 cut shows painting rows up to
+   2295 in both the native and the cropped compositions — the flat
+   zone (2300+) sits ~2pt past the visible edge and the last visible
+   rows are the blend's tail (t >= 0.98, texture amplitude < 0.5%),
+   which is where the composition needed them. FEET_Y stays 2400.
+
+Identity: HV_BUILD_162 "244"; hv.js sha1 b4c09fcf44 filled into
+index.html (1x) + sw.js (2x); cache hv-final4-244; precache audit
+clean (635 refs, 0 missing, every ?v= hash verified).
+
 ## Build 243 — the benchmark's darkness, baked in (Dec 28, 2026)
 
 The forensic diff (~/workspace/hollow-veil-benchmark-diff/DIFF.md)
