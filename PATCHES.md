@@ -7752,3 +7752,81 @@ visible on his phone.
 - Identity: build string 242, hv.js sha1 `5a22fee16a` filled
   into index.html + sw.js, cache `hv-final4-242`, precache
   audit clean (0 missing across the sw.js refs).
+## Build 243 — the benchmark's darkness, baked in (Dec 28, 2026)
+
+The forensic diff (~/workspace/hollow-veil-benchmark-diff/DIFF.md)
+closed the gap saga's geometry question: the title's layout math
+never changed — the painting displays at exactly 852pt tall in
+the Grok benchmark and in build 242 alike, clipped 59pt by a
+793pt window in both. What changed is the painting's content at
+the cut: the benchmark's rows there measure luminance 6.4, the
+page black's own family, so a clip, a fade, or a letterbox were
+invisible by construction; build 220's beast close-up put lit
+fur and fog at the frame's bottom (cut-zone luminance 49.5) and
+every edge showed. The boot is the same story: the benchmark
+was a lamp on flat #0B0C0A; the A2 ground (234) is an ink-green
+gradient that reaches black only at 89–100% of the splash, with
+the lamp's glow and the low mist spilling into the same rows.
+Builds 238–242 all worked in the layout layer — the layer whose
+on-device behaviour is in dispute. Build 243 works in the file
+and in the ground, which render the same in any window. Nick
+approved the graded painting as a sample first
+(~/workspace/hollow-veil-243-sample/REPORT.md).
+
+- **JOB 1 — THE GRADED PAINTING, shipped byte-identical.**
+  `art/title_keyart_portrait.webp` is now the approved sample
+  file itself (1179×2556, lossless, 1,839,704 B, sha1
+  `8aa782e7…`): a deterministic per-row luminance grade of the
+  shipped close-up — face bit-identical above row 2172 (max
+  channel diff 0), ramp 2172–2300, full grade below, cut-zone
+  (90–96%) luminance 6.68 against the benchmark's 6.69 and the
+  old painting's 52.73. The exact sample bytes were carried
+  through every channel the title reads the portrait keyart
+  from: the `art/` file, the EMBED_ART data URI inside hv.js
+  (with `HV2.ART_META` bytes updated to 1839704), and the
+  ART_INLINE data URI inside art-inline.js; the sw.js precache
+  lists the art by path (unversioned) and picks the new bytes
+  up under the new cache name. No flag: the painting is the
+  painting. The title logo/wordmark is a separate asset,
+  untouched. The LANDSCAPE keyart (`art/title_keyart.webp`) is
+  a separate file and is NOT graded — it is not the
+  phone-portrait case; flagged here so the exclusion is on
+  record.
+- **JOB 2 — BOOT GROUND FLAT (`HV2.BOOT_FLAT_243`, default
+  ON).** Under `html.hv243-boot` (boot inline script;
+  `?boot243=0` or `window.__hvBoot243===false` withholds it;
+  `HV2.BOOT_FLAT_243=false` strips it via the hv.js layer) the
+  splash background is flat `#0B0C0A`, full stop — the whole
+  A2 gradient stack replaced, not re-graded. The lamp glow is
+  confined to the lamp (180% × 58%, centred at 56% of the
+  lamp: its visible falloff ends above the bottom quarter
+  under both window heights), the light pool is tucked to the
+  lantern's base (in place it lit the ground at 84–95% of the
+  frame), and the low mist band is lifted to hug the lantern
+  (falloff ends above the bottom quarter). The composition is
+  not restated: logo top 73pt, cord, lantern anchors, the
+  kindling line and "Lighting the lantern..." (bottom 98.77%)
+  measure rect-identical to build 242, and the lamp art is
+  unchanged. Flag off returns build 242's boot exactly
+  (pixel diff vs the 242 baseline inside its own
+  animation-phase envelope: mean |Δ| 0.072).
+- **Verification** (zero page errors in every run; the split
+  modelled as before — 852 render, visible cut at 793):
+  channels decoded back out of the packaged tree byte-compare
+  identical to the approved sample (all three data channels);
+  cut-zone luminance re-measured from the shipped art file:
+  6.68. Title cut test from the built files: last visible row
+  luminance 11.65, a 0.18 step from page black, the frame
+  row-for-row the sample's approved after-frame (≤0.02 — the
+  old painting under the same measure: step 4.75, texture
+  alive at the edge). Face bands vs the sample frame: worst
+  |ratio−1| 0.0005. Boot ground, bottom 15% of the visible
+  frame: outer columns max channel deviation from #0B0C0A =
+  0.07 at 793 and 0.59 under the split, per-row std ≤ 0.61
+  (build 242: 12.48–13.31, std 5.41–6.60). Footer "Build 243"
+  home, 8px above the edge. The modelled split is a model —
+  Nick's phone remains the only true test.
+- Identity: build string 243, hv.js sha1 `49aeacc3cc` filled
+  into index.html + sw.js, cache `hv-final4-243`, precache
+  audit clean (635 refs, 0 missing, all `?v=` hashes match
+  disk).

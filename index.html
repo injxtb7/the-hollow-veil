@@ -951,6 +951,37 @@ html.hv234-boot.hv240-boot.hv241-boot #boot-splash{background:linear-gradient(18
    240/241 composition rect-identical. */
 #overlay-root.title-mode .title-screen.is-portrait-art.hv242-size{height:auto;}
 html.hv242-boot #boot-splash{height:auto;}
+
+/* Build 243 — the boot ground, flat (HV2.BOOT_FLAT_243). The
+   benchmark boot was a lamp on flat page-black #0B0C0A, and a
+   letterbox strip below it is the same colour, so no seam can
+   show; the A2 ground (build 234) is an ink-green gradient
+   stack that reaches black only at 89-100% of the splash's own
+   height, with the lamp's glow and the low mist band spilling
+   into the same bottom rows (forensic diff,
+   ~/workspace/hollow-veil-benchmark-diff/DIFF.md). With
+   html.hv243-boot (boot inline script; ?boot243=0 or
+   window.__hvBoot243===false withholds it; HV2.BOOT_FLAT_243
+   =false strips it via the hv.js layer) the splash background
+   is flat #0B0C0A, full stop — the whole gradient stack is
+   replaced, not re-graded — the lamp glow is confined to the
+   lamp (its visible falloff ends above the bottom quarter of
+   the splash under both window heights, 793 and 852), the
+   lamp's light pool is tucked up to the lantern's base (in
+   place it lit the ground at 84-95% of the frame — inside the
+   zone that has to stay flat), and the low mist band is lifted
+   to hug the lantern so its falloff ends above the bottom
+   quarter too. Nothing else moves: the
+   logo's safe-area top, the cord, the lantern anchors, the
+   --hv238-shift group, the kindling line and the text keep
+   their 240/241/242 positions, and the lamp art is unchanged.
+   Flag off removes the class and build 242's boot returns
+   exactly. */
+html.hv234-boot.hv240-boot.hv241-boot.hv243-boot #boot-splash,
+html.hv234-boot.hv240-boot.hv243-boot #boot-splash{background:#0B0C0A;}
+html.hv234-boot.hv243-boot #boot-splash .boot-lamp-glow{width:180%;height:58%;top:56%;}
+html.hv234-boot.hv243-boot #boot-splash .boot-lamp-pool{bottom:6%;height:9%;}
+html.hv234-boot.hv243-boot #boot-splash .boot-a2-mist2{top:calc(52% + var(--hv238-shift, 0px));height:15%;}
 </style>
 </head>
 <body>
@@ -983,6 +1014,7 @@ html.hv242-boot #boot-splash{height:auto;}
   try { if (window.__hvViewport239 !== false && !/(?:\?|&)viewport239=0(?:&|$)/.test(location.search || '')) document.documentElement.classList.add('hv239-boot'); } catch (e) {}
   try { if (window.__hvBoot241 !== false && !/(?:\?|&)boot241=0(?:&|$)/.test(location.search || '')) document.documentElement.classList.add('hv241-boot'); } catch (e) {}
   try { if (window.__hvBoot242 !== false && !/(?:\?|&)boot242=0(?:&|$)/.test(location.search || '')) document.documentElement.classList.add('hv242-boot'); } catch (e) {}
+  try { if (window.__hvBoot243 !== false && !/(?:\?|&)boot243=0(?:&|$)/.test(location.search || '')) document.documentElement.classList.add('hv243-boot'); } catch (e) {}
   /* Build 240 — the boot inline script publishes --hv-vh/--hv-vw
      ITSELF, from the first frame. Build 239's publisher lives in
      hv.js, which has not run while the splash is up, so every real
@@ -1086,7 +1118,7 @@ html.hv242-boot #boot-splash{height:auto;}
 })();
 </script>
 <script>if(document.fonts&&document.fonts.load){document.fonts.load('700 20px Gaegu');document.fonts.load('400 20px Gaegu');}</script>
-<script src="./hv.js?v=5a22fee16a"></script>
+<script src="./hv.js?v=49aeacc3cc"></script>
 <script src="./desktop.js?v=eb420e5e7c"></script>
 <script src="./motion.js?v=f252744667"></script>
 <script src="./music-sample.js?v=aa2b1c5f89"></script>
