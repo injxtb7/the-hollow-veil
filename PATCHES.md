@@ -8286,3 +8286,43 @@ frame, core x 190–260, y 300–350):
   `693195b585` filled into index.html (1×) + sw.js (2×). No art
   files change. The bench is a model — Nick's phone judges the
   shipped build.
+
+## Build 250 — Tamsen's exit moves; Peck takes the ally stage; the companion at the duel's edge (Dec 28, 2026)
+
+Three Nick reports from live play on 248/249, all fixed in this build:
+
+- **Aunt Tamsen unreachable (HV2.GALLOWS_EXIT_250).** She stands at
+  (27,26) in the_gallows; the Hanging Hollow exit sat at (28,24),
+  and the Use key resolves exits before NPCs at three gates (the
+  widest claims any exit within Manhattan 3). Every natural
+  approach tile — the player arrives from Hanging Hollow standing
+  beside that exit — was consumed by travel; only the south and
+  west tiles ever opened her dialogue. The fix moves that one
+  exit to (28,21): verified in the running game, every tile in
+  her talk ring is now ≥4 from the exit, outside all three gates.
+  Her dialogue, the landing from Hanging Hollow (28,23) and every
+  other exit are untouched. The flag is read at load; off restores
+  the (28,24) exit on the next load.
+- **Companion missing from battles (HV2.ALLY_STAGE_250).**
+  TurnBattle was built with an ally slot whose ALLY_NAMES listed
+  josie/wren/cole only; when build 220 made Jonas Peck followable,
+  the battle never gained him, so a Peck companion meant no ally
+  figure, no "stands with you" line, no ally turn. He is admitted
+  (ALLY_NAMES + an allyAct branch: a careful shot at Wren's
+  weight, the assist build 220 already gave him, booked through
+  the same allyDamage path). All four companions' portraits were
+  render-tested with the battle's own arguments — all draw — so
+  admission is the whole fix. Flag off closes the gate for Peck
+  only; the other three are untouched either way.
+- **Companion at the duel's edge (HV2.DUEL_COMPANION_250).**
+  The banjo duel never drew the companion (a staged one-on-one);
+  Nick's call Dec 28, 2026: they stand at the edge of the light.
+  A wrap on AnswerDuel.drawOverlay draws the follower's own
+  figure past the hero at 0.8 of the light's radius, darkened as
+  half-light, facing the fiddler. Presence only — no actions, no
+  scoring. Verified by pixel diff: the figure appears with a
+  follower set and is absent without one. Flag off removes it.
+- Build string 250; cache `hv-final4-250`; new hv.js sha1
+  `3c58ff0f71` filled into index.html (1×) + sw.js (2×). No art
+  files change. The bench is a model — Nick's phone judges the
+  shipped build.
