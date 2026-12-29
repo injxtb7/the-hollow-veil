@@ -2,14 +2,14 @@
    Do not take over open pages during install: on iPhone a 19MB index can be mid-download
    or mid-parse, and claiming open pages leaves a black screen. The next launch gets
    the new worker. Never wipe the old cache until this cache actually holds index.
-   hv126: the game script is versioned (./hv.js?v=b4c09fcf44<hash>, filled in by build.js) and every
+   hv126: the game script is versioned (./hv.js?v=61e68593a4<hash>, filled in by build.js) and every
    lookup reads THIS cache only, so an older version's cache can never serve old code.
    Art is warmed after activation, best effort, so one slow file cannot fail the install. */
-const CACHE = 'hv-final4-244';
+const CACHE = 'hv-final4-245';
 const ASSETS = [
   './',
   './index.html',
-  './hv.js?v=b4c09fcf44',
+  './hv.js?v=61e68593a4',
   './desktop.js?v=eb420e5e7c',
   './motion.js?v=f252744667',
   './guide.html',
@@ -645,6 +645,8 @@ const ART = [
   './art/stamp_yarb_hand.webp',
   './art/title_keyart.webp',
   './art/title_keyart_portrait.webp',
+  './art/title_beast_cutout.webp',
+  './art/title_l_foot.webp',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(

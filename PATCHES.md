@@ -7893,3 +7893,151 @@ approved the graded painting as a sample first
   into index.html + sw.js, cache `hv-final4-243`, precache
   audit clean (635 refs, 0 missing, all `?v=` hashes match
   disk).
+
+## Build 245 — the new title cover (HV2.COVER_245) (Dec 28, 2026)
+
+Nick's own road out of the gap saga: stop repairing the close-up and
+regenerate the cover as a scene, composed right at birth. He approved
+the composite ("YES", Dec 28, 2026) — the benchmark's composition
+(Traveler with lantern on the path, the Howler on the rock against
+the moon, cabin below right, dark scene content running to the LAST
+row), his real wordmark file over it, the beast in front of the
+letters, and the L of VEIL split: stem behind him, foot in front of
+his leg. This build wires exactly that composite into the game.
+Nothing is baked into any image; the wordmark file is untouched.
+
+- **The painting** (all channels, unconditional like 243/244): the
+  approved scene painting ships as `art/title_keyart_portrait.webp`
+  (1179×2556, 825,948 bytes, sha1 `befe77ad42`) and byte-identical
+  through the EMBED_ART_178 data URI in hv.js and ART_INLINE in
+  art-inline.js (both decoded back and byte-compared to the file);
+  ART_META bytes updated to 825948. Landscape keyart unchanged.
+- **The beast cut-out** (new art `title_beast_cutout`, 1179×2556,
+  143,962 bytes, sha1 `c66a92d537`): the Howler and his rock, cut
+  from the same painting deterministically (hand polygon ∩
+  luminance<78, erode 1, largest connected component ONLY — the
+  fringe islands are dropped; they were the "black smudges" on the
+  L — holes filled, feather 1.2px). Shipped through every channel:
+  art file, an embed in the 245 layer, ART_INLINE, sw.js precache,
+  index.html preload. The layer draws it registered 1:1 over the
+  painting's displayed rect, ABOVE the wordmark, so the letters sit
+  behind him where he crosses them (the W).
+- **The L foot** (new art `title_l_foot`, 339×63, 24,308 bytes,
+  sha1 `9b4b7473e2`): the L's bottom bar at full length, cropped
+  from the REAL logo file (native rect x 631–970, y 639–702 of
+  1066×784) with its alpha remapped `clip((a−50)/110, 0, 1)` — the
+  logo's smoke/halo removed, worn pixels made solid; the mock's
+  exact treatment. The layer draws it above the beast at the
+  sub-rect it was cropped from, positioned from the placed logo's
+  own rect by fractions (x .59193–.90994, y .81505–.89541 of the
+  logo file), so it tracks the wordmark at any viewport.
+- **Anchors**: the close-up's layout clamps (FEET_Y 2400 / SKY_TOP
+  1150) resolve to a +27.98pt wrap shift; the layer sets the
+  portrait wrap to translateY(0) — top-anchored, the approved
+  mock's own registration. Measured at the game's real logo
+  placement (top 109pt, 310.45×228.31pt at 393 wide), the L foot
+  lands at painting rows 885–940 (mock: 885–938); at +27.98 it
+  would ride ~80 rows high, across his chest instead of his leg.
+  The 232 menu placement (directly under the wordmark) is kept;
+  its horn-clearance shift (HORN_Y 1420, the close-up's horns) is
+  superseded by the fixed anchor — this layer runs last in the
+  layout chain. Menu, settings gear and footer are unmoved.
+- **Close-up layers retired under the flag** (built for the beast
+  close-up; they fight a scene painting): TitleInk's navy vignette
+  and amber glows (apply() wrapped to a no-op that strips any
+  .title-ink canvases — harness counts 0), the `.title-ink-fade`
+  element (CSS display:none — this painting needs no fade; its
+  bottom is picture to the last row), and the DOM eye glows (the
+  pulsing midpoint dot and the 232 pair; their anchors are the
+  close-up's eyes at painting rows ~1876, dark ground here — the
+  scene Howler carries his own painted red eyes at scene scale).
+  The fx fog and the lantern glow stay: the lantern anchor
+  (56.3%, 41.1%) sits on the Traveler's lantern in this painting.
+- **The boot is not touched** (no boot code, CSS or assets in this
+  diff). Harness boot frame vs build 244's: full-frame mean |Δ|
+  0.022, the only pixels differing >8 are 8 px of the lantern
+  flame's own flicker; bottom 15% mean |Δ| 0.006, max 1; last row
+  exactly (11, 12, 10) in both.
+- **Verification** (zero page errors in every run): title at 793 —
+  wrap transform translateY(0), painting rows 0–2379 visible with
+  scene content to the last visible row; beast rect identical to
+  the painting rect; L-foot rect (225.03, 295.08, 98.72×18.34)pt;
+  footer "Build 245" home. Title at 852 — the painting fills the
+  frame to its own last row (2556), textured ground at the bottom
+  (per-row std ~7, picture, not a slab); the 852-cropped-at-793 cut
+  test shows scene content continuing past the cut. Zoom audit of
+  the composed frame: every letter of THE HOLLOW VEIL solid and
+  unbroken (the real logo file, never regenerated), the beast in
+  front of the W, the L's stem behind his chest and its foot in
+  front of his front leg at full length, clean — matching the
+  approved mock. Flag OFF (HV2.COVER_245=false): build 244's title
+  behaviour returns exactly (transform +27.98, TitleInk's 4
+  canvases back, the 241 fade back, no cover layers) over the new
+  painting.
+- Identity: build string 245, hv.js sha1 `fa71ba7894` filled into
+  index.html (1×) + sw.js (2×), cache `hv-final4-245`, precache
+  audit clean (637 unique refs, 0 missing, all `?v=` hashes match
+  disk). Changed vs 244: hv.js, art-inline.js, index.html, sw.js,
+  PATCHES.md, art/title_keyart_portrait.webp (replaced),
+  art/title_beast_cutout.webp (new), art/title_l_foot.webp (new).
+  The bench is a model — Nick's phone judges the shipped build.
+
+### Amendment (Dec 28, 2026) — menu placement fix, same build 245
+
+- **Nick's phone screenshot of shipped 245** showed the menu across
+  the Traveller: Continue at ~43% of the frame, its sub-line
+  "Yarrow Crossing, Morning" at ~46%, New Game at ~52% (at her
+  hood), Saves at ~59% (across her shoulders). The whole block now
+  sits **below her feet** in the dark path band; she is fully
+  visible, nothing over her figure.
+- **Inside the 245 layer only** (`HV2.COVER_245`, portrait): the
+  menu's top is computed from the measured painting rect at her
+  boot soles (painting row **1795**, measured on the shipped
+  painting) **+ 12pt**, every time the layer places. The block is
+  tightened by cover-scoped CSS in index.html (`.title-btns` gap 0,
+  `.title-item` min-height 34px with vertical padding 0, the main
+  line at 1.08, the sub-line at 11px/1.15 with no top margin;
+  NG+'s `has-long-menu` tightens to 31px). The composition rises
+  **20pt** to make the room: the wrap goes to translateY(−20px)
+  and the wordmark is translated by the same −20px, so painting,
+  beast (placed from the fx rect), logo and L foot (placed from
+  the logo rect) keep the approved cover's pixel registration
+  exactly — verified: the L foot still lands at painting rows
+  **885.2–940.3**, the beast rect still equals the painting rect.
+  The shift is handed back (dataset-guarded) when the flag is off
+  or the art is not portrait. Landscape and the shared 232 menu
+  logic are untouched.
+- **Measured at 793** (zero page errors): menu block **590.33 →
+  692.33pt** (74.4% → 87.3% of frame; rows of 34pt: Continue
+  590.33, New Game 624.33, Saves 658.33). Her soles land at
+  578.33pt — the menu's top edge is **12pt below her feet**, clear
+  space, no overlap. Settings gear (707–755pt): block clears it by
+  **14.7pt**. Footer "Build 245" (top 769.41): clears by **77pt**.
+  NG+ four-row variant (simulated: Continue / New Game /
+  New Game+ / Saves at 31px rows): block 590.33 → 716.48pt —
+  footer clear by 52.9pt; its box crosses the settings button's
+  transparent top padding by 9.5pt in the right-edge sliver only
+  (the gear's icon starts at 717pt, below the block's bottom, and
+  every menu label is centred, clear of the corner). The endings
+  gear (`.title-endings`) is not present on the harness save; it
+  bottom-anchors in the same corner when present and is not moved.
+- **Flag OFF = 244, re-verified**: the flag-off layout run is
+  field-for-field identical to the pre-amendment flag-off run
+  (wrap +27.98, menu 347.31–491.31, wordmark 109–337.31, TitleInk
+  and fade back). **Boot re-verified** vs build 244's baseline:
+  full-frame mean |Δ| 0.013, 3 px >8 (the lantern flame's own
+  flicker phase), last row exactly (11, 12, 10) in both. **852
+  cut test**: the 852 frame cropped at 793 still ends in textured
+  scene (bottom rows std 19.6) — no edge. Note the 20pt rise
+  leaves the painting's bottom edge at 832pt in a full-height
+  852 window (below the 793 the game is played at; the cut test
+  is unaffected).
+- **Locked assets byte-identical**: the painting
+  (`befe77ad42…`), the beast cut-out (`c66a92d537…`), the L foot
+  (`9b4b7473e2…`), the wordmark and art-inline.js are untouched;
+  the amendment changes only hv.js (245 layer code + header),
+  index.html (cover-scoped menu CSS + the hv.js hash ref) and
+  sw.js (the hv.js hash refs). New hv.js sha1 `61e68593a4` filled
+  into index.html (1×) + sw.js (2×); cache stays `hv-final4-245`,
+  build string stays 245. The bench is a model — Nick's phone
+  judges the shipped build.
