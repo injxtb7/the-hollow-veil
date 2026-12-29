@@ -1013,6 +1013,21 @@ html.hv234-boot.hv243-boot #boot-splash .boot-a2-mist2{top:calc(52% + var(--hv23
 .title-screen.is-portrait-art.hv245-cover .title-item-main{line-height:1.08;}
 .title-screen.is-portrait-art.hv245-cover .title-item-sub{font-size:11px;line-height:1.15;margin-top:0;}
 .title-screen.is-portrait-art.hv245-cover.has-long-menu .title-item{min-height:31px;}
+
+/* Build 246 — landscape cover (companion to the hv.js 246 layer,
+   HV2.COVER_246). Sample A carries its Howler's red eyes in the
+   art, so build 232's DOM eye glow — anchored to the retired
+   engraving's profile eye — is off in landscape under the flag,
+   and the wordmark is set in the open sky at upper left (250pt
+   wide, top 30pt) so its red ember line passes above the
+   Traveller's head with clear space instead of across her.
+   Portrait rules are untouched: the portrait logo placement is
+   build 245's, and the portrait art's top fade is pinned in px
+   by the layer itself. Flag off removes the class and build
+   245's landscape returns, old art included. */
+.title-screen.hv246-cover:not(.is-portrait-art) .title-howler-eye,
+.title-screen.hv246-cover:not(.is-portrait-art) .title-howler-eye2{display:none;}
+.title-screen.hv246-cover:not(.is-portrait-art) .title-wordmark{top:30px;margin-top:0;width:250px;}
 </style>
 </head>
 <body>
@@ -1149,7 +1164,7 @@ html.hv234-boot.hv243-boot #boot-splash .boot-a2-mist2{top:calc(52% + var(--hv23
 })();
 </script>
 <script>if(document.fonts&&document.fonts.load){document.fonts.load('700 20px Gaegu');document.fonts.load('400 20px Gaegu');}</script>
-<script src="./hv.js?v=61e68593a4"></script>
+<script src="./hv.js?v=a07d750961"></script>
 <script src="./desktop.js?v=eb420e5e7c"></script>
 <script src="./motion.js?v=f252744667"></script>
 <script src="./music-sample.js?v=aa2b1c5f89"></script>

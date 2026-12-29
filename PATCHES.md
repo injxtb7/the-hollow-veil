@@ -8041,3 +8041,82 @@ Nothing is baked into any image; the wordmark file is untouched.
   into index.html (1×) + sw.js (2×); cache stays `hv-final4-245`,
   build string stays 245. The bench is a model — Nick's phone
   judges the shipped build.
+
+## Build 246 — the painting grows downward, and Sample A goes wide (HV2.COVER_246) (Dec 28, 2026)
+
+Nick's phone probe of live 245: the cover itself perfect — wordmark,
+beast, L, menu below the Traveller, footer home — but the painting's
+bottom edge showed as a flat black strip under it in the 852pt frame:
+the menu amendment's 20pt rise set the width-sized painting's bottom
+at 832pt, and below that edge the frame is backdrop. The saga's
+settled method (243's boot cure) applies: don't fight the window,
+bake it into the asset.
+
+- **The portrait painting is extended in the file** (all channels,
+  unconditional like 243–245): `art/title_keyart_portrait.webp` is
+  now 1179×2860 (3,345,582 bytes, sha1 `6a7518123c`). Rows 0–2555
+  are the approved painting, **bit-identical** — the extension is
+  encoded lossless because a lossy re-encode shifted the approved
+  rows by up to 14 levels (measured) and was rejected. Rows
+  2556–2859 are a deterministic continuation (no generative tools):
+  a vertical mirror of rows 2252–2555, graded per-row toward page
+  black (11,12,10) — texture alive at the top of the extension,
+  luminance falling smoothly (row means: 20.33 @2560, 15.40 @2650,
+  11.91 @2750) to exactly (11,12,10) by row ~2780, the final ~80
+  rows flat with texture amplitude at zero. Byte-identical through
+  the art file, the EMBED_ART_178 data URI and ART_INLINE (decoded
+  and byte-compared); ART_META now {w:1179, h:2860, bytes:3345582}.
+  The wordmark, the beast cut-out and the L foot are byte-identical
+  to 245 (sha1s re-verified).
+- **Re-anchoring (HV2.COVER_246 layer, appended to hv.js)**: the
+  taller file changes every height the layout derives from it —
+  the base layout sizes `.title-fx` off the img's natural height
+  (852 → 953pt) and the 245 layer copies that height to the beast
+  and reads the menu's anchor off it. Every cover anchor was
+  calibrated in the painting's own units (rows of 2556 at the
+  painting's displayed width), so the layer re-anchors to the
+  width: fx height and beast height become `fr.width × 2556/1179`
+  (852pt at 393 wide — the approved painting's displayed height),
+  the menu's top is recomputed as `fr.top + (1795/1179) × fr.width
+  + 12` (her soles, row 1795, plus the amendment's 12pt — build
+  245's exact numbers), and the portrait art's top fade is pinned
+  in px to its 245 length (the base rule's 14% would stretch over
+  the taller element). The L foot (placed from the logo rect), the
+  wordmark (CSS top), the footer and the gear (screen-anchored)
+  never read the painting's height and are untouched. The
+  corrections run whenever the portrait cover is up, in both
+  switch positions of the flag: they are what "off = 245" means
+  over a taller asset — with `HV2.COVER_246 = false` the composed
+  portrait title is build 245 field-for-field (harness-verified).
+  The menu correction defers to the 245 layer's hand-back when
+  `HV2.COVER_245` is false, as in 245.
+- **The landscape keyart is Sample A** (Nick's pick): the wide
+  companion painting (2048×1152, 823,606 bytes, sha1 `8c6d01658b`)
+  ships as `art/title_keyart.webp` through every channel the old
+  engraving used (art file, EMBED_ART_178, ART_INLINE, precache);
+  ART_META {w:2048, h:1152, bytes:823606}. **Flag-gated, unlike the
+  portrait swaps**: the old engraving (1280×720, 253,092 bytes,
+  sha1 `4c821060fd`) is embedded in the 246 layer, and with the
+  flag off the layer hands it back — HV2.ART, ART_META, and a live
+  title img — so flag-off is build 245 exactly, old landscape
+  included. The wordmark stays the real logo file, drawn by the
+  existing landscape layout; nothing is baked into the painting.
+  - **The DOM eye glow is off in landscape under the flag** (CSS):
+    build 232's glow was anchored to the engraving's profile eye
+    and lands as a stray dot in Sample A's sky (harness-measured
+    at frame (356, 20), opacity 0.45); Sample A's beast carries
+    his own two red eyes in the art, as the portrait painting does.
+  - **The wordmark moves in landscape under the flag** (CSS:
+    `.hv246-cover` wordmark 250pt wide, top 30pt): at its old size
+    and place (360pt wide, top 110pt) the logo's red ember line
+    ran at frame y ≈ 351–353 across the Traveller's lower body,
+    and Nick's one objection to Sample A was that line over her.
+    At 250 wide / top 30 the line falls at frame y ≈ 183 — some
+    27pt above her hood (frame y ≈ 210 at 852×393) and 45+pt left
+    of her head: the line clears her entirely, the same
+    nothing-over-her rule as the portrait menu. Portrait logo
+    placement is exactly 245's.
+- **The boot is not touched.** Build string 246; cache
+  `hv-final4-246`; new hv.js sha1 `a07d750961` filled into
+  index.html (1×) + sw.js (2×). The bench is a model — Nick's
+  phone judges the shipped build.
