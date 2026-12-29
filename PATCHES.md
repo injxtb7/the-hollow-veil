@@ -8255,3 +8255,34 @@ frame, core x 190–260, y 300–350):
   248; cache `hv-final4-248`; new hv.js sha1 `c3ac4777b7` filled
   into index.html (1×) + sw.js (2×). The bench is a model —
   Nick's phone judges the shipped build.
+
+## Build 249 — the duel staff names its strings (HV2.DUEL_LABELS_249) (Dec 28, 2026)
+
+- **Nick's report, from live play on 248 (Dec 28, 2026, 10:14 p.m.):**
+  the banjo duel shows the notes you can choose from, but the notes
+  are identifiable only by ear — unless a player can recognise a
+  note by sound, they can't know which one to click. He authorised
+  this push the same evening.
+- **What was wrong, in the code:** `HV2.AnswerDuel.paintBar` drew
+  the phrase as bare dots on a five-line staff whose lines carried
+  no names, while the five string pads below are lettered
+  D G B d g. Nothing on the staff said which line was which
+  string, so the only bridge from his call to your answer was
+  pitch recognition.
+- **The fix (presentation only, inside the duel block; no phrase,
+  timing, judging or audio logic changes):**
+  1. Each staff line now carries its string's letter at its left
+     end — the same letters the pads wear (row r is labelled
+     `DISPLAY_LABEL[4-r]`, the exact inverse of the dot-row math).
+     The lines start 18px in to make room, and the dots' span
+     shifts with them (7% + 90% in place of 4% + 92%).
+  2. When his note sounds during the call, its pad flashes
+     (`flashPad`, the same flash your own tap makes), tying the
+     sound, the named line and the pad together.
+- **Flag:** `HV2.DUEL_LABELS_249 = false` restores build 248's
+  duel presentation exactly — unlabelled lines, original dot
+  span, no pad flash on the call.
+- Build string 249; cache `hv-final4-249`; new hv.js sha1
+  `693195b585` filled into index.html (1×) + sw.js (2×). No art
+  files change. The bench is a model — Nick's phone judges the
+  shipped build.
