@@ -8120,3 +8120,64 @@ bake it into the asset.
   `hv-final4-246`; new hv.js sha1 `a07d750961` filled into
   index.html (1×) + sw.js (2×). The bench is a model — Nick's
   phone judges the shipped build.
+
+## Build 247 — the old art's weather comes off the landscape title (HV2.COVER_247) (Dec 28, 2026)
+
+Nick's phone probe of live 246, landscape: Sample A is in and the
+wordmark sits right (ember line clear of the Traveller's head), but
+the retired engraving's effect stack is still painting over the new
+painting — "Landscape looks like there some effect left in. Gold
+dots running in a row." Every layer below was anchored to the OLD
+landscape art (the CSS var anchor sets on the title art box) and
+none of them was retired when the art changed in 246 — only build
+232's DOM eye was. Harness attribution (852×393, layers toggled one
+at a time on the 246 frame) names each one:
+
+- **`.title-wisp-glow`** — the TEAL BLOB in the centre sky: the old
+  art's staff-flame glow (teal radial, screen blend) at the wisp
+  anchor (measured rect 451–578 × 99–150 in the 852×393 frame).
+  Sample A has no staff and no teal flame.
+- **`.title-wisp-sparks`** — four teal-white spark spans riding the
+  same anchor (a spark point sits at the blob's centre).
+- **`.title-cabin-window`** — the PALE SMUDGE in the sky: the old
+  cabin's window glow, a 31×13pt pale-gold patch (measured
+  392–423 × 141–154) whose anchor lands mid-sky in Sample A;
+  Sample A's cabin sits lower right, in the art.
+- **`.title-lantern-glow`** — the YELLOW BAND low at centre: a warm
+  gold ellipse (measured 328–626 × 254–359) at the old lantern
+  anchor, which in Sample A falls on empty hillside — her lantern
+  is in the art, lower left of centre.
+- **`.title-embers`** — five gold spans (#E8C547) rising from that
+  same lantern anchor: Nick's GOLD DOTS.
+- **`.title-moon-glow`** — a pale wash 88%×74% of the frame across
+  the right sky at the old moon anchor.
+- **`.title-fog-a` / `.title-fog-b`** — the two drifting fog bands
+  (bottom 22% / 8% of the fx box).
+- **`.title-howler-eye`** — build 232's DOM eye; already off in
+  landscape since 246, and a child of `.title-fx` besides.
+- **`.title-ink-fade`** — the bottom shade, OUTSIDE `.title-fx`:
+  its two repeating grain gradients draw a CROSSHATCH GRID across
+  the bottom band over the dark gradient (harness: hiding the fade
+  removes the grid; hiding the fog does not). Portrait retired
+  this fade in 245; landscape kept it.
+- **TitleInk (`.title-ink` canvases)** — audited, nothing to gate:
+  already a no-op in landscape since 245's wrap (the harness
+  counts 0 ink canvases in landscape); verified again here.
+
+- **The fix (HV2.COVER_247 layer, appended to hv.js)**: the layer
+  only keeps the `hv247-cover` class on the title screen while the
+  flag is on; the CSS companion in index.html does the gating, in
+  LANDSCAPE ONLY — `.title-fx` and `.title-ink-fade` are
+  `display:none` on `:not(.is-portrait-art)` screens, so the
+  landscape title is the Sample A painting, the real wordmark, the
+  menu, the footer and the gear: the cleanliness portrait got in
+  245. Portrait is untouched in every particular (its fx fog and
+  lantern glow stay, as 245 kept them), and the 246 landscape
+  wordmark placement — ember line clear of the Traveller's head —
+  is preserved: this layer moves nothing. Flag OFF
+  (`HV2.COVER_247 = false`) removes the class and build 246
+  returns exactly, effects and all.
+- **The boot is not touched.** No art files change. Build string
+  247; cache `hv-final4-247`; new hv.js sha1 `9ebea0d088` filled
+  into index.html (1×) + sw.js (2×). The bench is a model — Nick's
+  phone judges the shipped build.
