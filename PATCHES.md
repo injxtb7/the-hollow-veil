@@ -8181,3 +8181,77 @@ at a time on the 246 frame) names each one:
   247; cache `hv-final4-247`; new hv.js sha1 `9ebea0d088` filled
   into index.html (1×) + sw.js (2×). The bench is a model — Nick's
   phone judges the shipped build.
+
+## Build 248 — the old art's lantern glow comes off the portrait title (HV2.COVER_248) (Dec 28, 2026)
+
+Nick's phone probe of live 247, portrait: he circled (green) a
+yellow-green glow in the treeline at centre-right, just below the
+wordmark's ember line and above the Traveller's head — "Same thing
+on the title screen. An old glow." He was right. Build 245 gated
+TitleInk, the ink fade and the DOM eye glows in portrait, and
+build 247 gated the whole `.title-fx` stack in landscape only —
+but the `.title-fx` children were never gated in portrait, and
+their anchors were composed for the old close-up keyart. Harness
+attribution (393×793, layers toggled one at a time on the 247
+code; circled zone = window x 165–275pt, y 277–356pt in the 793
+frame, core x 190–260, y 300–350):
+
+- **`.title-lantern-glow`** — THE GLOW. A warm gold ellipse at the
+  old close-up's lantern anchor (measured rect 152.6–289.9 ×
+  216.3–444.0 in the 793 frame, opacity ~0.90, flickering), which
+  on the new cover falls on empty treeline above the Traveller's
+  head — her lantern is in the painting, lower. Hiding it alone:
+  zone mean luminance 76.29 → 60.32 (Δ −15.97), core 66.11 →
+  38.44 (Δ −27.67); the zone's warm cast (mean RGB 84.0/75.4/62.6)
+  goes blue-forest (58.5/60.8/61.1). The painting file itself
+  carries NO glow there: `art/title_keyart_portrait.webp`
+  x 495–825, rows 954–1209 measures mean luminance 37.15, mean
+  RGB 25.9/39.8/43.8 (blue-dominant) — Nick's phone zone measured
+  mean luminance 54.83, mean RGB 54.6/55.9/44.9 (warm).
+- **`.title-fog-a` / `.title-fog-b`** — the only other fx children
+  still `display:block` in portrait (rects top 525.25 / 405.98):
+  drifting fog bands anchored to the old art. They do not reach
+  the circled zone (toggle Δ −1.04, inside the ±1.71
+  animation-phase noise measured by toggling already-hidden
+  layers), but they are old-art light on the new painting and
+  they go too.
+- **`.title-wisp-glow`, `.title-wisp-sparks`, `.title-embers`,
+  `.title-moon-glow`, `.title-cabin-window`, `.title-howler-eye`,
+  `.title-howler-eye2` (l/r)** — already `display:none` in
+  portrait under the earlier builds' rules (verified in the 247
+  run's fxKids dump); toggle deltas in the zone are pure noise
+  (−0.67 … −1.71). Gated here as well, so the portrait end state
+  does not depend on those older rules.
+- **`.title-ink-fade`** — already `display:none` in portrait
+  since 245; verified again, nothing to gate.
+- **TitleInk (`.title-ink` canvases)** — already a no-op in
+  portrait since 245's wrap; the harness counts 0 ink canvases
+  in portrait, before and after. Nothing to gate.
+
+- **The fix (HV2.COVER_248 layer, appended to hv.js)**: the layer
+  only keeps the `hv248-cover` class on the title screen while
+  the flag is on; the CSS companion in index.html does the
+  gating, in PORTRAIT ONLY — every `.title-fx` child is
+  `display:none` on `.is-portrait-art` screens, so the portrait
+  title is the painting, the beast cut-out, the real wordmark,
+  the L foot, the menu, the footer and the gear: nothing else
+  paints light onto the art. **The gate names the children, not
+  the container**: in portrait the fx box is a layout participant
+  (the 246 layer sets its height from the painting's width and
+  derives the beast cut-out's height and the menu's top from its
+  rect) — measured on 247, hiding the container collapses the fx
+  and beast rects to 0 and drags the menu from top 590.30 to
+  327.31, while hiding the children leaves every layout field
+  identical and its zone pixels identical to the
+  lantern-glow-only attribution frame (0 px differ > 8 in zone
+  and core). Landscape is exactly as 247 left it (its rules are
+  `:not(.is-portrait-art)`-scoped, this build's are
+  `.is-portrait-art`-scoped). The 245/246 portrait particulars —
+  menu 12pt below her soles (painting row 1795), the L split,
+  wordmark placement, footer — are preserved: this layer moves
+  nothing. Flag OFF (`HV2.COVER_248 = false`) removes the class
+  and build 247 returns exactly, glow and fog and all.
+- **The boot is not touched.** No art files change. Build string
+  248; cache `hv-final4-248`; new hv.js sha1 `c3ac4777b7` filled
+  into index.html (1×) + sw.js (2×). The bench is a model —
+  Nick's phone judges the shipped build.

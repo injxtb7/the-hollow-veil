@@ -1046,6 +1046,29 @@ html.hv234-boot.hv243-boot #boot-splash .boot-a2-mist2{top:calc(52% + var(--hv23
    landscape returns, effects and all. */
 .title-screen.hv247-cover:not(.is-portrait-art) .title-fx,
 .title-screen.hv247-cover:not(.is-portrait-art) .title-ink-fade{display:none;}
+
+/* Build 248 — portrait fx off (companion to the hv.js 248 layer,
+   HV2.COVER_248). The same old-art stack 247 removed in landscape
+   was still painting in PORTRAIT — above all .title-lantern-glow,
+   the warm gold ellipse at the retired close-up's lantern anchor,
+   which on the new cover lands on empty treeline above the
+   Traveller's head (Nick circled it on live 247: "Same thing on
+   the title screen. An old glow."). In portrait under the flag
+   every .title-fx CHILD is off: lantern glow, the two fog bands,
+   and — already hidden by older rules, gated here so the end
+   state stands on its own — wisp glow and sparks, embers, moon
+   glow, cabin window and the DOM eye glows. Portrait title =
+   painting + beast cut-out + wordmark + L foot + menu + footer
+   + gear, nothing else painting light onto the art. The
+   CONTAINER is deliberately NOT hidden: in portrait the fx box
+   is a layout participant (the 246 layer derives the beast
+   height and the menu top from its rect; hiding it measured
+   the menu dragged from top 590.30 to 327.31), while hiding
+   the children leaves every layout field identical. The ink
+   fade stays as 245 left it (display:none in portrait).
+   Landscape rules are untouched. Flag off removes the class
+   and build 247's portrait returns, glow and all. */
+.title-screen.is-portrait-art.hv248-cover .title-fx > *{display:none;}
 </style>
 </head>
 <body>
@@ -1182,7 +1205,7 @@ html.hv234-boot.hv243-boot #boot-splash .boot-a2-mist2{top:calc(52% + var(--hv23
 })();
 </script>
 <script>if(document.fonts&&document.fonts.load){document.fonts.load('700 20px Gaegu');document.fonts.load('400 20px Gaegu');}</script>
-<script src="./hv.js?v=9ebea0d088"></script>
+<script src="./hv.js?v=c3ac4777b7"></script>
 <script src="./desktop.js?v=eb420e5e7c"></script>
 <script src="./motion.js?v=f252744667"></script>
 <script src="./music-sample.js?v=aa2b1c5f89"></script>
