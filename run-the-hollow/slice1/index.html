@@ -27,6 +27,8 @@
   #btnSalt{left:22px}
   #btnVerse{right:22px}
   #btnVerse.held{border-color:#e8a34d;background:rgba(60,38,10,.65);color:#ffd9a0}
+  .btn.pulse{animation:btnpulse .9s ease-in-out infinite}
+  @keyframes btnpulse{0%,100%{box-shadow:0 0 0 0 rgba(232,163,77,0);border-color:rgba(232,221,192,.4)}50%{box-shadow:0 0 22px 5px rgba(232,163,77,.55);border-color:#e8a34d}}
   .veil{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10;text-align:center;padding:0 24px}
   .veil h1{font-family:Georgia,serif;color:#c8402e;font-size:34px;letter-spacing:.14em;margin:0 0 6px;font-weight:normal;text-shadow:0 3px 18px #000}
   .veil h2{font-family:Georgia,serif;color:#e8ddc0;font-size:15px;letter-spacing:.3em;margin:0 0 26px;font-weight:normal;opacity:.85}
@@ -103,11 +105,11 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 
 var scene = new THREE.Scene();
-var FOGC = new THREE.Color(0x0e1a11);
+var FOGC = new THREE.Color(0x12211a);
 scene.background = FOGC;
-scene.fog = new THREE.FogExp2(FOGC, 0.019);
+scene.fog = new THREE.FogExp2(FOGC, 0.016);
 
-var camera = new THREE.PerspectiveCamera(68, 1, 0.1, 400);
+var camera = new THREE.PerspectiveCamera(68, 1, 0.1, 1600);
 
 function resize(){
   var w = window.innerWidth, h = window.innerHeight;
@@ -117,9 +119,9 @@ function resize(){
 window.addEventListener('resize', resize);
 
 /* ---------- lights: moonlight floor + your lantern ---------- */
-var hemi = new THREE.HemisphereLight(0x39506b, 0x0b0e09, 0.5);
+var hemi = new THREE.HemisphereLight(0x39506b, 0x0b0e09, 0.78);
 scene.add(hemi);
-var moon = new THREE.DirectionalLight(0x8fb0d8, 0.38);
+var moon = new THREE.DirectionalLight(0x8fb0d8, 0.55);
 moon.position.set(-30, 60, -40); scene.add(moon);
 var lantern = new THREE.PointLight(0xffa64d, 1.5, 42, 1.8);
 scene.add(lantern);
@@ -157,9 +159,19 @@ function glowTex(inner, outer){
   g.fillStyle = gr; g.fillRect(0,0,128,128);
   return new THREE.CanvasTexture(c);
 }
-var groundTex = noiseTex('#17200f', ['#0c1207','#232d13','#2c3a18','#090d05'], 3200);
+var groundTex = noiseTex('#1e2c13', ['#121c0a','#2a3a1a','#35481f','#0d1307'], 3200);
 groundTex.repeat.set(10,1);
-var trailTex = noiseTex('#4a3a26', ['#5d4a2f','#33271a','#6b573a','#241a10','#7a6a4a'], 2400, 256, true);
+var trailTex = noiseTex('#5d4830', ['#6f583a','#463522','#7d6745','#332716','#8a7550'], 2400, 256, true);
+/* packed-earth edge lines: two pale ruts of wear along the trail's borders,
+   so the path reads as a path inside the lantern's reach */
+(function(){
+  var g = trailTex.image.getContext('2d');
+  g.globalAlpha = 0.55; g.fillStyle = '#9a825c';
+  g.fillRect(10, 0, 5, 256); g.fillRect(241, 0, 5, 256);
+  g.globalAlpha = 0.30;
+  g.fillRect(20, 0, 3, 256); g.fillRect(233, 0, 3, 256);
+  g.globalAlpha = 1; trailTex.needsUpdate = true;
+})();
 var groundMat = new THREE.MeshLambertMaterial({map:groundTex});
 var trailMat = new THREE.MeshLambertMaterial({map:trailTex, transparent:true});
 
@@ -199,7 +211,7 @@ function buildTrailStrip(start, branch){
   for (var i=0;i<rows;i++){
     var d = start + (SEG_LEN*(i/(rows-1)));
     var cx = centerX(d) + (branch!==0 ? branch*spreadAt(d) : 0);
-    var w = branch!==0 ? 2.9 : 3.4;
+    var w = branch!==0 ? 3.3 : 3.9;
     pos.push(cx-w/2, 0.02, -d,  cx+w/2, 0.02, -d);
     uv.push(0, d/7,  1, d/7);
     if (i<rows-1){ var a=i*2; idx.push(a,a+1,a+2, a+1,a+3,a+2); }
@@ -237,7 +249,7 @@ function layoutSegment(seg, first){
 }
 
 /* ---------- trees & rocks: instanced pools (as the test) ---------- */
-var TREES_PER=26, TREE_N = SEG_COUNT*TREES_PER;
+var TREES_PER=34, TREE_N = SEG_COUNT*TREES_PER;
 var trunkGeo = new THREE.CylinderGeometry(0.10,0.21,4.4,5); trunkGeo.translate(0,2.2,0);
 var canGeo = new THREE.IcosahedronGeometry(1.7,0); canGeo.scale(1,1.3,1); canGeo.translate(0,5.6,0);
 var trunkMesh = new THREE.InstancedMesh(trunkGeo, new THREE.MeshLambertMaterial({color:0xffffff}), TREE_N);
@@ -247,12 +259,12 @@ canMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 scene.add(trunkMesh); scene.add(canMesh);
 var ROCK_N=170;
 var rockGeo = new THREE.DodecahedronGeometry(0.5,0);
-var rockMesh = new THREE.InstancedMesh(rockGeo, new THREE.MeshLambertMaterial({color:0x1c2019, flatShading:true}), ROCK_N);
+var rockMesh = new THREE.InstancedMesh(rockGeo, new THREE.MeshLambertMaterial({color:0x272b21, flatShading:true}), ROCK_N);
 rockMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 scene.add(rockMesh);
 var BUSH_PER=9, BUSH_N = SEG_COUNT*BUSH_PER;
 var bushGeo = new THREE.IcosahedronGeometry(0.85,0); bushGeo.scale(1.25,0.62,1.25);
-var bushMesh = new THREE.InstancedMesh(bushGeo, new THREE.MeshLambertMaterial({color:0x0d1a10, flatShading:true}), BUSH_N);
+var bushMesh = new THREE.InstancedMesh(bushGeo, new THREE.MeshLambertMaterial({color:0x15261b, flatShading:true}), BUSH_N);
 bushMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 scene.add(bushMesh);
 var _tc = new THREE.Color();
@@ -266,17 +278,19 @@ function placeTrees(seg){
   var base = seg.slotIndex*TREES_PER;
   for (var i=0;i<TREES_PER;i++){
     var along = seg.start + Math.random()*SEG_LEN;
-    var side = Math.random()<0.5 ? -1 : 1;
-    var lat = side*(Math.random()<0.55 ? 2.7+Math.random()*5.5 : 8+Math.random()*25);
+    /* the corridor never breaks: the first trees of every segment are dealt
+       one to each side, close to the trail; the rest scatter as before */
+    var side = i<14 ? (i%2===0 ? -1 : 1) : (Math.random()<0.5 ? -1 : 1);
+    var lat = side*(i<14 ? 3.0+Math.random()*5.5 : (Math.random()<0.62 ? 2.7+Math.random()*6.5 : 8+Math.random()*25));
     if (anyForkZone(along) && Math.abs(lat)<11) lat = side*(11 + Math.random()*22);
     var x = centerX(along) + lat, z = -along;
     var s = 0.7 + Math.random()*1.15, ry = Math.random()*6.28;
     setInst(trunkMesh, base+i, x, 0, z, ry, s, s*(0.85+Math.random()*0.6), s);
-    _tc.setHSL(0.07+Math.random()*0.03, 0.32, 0.05+Math.random()*0.045);
+    _tc.setHSL(0.07+Math.random()*0.03, 0.32, 0.10+Math.random()*0.06);
     trunkMesh.setColorAt(base+i, _tc);
     var cs = s*(0.8+Math.random()*0.4);
     setInst(canMesh, (base+i)*2, x, 0, z, ry+1, cs, s, cs);
-    _tc.setHSL(0.29+Math.random()*0.05, 0.32, 0.045+Math.random()*0.04);
+    _tc.setHSL(0.29+Math.random()*0.05, 0.36, 0.085+Math.random()*0.055);
     canMesh.setColorAt((base+i)*2, _tc);
     setInst(canMesh, (base+i)*2+1, x+(Math.random()*1.6-0.8), 1.5*s, z+(Math.random()*1.6-0.8), ry+2.4, cs*0.62, s*0.66, cs*0.62);
     canMesh.setColorAt((base+i)*2+1, _tc);
@@ -309,53 +323,93 @@ function placeRocks(){
 for (var k=0;k<SEG_COUNT;k++) makeSegment(k);
 placeRocks();
 
+/* ---------- figures: a robe that hangs from shoulders, a head set into the neck ----------
+   The legibility law applies to stand-ins too: what it is, is what it looks like.
+   A lathe profile — hem flaring on the ground, waist, SHOULDERS, a neck the head
+   sits in — reads as a cloaked figure where a cone read as a traffic marker. */
+var dawnFadeMats = []; /* sprite materials that must not survive sunrise */
+function regDawnFade(mat, base){ mat.userData.dawnBase = base; dawnFadeMats.push(mat); return mat; }
+function makeFigure(s, bodyMat, eyeColor, eyeDX, eyeDY, eyeSize){
+  var prof = [[0.001,0],[0.80,0],[0.74,0.30],[0.56,1.15],[0.48,1.75],[0.62,2.30],[0.36,2.56],[0.21,2.66],[0.001,2.70]];
+  var pts = [];
+  for (var i=0;i<prof.length;i++) pts.push(new THREE.Vector2(prof[i][0]*s, prof[i][1]*s));
+  var grp = new THREE.Group();
+  var body = new THREE.Mesh(new THREE.LatheGeometry(pts, 9), bodyMat);
+  grp.add(body);
+  var head = new THREE.Mesh(new THREE.SphereGeometry(0.31*s, 8, 6), bodyMat);
+  head.position.y = 2.92*s; grp.add(head);
+  var eyes = [];
+  var offs = [[-eyeDX, 0], [eyeDX, eyeDY||0]];
+  for (var e=0;e<2;e++){
+    var em = new THREE.SpriteMaterial({map:eyeTex, color:eyeColor, transparent:true, opacity:0.9, depthWrite:false});
+    var eye = new THREE.Sprite(em);
+    eye.scale.set(eyeSize, eyeSize, 1);
+    eye.position.set(offs[e][0]*s, (2.98 + offs[e][1])*s, 0.27*s);
+    grp.add(eye); eyes.push(eye);
+  }
+  return {grp:grp, body:body, head:head, eyes:eyes};
+}
+
 /* ---------- watchers between the trees (eyes set in heads; they turn to you) ---------- */
 var eyeTex = glowTex('rgba(255,240,210,1)','rgba(255,200,120,0.25)');
 var watchers = [];
 function makeWatcher(d, lat){
-  var grp = new THREE.Group();
-  var cloak = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.9, 7), new THREE.MeshBasicMaterial({color:0x04060a}));
-  cloak.position.y = 1.45; grp.add(cloak);
-  var head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 6), new THREE.MeshBasicMaterial({color:0x04060a}));
-  head.position.y = 2.95; grp.add(head);
-  for (var i=-1;i<=1;i+=2){
-    var eye = new THREE.Sprite(new THREE.SpriteMaterial({map:eyeTex, color:0xffe9bb, transparent:true, opacity:0.9, depthWrite:false}));
-    eye.scale.set(0.14,0.14,1); eye.position.set(i*0.13, 3.0, 0.3); grp.add(eye);
-  }
-  grp.position.set(centerX(d)+lat, 0, -d);
-  scene.add(grp);
-  watchers.push({grp:grp, d:d});
-  return grp;
+  var f = makeFigure(1, new THREE.MeshBasicMaterial({color:0x04060a}), 0xffe9bb, 0.12, 0, 0.14);
+  for (var i=0;i<f.eyes.length;i++) regDawnFade(f.eyes[i].material, 0.9);
+  f.grp.position.set(centerX(d)+lat, 0, -d);
+  scene.add(f.grp);
+  watchers.push({grp:f.grp, d:d});
+  return f.grp;
 }
 makeWatcher(92, 5.2); makeWatcher(148, -6.0); makeWatcher(352, -5.6);
 makeWatcher(468, 6.2); makeWatcher(668, -6.4); makeWatcher(845, 5.8);
 makeWatcher(1018, -5.5); makeWatcher(1272, 6.0); makeWatcher(1352, -5.6);
 
 /* ---------- the far light — always true ---------- */
-var farGlow = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex('rgba(255,230,180,1)','rgba(255,170,80,0.35)'), color:0xffd9a0, transparent:true, depthWrite:false}));
+var farGlow = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex('rgba(255,230,180,1)','rgba(255,170,80,0.35)'), color:0xffd9a0, transparent:true, depthWrite:false, fog:false}));
 farGlow.position.set(centerX(ROUTE_END), 2.2, -ROUTE_END);
 farGlow.scale.set(16,16,1); scene.add(farGlow);
-var farCore = new THREE.Sprite(new THREE.SpriteMaterial({map:eyeTex, color:0xfff3d0, transparent:true, depthWrite:false}));
+var farCore = new THREE.Sprite(new THREE.SpriteMaterial({map:eyeTex, color:0xfff3d0, transparent:true, depthWrite:false, fog:false}));
 farCore.position.copy(farGlow.position); farCore.scale.set(3.4,3.4,1); scene.add(farCore);
+
+/* ---------- the sky: a gradient dome, deep blue high, pale at the horizon ----------
+   Night it matches the fog; at dawn the horizon goes pale gold while the top
+   stays deep blue — a sky, not a colour wash. The sun disc rises in place at
+   the far light's position: the far light swells INTO the sun. */
+var skyUni = {
+  topColor: { value: new THREE.Color(0x04070d) },
+  botColor: { value: new THREE.Color(0x12211a) }
+};
+var skyDome = new THREE.Mesh(new THREE.SphereGeometry(370, 18, 12), new THREE.ShaderMaterial({
+  uniforms: skyUni, side: THREE.BackSide, depthWrite:false, fog:false,
+  vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+  fragmentShader: 'uniform vec3 topColor; uniform vec3 botColor; varying vec3 vP;' +
+    'void main(){ float h = pow(max(normalize(vP).y, 0.0), 0.55); gl_FragColor = vec4(mix(botColor, topColor, h), 1.0); }'
+}));
+skyDome.renderOrder = -10; skyDome.frustumCulled = false;
+scene.add(skyDome);
+var SKY_TOP_NIGHT = new THREE.Color(0x04070d), SKY_TOP_DAWN = new THREE.Color(0x2c4a73);
+var SKY_BOT_NIGHT = new THREE.Color(0x12211a), SKY_BOT_DAWN = new THREE.Color(0xffd9a0);
+var sunDisc = new THREE.Mesh(new THREE.CircleGeometry(3.4, 24),
+  new THREE.MeshBasicMaterial({color:0xffe9bb, transparent:true, opacity:0, fog:false, depthWrite:false}));
+sunDisc.position.copy(farGlow.position);
+scene.add(sunDisc);
+var dawnEase = 0;
 
 /* ---------- false lights: a figure standing in the wrong branch, holding a cold light ---------- */
 var falseLights = [];
 function makeFalseLight(fork, atD){
-  var grp = new THREE.Group();
   var bx = centerX(atD) + fork.wrong*spreadFork(fork, atD);
-  var cloak = new THREE.Mesh(new THREE.ConeGeometry(1.0, 3.3, 7), new THREE.MeshBasicMaterial({color:0x030507}));
-  cloak.position.y = 1.65; grp.add(cloak);
-  var head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 8, 6), new THREE.MeshBasicMaterial({color:0x030507}));
-  head.position.y = 3.35; grp.add(head);
-  for (var i=-1;i<=1;i+=2){
-    var eye = new THREE.Sprite(new THREE.SpriteMaterial({map:eyeTex, color:0xdfe9ff, transparent:true, opacity:0.85, depthWrite:false}));
-    eye.scale.set(0.13,0.13,1); eye.position.set(i*0.14, 3.4, 0.32); grp.add(eye);
-  }
+  var f = makeFigure(1.1, new THREE.MeshBasicMaterial({color:0x030507}), 0xdfe9ff, 0.13, 0, 0.13);
+  var grp = f.grp;
+  for (var i=0;i<f.eyes.length;i++) regDawnFade(f.eyes[i].material, 0.85);
   /* the lure: a pale, too-still glow held at hand height — not the far light's warm gold */
   var lure = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex('rgba(225,238,255,1)','rgba(150,180,230,0.30)'), color:0xcfe0ff, transparent:true, depthWrite:false}));
-  lure.scale.set(4.6,4.6,1); lure.position.set(0.85, 1.35, 0.25); grp.add(lure);
+  lure.scale.set(4.6,4.6,1); lure.position.set(0.9, 1.45, 0.25); grp.add(lure);
+  regDawnFade(lure.material, 0.92);
   var core = new THREE.Sprite(new THREE.SpriteMaterial({map:eyeTex, color:0xeaf2ff, transparent:true, depthWrite:false}));
   core.scale.set(1.1,1.1,1); core.position.copy(lure.position); grp.add(core);
+  regDawnFade(core.material, 1.0);
   grp.position.set(bx + fork.wrong*1.8, 0, -atD);
   scene.add(grp);
   falseLights.push({grp:grp, lure:lure, d:atD, fork:fork});
@@ -379,9 +433,10 @@ SWARMS.forEach(function(sw){
   for (var i=0;i<n;i++){ seed.push(Math.random()*100); pos[i*3]=trailXAt(sw.d); pos[i*3+1]=1.2; pos[i*3+2]=-sw.d; }
   var g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos,3));
-  var p = new THREE.Points(g, new THREE.PointsMaterial({map:eyeTex, color:0xd8f0a0, size:0.42, transparent:true, opacity:0.9, depthWrite:false, sizeAttenuation:true}));
+  var mat = new THREE.PointsMaterial({map:eyeTex, color:0xd8f0a0, size:0.42, transparent:true, opacity:0.9, depthWrite:false, sizeAttenuation:true});
+  var p = new THREE.Points(g, mat);
   scene.add(p);
-  sw.pts=p; sw.pos=pos; sw.seed=seed; sw.taken=false;
+  sw.pts=p; sw.pos=pos; sw.seed=seed; sw.taken=false; sw.mat=mat;
   swarmPts.push(sw);
 });
 
@@ -400,43 +455,99 @@ MOONS.forEach(function(mz){
   var mid = (mz.a+mz.b)/2;
   var ms = new THREE.Sprite(new THREE.SpriteMaterial({map:moonTex, color:0xdceaff, transparent:true, opacity:0.9, depthWrite:false}));
   ms.scale.set(13,13,1); ms.position.set(centerX(mid), 30, -mid); scene.add(ms);
-  var pool = new THREE.Mesh(new THREE.CircleGeometry(8, 20),
-    new THREE.MeshBasicMaterial({map:glowTex('rgba(190,210,255,0.55)','rgba(140,170,230,0.0)'), transparent:true, opacity:0.34, depthWrite:false}));
+  regDawnFade(ms.material, 0.9);
+  var poolMat = new THREE.MeshBasicMaterial({map:glowTex('rgba(190,210,255,0.55)','rgba(140,170,230,0.0)'), transparent:true, opacity:0.34, depthWrite:false});
+  var pool = new THREE.Mesh(new THREE.CircleGeometry(8, 20), poolMat);
   pool.rotation.x = -Math.PI/2; pool.position.set(centerX(mid), 0.05, -mid); scene.add(pool);
+  regDawnFade(poolMat, 0.34);
 });
 
-/* ---------- pickups: lantern oil (on a stump) and salt caches (on a flat stone) ---------- */
+/* ---------- pickups: what it is, is what it looks like (the legibility law) ----------
+   Oil is a flask with a spout. Salt is a white pile spilling from its sack.
+   Iron is a horseshoe nailed to a tree, a spike driven by the stones. */
 var pickups = [];
+var ironMat = new THREE.MeshStandardMaterial({color:0x707880, metalness:0.85, roughness:0.42});
 function makeOil(d, lane){
   var grp = new THREE.Group();
   var stump = new THREE.Mesh(new THREE.CylinderGeometry(0.30,0.40,0.55,7), new THREE.MeshLambertMaterial({color:0x3a2c1c}));
   stump.position.y = 0.27; grp.add(stump);
-  var bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.11,0.34,6), new THREE.MeshLambertMaterial({color:0x1d2b18}));
-  bottle.position.y = 0.72; grp.add(bottle);
-  var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.05,0.14,6), new THREE.MeshLambertMaterial({color:0x0f180c}));
-  neck.position.y = 0.95; grp.add(neck);
+  /* a flask: round-bellied, necked, brass-capped, with a pouring spout */
+  var belly = new THREE.Mesh(new THREE.SphereGeometry(0.16, 9, 7), new THREE.MeshLambertMaterial({color:0x2e2013}));
+  belly.scale.set(1, 1.3, 1); belly.position.y = 0.76; grp.add(belly);
+  var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.07,0.16,6), new THREE.MeshLambertMaterial({color:0x241a10}));
+  neck.position.y = 0.99; grp.add(neck);
+  var cap = new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,0.05,6), new THREE.MeshLambertMaterial({color:0x9a7b46}));
+  cap.position.y = 1.09; grp.add(cap);
+  var spout = new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.03,0.22,5), new THREE.MeshLambertMaterial({color:0x9a7b46}));
+  spout.position.set(0.13, 0.97, 0); spout.rotation.z = -0.7; grp.add(spout);
   var glow = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex('rgba(255,190,90,1)','rgba(255,140,40,0.30)'), color:0xffc37a, transparent:true, depthWrite:false}));
-  glow.scale.set(1.7,1.7,1); glow.position.y = 0.85; grp.add(glow);
+  glow.scale.set(1.4,1.4,1); glow.position.y = 0.85; grp.add(glow);
   grp.position.set(trailXAt(d)+lane, 0, -d);
   scene.add(grp);
   pickups.push({kind:'oil', d:d, x:trailXAt(d)+lane, grp:grp, glow:glow, taken:false});
 }
 function makeSaltCache(d, lane){
   var grp = new THREE.Group();
-  var stone = new THREE.Mesh(rockGeo, new THREE.MeshLambertMaterial({color:0x232820, flatShading:true}));
-  stone.scale.set(1.5,0.5,1.5); stone.position.y = 0.08; grp.add(stone);
-  var pile = new THREE.Mesh(new THREE.ConeGeometry(0.30,0.26,8), new THREE.MeshLambertMaterial({color:0xe9e5d8}));
-  pile.position.y = 0.38; grp.add(pile);
+  var stone = new THREE.Mesh(rockGeo, new THREE.MeshLambertMaterial({color:0x2c3028, flatShading:true}));
+  stone.scale.set(1.6,0.55,1.6); stone.position.y = 0.08; grp.add(stone);
+  /* the salt itself: a white crystalline heap, spilling across the stone */
+  var spill = new THREE.Mesh(new THREE.CircleGeometry(0.52, 10), new THREE.MeshBasicMaterial({color:0xe8e4d4}));
+  spill.rotation.x = -Math.PI/2; spill.position.y = 0.335; grp.add(spill);
+  var pile = new THREE.Mesh(new THREE.ConeGeometry(0.34,0.30,9), new THREE.MeshLambertMaterial({color:0xf7f4ea}));
+  pile.position.y = 0.46; grp.add(pile);
+  for (var gi=0; gi<6; gi++){
+    var grain = new THREE.Mesh(new THREE.BoxGeometry(0.055,0.03,0.055), new THREE.MeshBasicMaterial({color:0xfbf8ef}));
+    grain.position.set((Math.random()-0.5)*0.85, 0.345, (Math.random()-0.5)*0.85);
+    grain.rotation.y = Math.random()*3; grp.add(grain);
+  }
+  /* its sack, slumped open beside the pile */
+  var sack = new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.24,0.30,7), new THREE.MeshLambertMaterial({color:0x4a3826}));
+  sack.position.set(0.52, 0.36, 0.18); sack.rotation.z = 0.35; grp.add(sack);
   var glow = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex('rgba(240,240,230,0.9)','rgba(200,200,190,0.22)'), color:0xf2f0e6, transparent:true, depthWrite:false}));
-  glow.scale.set(1.15,1.15,1); glow.position.y = 0.45; grp.add(glow);
+  glow.scale.set(0.8,0.8,1); glow.position.y = 0.45; grp.add(glow);
   grp.position.set(trailXAt(d)+lane, 0, -d);
   scene.add(grp);
   pickups.push({kind:'salt', d:d, x:trailXAt(d)+lane, grp:grp, glow:glow, taken:false});
 }
+function makeIronShoe(d, side){
+  var grp = new THREE.Group();
+  var tx = trailXAt(d) + side*2.7;
+  var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.20,0.30,5.2,6), new THREE.MeshLambertMaterial({color:0x2c2318}));
+  trunk.position.set(tx, 2.6, -d); grp.add(trunk);
+  var can = new THREE.Mesh(canGeo, new THREE.MeshLambertMaterial({color:0x1d2b1a, flatShading:true}));
+  can.position.set(tx, 5.4, -d); can.scale.set(1.5,1.4,1.5); grp.add(can);
+  /* a horseshoe, gap down, nailed to the trunk's face where the trail can see it */
+  var shoe = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.06, 6, 16, Math.PI*1.5), ironMat);
+  shoe.rotation.z = -Math.PI/4;
+  shoe.position.set(tx, 1.55, -d + 0.30);
+  grp.add(shoe);
+  var nail = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), ironMat);
+  nail.position.set(tx, 1.83, -d + 0.33); grp.add(nail);
+  scene.add(grp);
+  pickups.push({kind:'iron', d:d, x:tx, grp:grp, glow:null, taken:false, rd:2.4, rx:3.4,
+    hintText:'COLD IRON — A HORSESHOE OFF THE OAK'});
+}
+function makeIronSpike(d, side){
+  var grp = new THREE.Group();
+  var tx = trailXAt(d) + side*2.2;
+  var spike = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.055,0.78,6), ironMat);
+  spike.position.set(tx, 0.30, -d); spike.rotation.z = side*0.42; grp.add(spike);
+  var head = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,0.05,6), ironMat);
+  head.position.set(tx - side*0.16, 0.66, -d); head.rotation.z = side*0.42; grp.add(head);
+  var stone = new THREE.Mesh(rockGeo, new THREE.MeshLambertMaterial({color:0x2c3028, flatShading:true}));
+  stone.scale.set(1.1,0.6,1.1); stone.position.set(tx + side*0.55, 0.10, -d + 0.2); grp.add(stone);
+  scene.add(grp);
+  pickups.push({kind:'iron', d:d, x:tx, grp:grp, glow:null, taken:false, rd:2.4, rx:3.4,
+    hintText:'COLD IRON — A SPIKE BY THE STONES'});
+}
 makeOil(40, 0);            /* the teaching oil — dead centre, cannot be missed */
 makeOil(238, 0.7); makeOil(398, -0.7); makeOil(636, 0.6);
 makeOil(872, -0.6); makeOil(1048, 0.7); makeOil(1308, -0.5);
+makeSaltCache(275, 0.8);   /* salt in hand before the first blocker steps in */
 makeSaltCache(600, -0.8); makeSaltCache(1010, 0.8);
+makeIronShoe(580, 1);      /* after the first blocker ground — a spent piece can be replaced */
+makeIronSpike(884, -1);    /* by the stone row, before the third blocker */
+makeIronShoe(1065, -1);
 
 /* ---------- worked signs: a row of stones laid across the trail (a will was here) ---------- */
 function stoneRow(d){
@@ -454,16 +565,9 @@ stoneRow(600); stoneRow(890);
 /* ---------- blockers: what comes out of the woods and stands in the trail ---------- */
 var blockers = [];
 function makeBlocker(d, side){
-  var grp = new THREE.Group();
-  var cloak = new THREE.Mesh(new THREE.ConeGeometry(1.15, 3.6, 7), new THREE.MeshBasicMaterial({color:0x03050a}));
-  cloak.position.y = 1.8; grp.add(cloak);
-  var head = new THREE.Mesh(new THREE.SphereGeometry(0.40, 8, 6), new THREE.MeshBasicMaterial({color:0x03050a}));
-  head.position.y = 3.7; grp.add(head);
-  var eyes = [];
-  for (var i=-1;i<=1;i+=2){
-    var eye = new THREE.Sprite(new THREE.SpriteMaterial({map:eyeTex, color:0xffe9bb, transparent:true, opacity:0.95, depthWrite:false}));
-    eye.scale.set(0.16,0.16,1); eye.position.set(i*0.15, 3.76, 0.34); grp.add(eye); eyes.push(eye);
-  }
+  var f = makeFigure(1.22, new THREE.MeshBasicMaterial({color:0x03050a}), 0xffe9bb, 0.12, 0, 0.16);
+  var grp = f.grp;
+  for (var i=0;i<f.eyes.length;i++) regDawnFade(f.eyes[i].material, 0.95);
   /* two dead branches mounted high on the treeline side — these move wrong in sign two */
   var branches = new THREE.Group();
   var bmat = new THREE.MeshBasicMaterial({color:0x060806});
@@ -471,15 +575,16 @@ function makeBlocker(d, side){
   b1.rotation.z = 1.15; b1.position.set(0,0,0); branches.add(b1);
   var b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.07,2.6,5), bmat);
   b2.rotation.z = 1.75; b2.rotation.x = 0.4; b2.position.set(0.5,-0.4,0.2); branches.add(b2);
-  branches.position.set(side*3.4, 3.6, 0);
+  branches.position.set(side*3.4, 3.55, 0);
   grp.add(branches);
   var homeX = trailXAt(d) + side*6.5;
   grp.position.set(homeX, 0, -d);
   scene.add(grp);
-  blockers.push({d:d, side:side, grp:grp, branches:branches, eyes:eyes,
-    state:'dormant', phaseT:0, x:homeX, homeX:homeX, trailTarget:homeX, sink:0});
+  blockers.push({d:d, side:side, grp:grp, branches:branches, eyes:f.eyes,
+    state:'dormant', phaseT:0, x:homeX, homeX:homeX, trailTarget:homeX, sink:0,
+    reachT:0, pressT:0, versePressT:0, minLat:99});
 }
-makeBlocker(285, 1); makeBlocker(624, -1); makeBlocker(906, 1); makeBlocker(1242, -1);
+makeBlocker(320, 1); makeBlocker(624, -1); makeBlocker(906, 1); makeBlocker(1242, -1);
 
 /* ---------- hallucinations: shapes your own mind wears — they will not hold ----------
    Not apparitions and not lures. A hallucination dissolves if you look straight at it
@@ -490,31 +595,25 @@ makeBlocker(285, 1); makeBlocker(624, -1); makeBlocker(906, 1); makeBlocker(1242
    the lantern: it was never there, but the light pays. */
 var hallucinations = [];
 function makeHallucination(d, lat){
-  var grp = new THREE.Group();
-  var mats = [];
-  var cloakMat = new THREE.MeshBasicMaterial({color:0x0a0e16, transparent:true, opacity:0.88});
-  var cloak = new THREE.Mesh(new THREE.ConeGeometry(0.82, 3.5, 7), cloakMat);
-  cloak.position.y = 1.75; grp.add(cloak); mats.push(cloakMat);
-  var headMat = new THREE.MeshBasicMaterial({color:0x0a0e16, transparent:true, opacity:0.88});
-  var head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 8, 6), headMat);
-  head.position.y = 3.62; grp.add(head); mats.push(headMat);
-  var eyeGeo = [[-0.21, 3.66], [0.21, 3.78]]; /* too wide apart, and uneven — wrong */
-  for (var i=0;i<2;i++){
-    var em = new THREE.SpriteMaterial({map:eyeTex, color:0xe8eeff, transparent:true, opacity:0.9, depthWrite:false});
-    var eye = new THREE.Sprite(em);
-    eye.scale.set(0.15,0.15,1); eye.position.set(eyeGeo[i][0], eyeGeo[i][1], 0.3); grp.add(eye); mats.push(em);
-  }
+  var cloakMat = new THREE.MeshBasicMaterial({color:0x0a0e16, transparent:true, opacity:0.88, depthWrite:false});
+  var headMat = new THREE.MeshBasicMaterial({color:0x0a0e16, transparent:true, opacity:0.88, depthWrite:false});
+  /* the figure builder with the mind-stuff materials swapped in per part */
+  var f = makeFigure(1.1, cloakMat, 0xe8eeff, 0.21, 0.11, 0.15);
+  f.head.material = headMat;
+  var mats = [cloakMat, headMat];
+  for (var i=0;i<f.eyes.length;i++) mats.push(f.eyes[i].material);
   var hx = trailXAt(d) + lat;
-  grp.position.set(hx, 0, -d);
-  scene.add(grp);
-  hallucinations.push({d:d, x:hx, grp:grp, mats:mats, state:'dormant', gazeT:0, verseT:0, dissolveT:0});
+  f.grp.position.set(hx, 0, -d);
+  scene.add(f.grp);
+  hallucinations.push({d:d, x:hx, grp:f.grp, mats:mats, state:'dormant', gazeT:0, verseT:0, dissolveT:0, fray:0});
 }
+makeHallucination(255, 0);     /* the teaching shape — dead centre, in the gentle stretch */
 makeHallucination(712, 1.4);
 makeHallucination(1330, -1.4);
 
 /* ---------- dawn (the far light was dawn; getting out is waking) ---------- */
 var dawnT = 0;
-var NIGHT_FOG = new THREE.Color(0x0e1a11), DAWN_FOG = new THREE.Color(0x40301e);
+var NIGHT_FOG = new THREE.Color(0x12211a), DAWN_FOG = new THREE.Color(0xd8af76);
 var HEMI_NIGHT = new THREE.Color(0x39506b), HEMI_DAWN = new THREE.Color(0xffdfae);
 var MOON_NIGHT = new THREE.Color(0x8fb0d8), MOON_DAWN = new THREE.Color(0xffc98a);
 var birdOn = false, birdTO = null;
@@ -540,6 +639,83 @@ function scheduleBirds(){
   birdTO = setTimeout(scheduleBirds, 500 + Math.random()*1400);
 }
 
+/* ---------- the lantern pool: your light, visible on the ground around you ---------- */
+var poolMesh = new THREE.Mesh(new THREE.CircleGeometry(1, 26),
+  new THREE.MeshBasicMaterial({map:glowTex('rgba(255,176,92,0.85)','rgba(255,140,50,0.0)'), transparent:true, opacity:0.34, depthWrite:false, blending:THREE.AdditiveBlending}));
+poolMesh.rotation.x = -Math.PI/2; poolMesh.position.y = 0.045;
+scene.add(poolMesh);
+
+/* ---------- your shadow, thrown ahead on the trail — and sometimes a second one in it ---------- */
+var shadowTex = glowTex('rgba(0,0,0,0.9)','rgba(0,0,0,0.45)');
+function makeShadowBlob(w, l){
+  var m = new THREE.Mesh(new THREE.PlaneGeometry(w, l),
+    new THREE.MeshBasicMaterial({map:shadowTex, transparent:true, opacity:0, depthWrite:false}));
+  m.rotation.x = -Math.PI/2; m.position.y = 0.04; scene.add(m); return m;
+}
+var shadowMain = makeShadowBlob(1.15, 2.9);
+var shadowSecond = makeShadowBlob(1.0, 2.5);
+var shadowSecondX = 0;
+
+/* ---------- salt, thrown: a scatter of white grains over your shoulder ---------- */
+var SALT_GRAINS = 42;
+var saltPos = new Float32Array(SALT_GRAINS*3), saltVel = [];
+for (var sgi=0; sgi<SALT_GRAINS; sgi++){ saltVel.push([0,0,0]); saltPos[sgi*3+1] = -10; }
+var saltGeo = new THREE.BufferGeometry();
+saltGeo.setAttribute('position', new THREE.BufferAttribute(saltPos, 3));
+var saltPtsMat = new THREE.PointsMaterial({map:eyeTex, color:0xffffff, size:0.13, transparent:true, opacity:0, depthWrite:false});
+var saltPts = new THREE.Points(saltGeo, saltPtsMat);
+saltPts.frustumCulled = false;
+scene.add(saltPts);
+var saltBurstT = 0;
+function saltBurst(x, z){
+  saltBurstT = 0.7;
+  for (var i=0;i<SALT_GRAINS;i++){
+    saltPos[i*3] = x + (Math.random()-0.5)*0.5;
+    saltPos[i*3+1] = 1.25 + Math.random()*0.3;
+    saltPos[i*3+2] = z + Math.random()*0.3;
+    saltVel[i] = [(Math.random()-0.5)*2.4, 1.2+Math.random()*2.0, 2.2+Math.random()*3.2]; /* back, over the shoulder */
+  }
+  saltGeo.attributes.position.needsUpdate = true;
+}
+
+/* ---------- cold iron, spent: the piece itself, seen between you and the thing ---------- */
+var ironFlashGrp = new THREE.Group();
+var ironFlashShoe = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.065, 6, 16, Math.PI*1.5), ironMat);
+ironFlashShoe.rotation.z = -Math.PI/4;
+ironFlashGrp.add(ironFlashShoe);
+ironFlashGrp.visible = false;
+scene.add(ironFlashGrp);
+var ironFlashT = 0;
+
+/* ---------- the presence behind you: it is never in front of the camera,
+   so it is built from sound, shadow and one look back (see the glance) ---------- */
+var presenceFigReal = makeFigure(1.15, new THREE.MeshBasicMaterial({color:0x02040a}), 0xffe9bb, 0.12, 0, 0.15);
+presenceFigReal.grp.visible = false; scene.add(presenceFigReal.grp);
+var pHallucMats = [new THREE.MeshBasicMaterial({color:0x0a0e16, transparent:true, opacity:0.85, depthWrite:false}),
+                   new THREE.MeshBasicMaterial({color:0x0a0e16, transparent:true, opacity:0.85, depthWrite:false})];
+var presenceFigHalluc = makeFigure(1.2, pHallucMats[0], 0xe8eeff, 0.21, 0.11, 0.15);
+presenceFigHalluc.head.material = pHallucMats[1];
+pHallucMats.push(presenceFigHalluc.eyes[0].material, presenceFigHalluc.eyes[1].material);
+presenceFigHalluc.grp.visible = false; scene.add(presenceFigHalluc.grp);
+var presence = {active:false, kind:'', prox:0, trigger:0, glanced:false, verseT:0, endedBy:''};
+var PRESENCE_EVENTS = [
+  {d:120, kind:'halluc', teach:true},   /* the lesson: it comes apart when you look */
+  {d:480, kind:'real'},
+  {d:720, kind:'none'},                /* nothing there, and the sound gone — dreaded anyway */
+  {d:1010, kind:'real'},
+  {d:1265, kind:'halluc'}
+];
+var presenceIdx = 0, presenceFadeT = 0;
+var counters = {reach:0, grabs:0, ironSpends:0, pressStarts:0, pressEnd:'', verseRepel:0};
+var glanceT = 0, glanceCD = 0, glanceResolved = true, lastGlanceSeen = '';
+var windDuckT = 0, lastHeartGain = 0, nextBeat = 0, verseHoldT = 0;
+
+function endPresence(by){
+  presence.active = false; presence.endedBy = by; presence.prox = 0;
+  presenceFigReal.grp.visible = false;
+  if (by !== 'glance') presenceFigHalluc.grp.visible = false;
+}
+
 /* ---------- run state ---------- */
 var dist = parseFloat(Q.get('dist')||'0');
 var running = Q.get('auto')==='1';
@@ -555,6 +731,7 @@ var stumbles = 0, runTime = 0, curSpeed = 0;
 var drainActive = false, fireflyT = 0, ffCarry = 0;
 var flare = 0, stumbleT = 0, dipT = 0, shakeT = 0, saltCD = 0;
 var verseHeld = false, onWrong = false;
+var camXCache = 0;
 var taught = {};
 var hintEl = document.getElementById('hint');
 var paceEl = document.getElementById('pace');
@@ -574,24 +751,35 @@ function teach(key, txt, ms){ if (taught[key]) return; taught[key]=true; hint(tx
 
 /* ---------- input: drag / swipe / keys (as the test) ---------- */
 var dragging=false, lastX=0;
+var swipeX=0, swipeY=0, swipeT=0, swipeUsed=true;
 function px(e){ return (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX; }
-canvas.addEventListener('pointerdown', function(e){ dragging=true; lastX=e.clientX; });
+function py(e){ return (e.touches && e.touches[0]) ? e.touches[0].clientY : e.clientY; }
+function swipeCheck(x, y){
+  if (swipeUsed) return;
+  if (y - swipeY > 55 && performance.now() - swipeT < 450){ swipeUsed = true; tryGlance(); }
+}
+canvas.addEventListener('pointerdown', function(e){ dragging=true; lastX=e.clientX; swipeX=e.clientX; swipeY=e.clientY; swipeT=performance.now(); swipeUsed=false; });
 window.addEventListener('pointermove', function(e){
   if (!dragging) return;
   var dx = e.clientX - lastX; lastX = e.clientX;
+  swipeCheck(e.clientX, e.clientY);
+  if (glanceT>0) return; /* while you look back, your hands are off the steering */
   targetOffset += dx*0.022;
 });
 window.addEventListener('pointerup', function(){ dragging=false; });
-canvas.addEventListener('touchstart', function(e){ dragging=true; lastX=px(e); }, {passive:true});
+canvas.addEventListener('touchstart', function(e){ dragging=true; lastX=px(e); swipeX=px(e); swipeY=py(e); swipeT=performance.now(); swipeUsed=false; }, {passive:true});
 canvas.addEventListener('touchmove', function(e){
   if (!dragging) return;
-  var x = px(e); targetOffset += (x-lastX)*0.022; lastX = x;
+  var x = px(e); swipeCheck(x, py(e));
+  if (glanceT<=0) targetOffset += (x-lastX)*0.022;
+  lastX = x;
 }, {passive:true});
 canvas.addEventListener('touchend', function(){ dragging=false; });
 var keys = {};
 window.addEventListener('keydown', function(e){
   keys[e.key]=true;
   if (e.key==='v' || e.key==='V') verseHeld = true;
+  if (e.key==='ArrowDown' || e.key==='g' || e.key==='G'){ tryGlance(); e.preventDefault(); }
   if (e.key==='s' || e.key==='S' || e.key===' '){ useSalt(); if (e.key===' ') e.preventDefault(); }
 });
 window.addEventListener('keyup', function(e){
@@ -610,6 +798,7 @@ btnVerse.addEventListener('pointerleave', verseOff);
 
 /* ---------- audio: wind + footsteps + the small sounds of the work ---------- */
 var AC=null, windGain=null, verseOsc=null, verseGain=null;
+var stepPan=null, breathGain=null, stepPanFlip=1;
 function startAudio(){
   if (AC) return;
   try {
@@ -626,8 +815,33 @@ function startAudio(){
     verseGain = AC.createGain(); verseGain.gain.value = 0;
     verseOsc.connect(verseGain); vo2.connect(verseGain); verseGain.connect(AC.destination);
     verseOsc.start(); vo2.start();
+    /* the runner's own breath: looped noise through a band, gained by need */
+    var bsrc = AC.createBufferSource(); bsrc.buffer = buf; bsrc.loop = true; bsrc.playbackRate.value = 0.7;
+    var bf = AC.createBiquadFilter(); bf.type='bandpass'; bf.frequency.value = 550; bf.Q.value = 0.8;
+    breathGain = AC.createGain(); breathGain.gain.value = 0;
+    bsrc.connect(bf); bf.connect(breathGain); breathGain.connect(AC.destination); bsrc.start();
+    if (AC.createStereoPanner){ stepPan = AC.createStereoPanner(); stepPan.connect(AC.destination); }
   } catch(e){ AC = null; }
 }
+/* iOS unlock discipline: the context is created or resumed INSIDE the gesture,
+   a silent buffer is played through it, and every later touch re-resumes it
+   whenever it sits suspended or interrupted. Nothing is scheduled on a
+   context that has not reported 'running'. */
+function ensureAudio(){
+  startAudio();
+  if (!AC) return;
+  if (AC.state !== 'running'){
+    try {
+      var p = AC.resume();
+      var sb = AC.createBuffer(1, 1, 22050), ss = AC.createBufferSource();
+      ss.buffer = sb; ss.connect(AC.destination); ss.start(0);
+      if (p && p.catch) p.catch(function(){});
+    } catch(e){}
+  }
+}
+window.addEventListener('pointerdown', function(){ if (AC && AC.state!=='running') ensureAudio(); }, true);
+document.addEventListener('visibilitychange', function(){ if (!document.hidden && AC && AC.state!=='running') ensureAudio(); });
+function audioLive(){ return !!(AC && AC.state==='running'); }
 function setWind(v){ if (windGain && AC) windGain.gain.setTargetAtTime(v, AC.currentTime, 0.45); }
 function blip(f0, f1, dur, gain, type){
   if (!AC) return;
@@ -642,6 +856,28 @@ function blip(f0, f1, dur, gain, type){
   } catch(e){}
 }
 function stepThump(){ blip(72, 38, 0.11, 0.12); }
+/* the second set of steps: a half-beat behind yours, lower, duller, panned
+   off to one side then the other — behind your own head, never in front */
+function stepEcho(prox){
+  if (!audioLive()) return;
+  try {
+    var o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
+    o.type='sine'; f.type='lowpass'; f.frequency.value = 260;
+    o.frequency.setValueAtTime(60, AC.currentTime);
+    o.frequency.exponentialRampToValueAtTime(34, AC.currentTime+0.12);
+    g.gain.setValueAtTime(0.04 + 0.13*prox, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime+0.13);
+    o.connect(f); f.connect(g);
+    if (stepPan){ stepPan.pan.value = stepPanFlip*0.35; stepPanFlip *= -1; g.connect(stepPan); }
+    else g.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime+0.15);
+  } catch(e){}
+}
+function heartThump(prox){
+  lastHeartGain = 0.22*prox;
+  blip(56, 38, 0.13, lastHeartGain);
+  setTimeout(function(){ blip(50, 36, 0.11, 0.15*prox); }, 160);
+}
 function pickupSound(){ blip(620, 940, 0.16, 0.07); }
 function saltSound(){
   if (!AC) return;
@@ -664,12 +900,17 @@ function useSalt(){
   if (saltN<=0 || saltCD>0) return;
   saltN--; saltCD = 0.35; flare = 1;
   saltSound();
+  btnSalt.classList.remove('pulse'); /* the lesson is learned the first time it lands */
+  saltBurst(camXCache, -dist);       /* white grains, over your shoulder — where you threw them */
   for (var i=0;i<blockers.length;i++){
     var b = blockers[i];
-    if (Math.abs(b.d - dist) < 30 && (b.state==='sign1'||b.state==='sign2'||b.state==='ontrail'||b.state==='lunge')){
-      b.state = 'recoiled';
+    if (b.state==='press'){ b.state='gone'; counters.pressEnd='salt'; }
+    else if (Math.abs(b.d - dist) < 50 && (b.state==='sign1'||b.state==='sign2'||b.state==='ontrail'||b.state==='lunge'||b.state==='reach')){
+      b.state = 'recoiled'; b.grp.rotation.x = 0;
     }
   }
+  /* salt thrown back is also the answer to a real thing behind you */
+  if (presence.active && presence.kind==='real') endPresence('salt');
   /* spent light near a hallucination unmakes it — it was only ever mind-stuff */
   for (var h=0;h<hallucinations.length;h++){
     var hh = hallucinations[h];
@@ -686,8 +927,7 @@ var deadStatsEl = document.getElementById('deadStats');
 function fmtTime(s){ var m = Math.floor(s/60), r = Math.floor(s%60); return m + ':' + (r<10?'0':'') + r; }
 function begin(){
   if (running) return;
-  running = true; startAudio();
-  if (AC && AC.resume) AC.resume();
+  running = true; ensureAudio();
   startEl.style.display = 'none';
   hint('DRAG TO STEER', 2600);
 }
@@ -700,6 +940,7 @@ function die(){
 }
 function finishRun(){
   finished = true; verseHeld = false;
+  endPresence('out'); presenceFadeT = 0; presenceFigHalluc.grp.visible = false;
   endStatsEl.textContent = 'TIME ' + fmtTime(runTime) + ' · LIGHT LEFT ' + Math.round(light) + ' OF 100';
   /* dawn breaks before the words do: the woods go hushed, the light warms,
      birdsong comes back into the silence, and only then the veil fades in */
@@ -722,20 +963,43 @@ function resetRun(){
   for (var b2=0;b2<blockers.length;b2++){
     var b = blockers[b2];
     b.state='dormant'; b.phaseT=0; b.x=b.homeX; b.sink=0;
-    b.grp.visible = true; b.grp.position.set(b.homeX, 0, -b.d);
+    b.reachT=0; b.pressT=0; b.versePressT=0; b.minLat=99;
+    b.grp.visible = true; b.grp.position.set(b.homeX, 0, -b.d); b.grp.rotation.x = 0;
   }
+  presence.active=false; presence.kind=''; presence.prox=0; presence.verseT=0; presence.endedBy='';
+  presenceIdx=0; presenceFadeT=0;
+  presenceFigReal.grp.visible=false; presenceFigHalluc.grp.visible=false;
+  glanceT=0; glanceCD=0; glanceResolved=true; lastGlanceSeen='';
+  windDuckT=0; verseHoldT=0; saltBurstT=0; ironFlashT=0; ironFlashGrp.visible=false;
+  counters.reach=0; counters.grabs=0; counters.ironSpends=0; counters.pressStarts=0; counters.pressEnd=''; counters.verseRepel=0;
+  btnSalt.classList.remove('pulse'); btnVerse.classList.remove('pulse');
+  shadowSecond.material.opacity = 0; shadowMain.material.opacity = 0;
   taught = {};
+  /* THE WORLD ITSELF, rewound. The segments recycle one-way as you run —
+     left alone, a restart at dist 0 finds them all a thousand metres ahead
+     and the opening is rocks and void (this was Nick's run-again frame).
+     Every segment goes back to its first layout, trees replanted. */
+  for (var rsi=0; rsi<segments.length; rsi++){
+    segments[rsi].start = segments[rsi].slotIndex*SEG_LEN;
+    layoutSegment(segments[rsi], true);
+  }
+  /* and everything sunrise faded comes back with the night */
+  for (var dfr=0; dfr<dawnFadeMats.length; dfr++)
+    dawnFadeMats[dfr].opacity = dawnFadeMats[dfr].userData.dawnBase;
+  sunDisc.position.y = 2.2; sunDisc.scale.set(1,1,1);
   for (var h2=0; h2<hallucinations.length; h2++){
     var hh2 = hallucinations[h2];
-    hh2.state='dormant'; hh2.gazeT=0; hh2.verseT=0; hh2.dissolveT=0; hh2.by='';
+    hh2.state='dormant'; hh2.gazeT=0; hh2.verseT=0; hh2.dissolveT=0; hh2.by=''; hh2.fray=0;
     hh2.grp.visible = true; hh2.grp.scale.set(1,1,1);
+    hh2.grp.position.set(hh2.x, 0, -hh2.d);
     for (var mi=0; mi<hh2.mats.length; mi++) hh2.mats[mi].opacity = (mi<2 ? 0.88 : 0.9);
   }
-  dawnT = 0; birdOn = false;
+  dawnT = 0; dawnEase = 0; birdOn = false;
   if (birdTO){ clearTimeout(birdTO); birdTO = null; }
-  FOGC.copy(NIGHT_FOG); scene.fog.density = 0.019;
-  hemi.color.copy(HEMI_NIGHT); moon.color.copy(MOON_NIGHT); moon.intensity = 0.38;
-  renderer.toneMappingExposure = 1.0;
+  FOGC.copy(NIGHT_FOG); scene.fog.density = 0.016;
+  hemi.color.copy(HEMI_NIGHT); moon.color.copy(MOON_NIGHT); moon.intensity = 0.55;
+  renderer.toneMappingExposure = 1.1;
+  sunDisc.material.opacity = 0;
   endEl.style.opacity = 0;
   dead = false; finished = false;
   deadEl.style.display = 'none'; endEl.style.display = 'none';
@@ -744,10 +1008,37 @@ function resetRun(){
   hint('DRAG TO STEER', 2200);
 }
 startEl.addEventListener('click', begin);
-deadEl.addEventListener('click', function(){ startAudio(); resetRun(); });
-endEl.addEventListener('click', function(){ startAudio(); resetRun(); });
+startEl.addEventListener('pointerdown', begin);
+deadEl.addEventListener('click', function(){ ensureAudio(); resetRun(); });
+endEl.addEventListener('click', function(){ ensureAudio(); resetRun(); });
 if (running) startEl.style.display = 'none';
 canvas.addEventListener('pointerdown', function(){ if (!running && Q.get('auto')!=='1') begin(); });
+
+/* ---------- THE GLANCE: a heartbeat looking back, then the run takes you again ---------- */
+function tryGlance(){
+  if (!running || finished || dead || freeze) return;
+  if (glanceT>0 || glanceCD>0) return;
+  glanceT = 0.0001; glanceCD = 2.6; glanceResolved = false;
+}
+function glanceCurve(gt){
+  if (gt<0.20) return gt/0.20;
+  if (gt>0.50) return Math.max(0, (0.75-gt)/0.25);
+  return 1;
+}
+function resolveGlance(){
+  if (!presence.active){ lastGlanceSeen = 'nothing'; return; }
+  lastGlanceSeen = presence.kind;
+  if (presence.kind==='halluc'){
+    /* you looked at it, and it could not hold — the tell, learned by use */
+    presenceFadeT = 0.35;
+    endPresence('glance');
+  } else if (presence.kind==='real'){
+    presence.glanced = true; /* seen, it presses less — knowledge is a kind of light */
+  } else if (presence.kind==='none'){
+    windDuckT = 2.2; /* nothing there, and the sound gone out of the world */
+    endPresence('glance');
+  }
+}
 
 /* ---------- harness handle (verification only) ---------- */
 window.__RTH = {
@@ -757,12 +1048,33 @@ window.__RTH = {
       runTime:runTime, offset:offset, branchShift:branchShift,
       forks: FORKS.map(function(f){ return f.chosen; }),
       blockers: blockers.map(function(b){ return b.state; }),
+      blockerX: blockers.map(function(b){ return Math.round(b.x*10)/10; }),
       halluc: hallucinations.map(function(h){ return h.state; }),
       hallucCause: hallucinations.map(function(h){ return h.by || ''; }),
+      hallucFray: hallucinations.map(function(h){ return Math.round(h.fray*100)/100; }),
       dawn: dawnT,
+      dawnInfo: { fog:'#'+FOGC.getHexString(), skyTop:'#'+skyUni.topColor.value.getHexString(),
+        skyBot:'#'+skyUni.botColor.value.getHexString(), sun:sunDisc.material.opacity,
+        sunPos:{x:Math.round(sunDisc.position.x*10)/10, y:Math.round(sunDisc.position.y*10)/10, z:Math.round(sunDisc.position.z)},
+        farPos:{x:Math.round(farGlow.position.x*10)/10, y:2.2, z:Math.round(farGlow.position.z)},
+        ff:Math.round(ffMat.opacity*100)/100, de:Math.round(dawnEase*100)/100 },
+      hint: hintEl.textContent,
+      taught: Object.keys(taught),
+      saltPulse: btnSalt.classList.contains('pulse'),
+      versePulse: btnVerse.classList.contains('pulse'),
+      saltBurst: saltBurstT>0,
+      ironFlash: ironFlashT>0,
+      counters: {reach:counters.reach, grabs:counters.grabs, ironSpends:counters.ironSpends,
+        pressStarts:counters.pressStarts, pressEnd:counters.pressEnd, verseRepel:counters.verseRepel},
+      presence: {active:presence.active, kind:presence.kind, prox:Math.round(presence.prox*100)/100,
+        glanced:presence.glanced, endedBy:presence.endedBy},
+      glance: {on:glanceT>0, seen:lastGlanceSeen},
+      shadow2: Math.round(shadowSecond.material.opacity*100)/100,
+      audio: {ctx: AC ? AC.state : 'none', wind: windGain ? Math.round(windGain.gain.value*1000)/1000 : 0,
+        heart: Math.round(lastHeartGain*1000)/1000},
       pickups: pickups.map(function(p){ return p.taken; }) };
   },
-  begin: begin, salt: useSalt, reset: resetRun,
+  begin: begin, salt: useSalt, reset: resetRun, glance: tryGlance,
   verse: function(on){ verseHeld = !!on; }
 };
 
@@ -788,9 +1100,20 @@ function frame(){
     curSpeed = sp;
     dist += sp*dt;
     bobT += dt*sp*1.35;
-    if (bobT - lastStep > Math.PI){ lastStep = bobT; stepThump(); }
-    if (keys['ArrowLeft']||keys['a']) targetOffset -= 14*dt;
-    if (keys['ArrowRight']||keys['d']) targetOffset += 14*dt;
+    if (bobT - lastStep > Math.PI){
+      lastStep = bobT; stepThump();
+      if (presence.active && presence.kind==='real') setTimeout(function(){ stepEcho(presence.prox); }, 150);
+    }
+    if (glanceCD>0) glanceCD -= dt;
+    if (glanceT>0){
+      glanceT += dt;
+      if (!glanceResolved && glanceCurve(glanceT)>=0.98){ glanceResolved = true; resolveGlance(); }
+      if (glanceT>=0.78) glanceT = 0;
+    }
+    if (glanceT<=0){
+      if (keys['ArrowLeft']||keys['a']) targetOffset -= 14*dt;
+      if (keys['ArrowRight']||keys['d']) targetOffset += 14*dt;
+    }
     if (stumbleT>0) stumbleT -= dt;
     if (dipT>0) dipT -= dt;
     if (shakeT>0) shakeT -= dt*1.4;
@@ -818,6 +1141,8 @@ function frame(){
     /* --- the light economy --- */
     if (!drainActive && (pickups[0].taken || dist>75)) drainActive = true;
     var deep = inDeep(dist), moonZ = inMoon(dist);
+    var anyPress = false;
+    for (var api=0; api<blockers.length; api++) if (blockers[api].state==='press') anyPress = true;
     if (verseHeld) light += 9*dt;
     if (moonZ){
       light += 6*dt;
@@ -826,11 +1151,22 @@ function frame(){
       var rate = 0.5 * (1 + 0.08*stumbles);
       if (deep) rate *= 1.65;
       if (onWrong) rate *= 2.0;
+      if (anyPress) rate *= 1.5; /* a thing you ignored walks behind you, and the dark deepens */
       if (fireflyT>0) rate *= 0.5;
       light -= rate*dt;
     }
+    /* a real presence behind presses on the light until it is answered */
+    if (presence.active && presence.kind==='real')
+      light -= 0.5 * presence.prox * (presence.glanced ? 0.5 : 1) * dt;
     if (deep) teach('deep', 'THE CANOPY CLOSES — THE DARK DRINKS FASTER HERE', 2400);
-    if (dist>352) teach('verse', 'HOLD THE VERSE — LIGHT FROM BREATH. IT COSTS YOUR PACE', 3000);
+    if (dist>352 && !taught.verse){
+      teach('verse', 'HOLD VERSE — SPEAK, AND SLOW. LIGHT FOR PACE', 3200);
+      btnVerse.classList.add('pulse');
+    }
+    if (verseHeld){
+      verseHoldT += dt;
+      if (verseHoldT>0.9) btnVerse.classList.remove('pulse'); /* spoken once, the lesson is kept */
+    }
     if (fireflyT>0) fireflyT -= dt;
     light = Math.min(100, light);
     if (light<=0){ light = 0; die(); }
@@ -840,16 +1176,20 @@ function frame(){
       var p = pickups[pi];
       if (p.taken) continue;
       var teach1 = (pi===0);
-      var rd = teach1?2.4:1.5, rx = teach1?2.6:1.7;
+      var rd = p.rd || (teach1?2.4:1.5), rx = p.rx || (teach1?2.6:1.7);
       if (Math.abs(dist-p.d)<rd && Math.abs(camX-p.x)<rx){
         p.taken = true; p.grp.visible = false; pickupSound();
         if (p.kind==='oil'){
           light = Math.min(100, light+35);
           if (teach1) hint('OIL — YOUR LIGHT IS YOUR LIFE. IT BURNS ON THIS', 2800);
           else hint('LANTERN OIL — THE FLAME STANDS UP', 1500);
-        } else {
+        } else if (p.kind==='salt') {
           saltN = Math.min(6, saltN+2);
-          hint('A SALT CACHE — TWO PINCHES MORE', 1700);
+          hint('SALT — A PILE OF IT, AND THE SACK IT SPILLED FROM. TWO PINCHES MORE', 1900);
+        } else if (p.kind==='iron') {
+          ironN = Math.min(4, ironN+1);
+          ironSound();
+          hint(p.hintText, 2200);
         }
       }
     }
@@ -862,15 +1202,39 @@ function frame(){
       }
     }
 
-    /* --- blockers: sound dies, branches move wrong, then it is in the trail --- */
-    var anyScare = false;
+    /* --- blockers: sound dies, branches move wrong, then it is in the trail ---
+       The consequence law: a real thing ACTS. Reach it unanswered and it reaches
+       for you; pass it close and it follows; salt and verse stop specific things
+       mid-motion, where you can see them stop. */
+    function resolveGrab(b){
+      if (ironN>0){
+        /* the reach FAILS on iron — and you see the piece that stops it */
+        ironN--; counters.ironSpends++; dipT = 0.6; ironSound();
+        ironFlashGrp.position.set((camX + b.x)/2, 1.6, -dist - 2.2);
+        ironFlashGrp.visible = true; ironFlashT = 0.65;
+        flashEl.style.transition='none'; flashEl.style.opacity = 0.55;
+        requestAnimationFrame(function(){ flashEl.style.transition='opacity .5s'; flashEl.style.opacity = 0; });
+        hint('COLD IRON — IT LETS GO. THE PIECE IS SPENT', 2200);
+        b.state='recoiled'; b.grp.rotation.x = 0;
+      } else {
+        counters.grabs++;
+        light -= 18; stumbles++; stumbleT = 1.2; shakeT = 1; stumbleSound();
+        hint('IT HAS YOU — THE LIGHT GUTTERS', 2000);
+        b.state='gone';
+        if (light<=0){ light = 0; die(); }
+      }
+    }
     for (var bi=0; bi<blockers.length; bi++){
       var b = blockers[bi];
       if (b.state==='dormant' && b.d-dist<48 && b.d-dist>0){
-        b.state='sign1'; b.phaseT=0; setWind(0.003);
-        if (bi===0) teach('stir', 'THE WOODS GO QUIET — SOMETHING STIRS', 2400);
+        b.state='sign1'; b.phaseT=0;
+        if (bi===0){
+          teach('salt', 'THE WOODS GO QUIET — TAP SALT, THROW IT BACK', 3400);
+          btnSalt.classList.add('pulse');
+        } else {
+          teach('stir', 'THE WOODS GO QUIET — SOMETHING STIRS', 2400);
+        }
       }
-      if (b.state==='sign1' || b.state==='sign2' || b.state==='ontrail' || b.state==='lunge') anyScare = true;
       if (b.state==='sign1'){
         b.phaseT += dt;
         if (b.phaseT>1.1){ b.state='sign2'; b.phaseT=0; creakSound(); }
@@ -878,32 +1242,50 @@ function frame(){
         b.phaseT += dt;
         b.branches.rotation.z = Math.sin(t*38)*0.09*(1-b.phaseT/1.2);
         if (b.phaseT>1.2){
-          b.state='ontrail'; b.phaseT=0; b.branches.rotation.z = 0;
+          b.state='ontrail'; b.phaseT=0; b.branches.rotation.z = 0; b.minLat = 99;
           b.trailTarget = trailXAt(b.d) + Math.max(-1.2, Math.min(1.2, offset))*0.55;
-          if (bi===0) teach('salt', 'IT IS IN THE TRAIL — TAP SALT, OR STEER WIDE', 2600);
         }
-      } else if (b.state==='ontrail' || b.state==='lunge'){
-        var glide = b.state==='lunge' ? 5.2 : 3.2;
-        var dx = b.trailTarget - b.x;
-        b.x += Math.max(-glide*dt, Math.min(glide*dt, dx));
-        b.grp.position.x = b.x;
-        if (b.state==='ontrail' && b.d-dist<10) b.state='lunge';
-        if (Math.abs(dist-b.d)<1.3 && Math.abs(camX-b.x)<1.05){
-          /* it has your arm — iron answers, or the dark does */
-          b.state='gone';
-          if (ironN>0){
-            ironN--; dipT = 0.6; ironSound();
-            flashEl.style.transition='none'; flashEl.style.opacity = 0.55;
-            requestAnimationFrame(function(){ flashEl.style.transition='opacity .5s'; flashEl.style.opacity = 0; });
-            hint('COLD IRON — IT LETS GO. THE PIECE IS SPENT', 2200);
-          } else {
-            light -= 18; stumbles++; stumbleT = 1.2; shakeT = 1; stumbleSound();
-            hint('IT HAS YOU — THE LIGHT GUTTERS', 2000);
-            if (light<=0){ light = 0; die(); }
-          }
-        } else if (dist > b.d+6){
-          b.state='gone';
+      } else if (b.state==='ontrail' || b.state==='lunge' || b.state==='reach'){
+        var latNow = Math.abs(camX - b.x);
+        if (latNow < b.minLat) b.minLat = latNow;
+        if (verseHeld && b.d-dist<26 && b.d-dist>0){
+          /* the spoken verse pushes its approach back, step by step */
+          var vdx = b.homeX - b.x;
+          b.x += Math.max(-3*dt, Math.min(3*dt, vdx));
+          b.grp.position.x = b.x;
+          if (Math.abs(vdx)<0.4){ b.state='recoiled'; counters.verseRepel++; }
+        } else if (b.state==='reach'){
+          b.reachT += dt;
+          b.grp.rotation.x = 0.16*Math.sin(Math.min(1, b.reachT/0.5)*Math.PI/2); /* it leans in, reaching */
+          var rdx = b.trailTarget - b.x;
+          b.x += Math.max(-6.5*dt, Math.min(6.5*dt, rdx));
+          b.grp.position.x = b.x;
+          if (Math.abs(dist-b.d)<1.3 && latNow<1.05) resolveGrab(b);
+          else if (b.reachT>0.9){ b.state='lunge'; b.grp.rotation.x = 0; }
+        } else {
+          var glide = b.state==='lunge' ? 5.2 : 3.2;
+          var dx = b.trailTarget - b.x;
+          b.x += Math.max(-glide*dt, Math.min(glide*dt, dx));
+          b.grp.position.x = b.x;
+          if (b.state==='ontrail' && b.d-dist<10) b.state='lunge';
+          if (b.d-dist<7 && b.d-dist>0){ b.state='reach'; b.reachT=0; counters.reach++; creakSound(); }
+          else if (Math.abs(dist-b.d)<1.3 && latNow<1.05) resolveGrab(b);
         }
+        if ((b.state==='ontrail'||b.state==='lunge'||b.state==='reach') && dist > b.d+2.5){
+          /* you are past it. Close, and unanswered, is not free: it follows. */
+          if (b.minLat < 3.2){ b.state='press'; b.pressT=0; b.versePressT=0; counters.pressStarts++; b.grp.rotation.x = 0; }
+          else b.state='gone';
+        }
+      } else if (b.state==='press'){
+        b.pressT += dt;
+        b.grp.position.z = -(dist - 13);
+        b.grp.position.x += (camX - b.grp.position.x)*Math.min(1, dt*2);
+        b.x = b.grp.position.x;
+        if (verseHeld){
+          b.versePressT += dt;
+          if (b.versePressT>1.2){ b.state='gone'; counters.pressEnd='verse'; }
+        }
+        if (b.state==='press' && (b.pressT>10 || dist-b.d>62)){ b.state='gone'; counters.pressEnd='distance'; }
       } else if (b.state==='recoiled'){
         var dx2 = b.homeX - b.x;
         b.x += Math.max(-6*dt, Math.min(6*dt, dx2));
@@ -921,12 +1303,26 @@ function frame(){
       if (hh.state==='dormant' && hdz<42 && hdz>0){
         hh.state='manifest';
         blip(330, 262, 0.5, 0.045, 'sine'); /* a wrong note — the wind does NOT die for these */
-        teach('dream', 'A SHAPE THAT WEARS SOMEONE — IT WILL NOT HOLD YOUR EYE', 2800);
+        teach('dream', 'SOME THINGS WON’T HOLD — LOOK AT IT', 3200);
       } else if (hh.state==='manifest'){
-        for (var hm=0; hm<hh.mats.length; hm++) hh.mats[hm].opacity = (hm<2?0.84:0.86) + Math.sin(t*7+hh.d)*0.11;
-        hh.grp.scale.x = 1 + Math.sin(t*2.3+hh.d)*0.045;
+        /* THE TELL, readable before any decision is forced: its edges fray from
+           the moment it spawns, the lantern's light goes THROUGH it (it thins
+           as you near, and writes no depth — glows show behind it), and the
+           moment your gaze centres on it the fraying visibly hurries.
+           A real thing does the opposite on every axis: solid, opaque, still. */
         var ang = Math.atan2(Math.abs(hdx), Math.max(1, hdz));
-        if (hdz>4.5 && ang<0.30) hh.gazeT += dt; else hh.gazeT = Math.max(0, hh.gazeT - dt*1.6);
+        var gazing = (hdz>4.5 && ang<0.30);
+        hh.fray += ((gazing?1:0.45) - hh.fray)*Math.min(1, dt*6);
+        var thin = Math.min(1, Math.max(0.30, 1 - (hdz-6)/38));   /* nearer = more light through it */
+        var baseOp = 0.92 - 0.38*thin;
+        var flick = Math.sin(t*(7 + hh.fray*15) + hh.d)*(0.05 + hh.fray*0.11);
+        for (var hm=0; hm<hh.mats.length; hm++) hh.mats[hm].opacity = (hm<2 ? baseOp : baseOp+0.03) + flick;
+        var jAmp = 0.02 + hh.fray*0.085;
+        hh.grp.position.x = hh.x + Math.sin(t*37 + hh.d)*jAmp;
+        hh.grp.position.z = -hh.d + Math.cos(t*29 + hh.d)*jAmp*0.6;
+        hh.grp.scale.x = 1 + Math.sin(t*(2.3 + hh.fray*3.2) + hh.d)*(0.04 + hh.fray*0.05);
+        hh.grp.scale.z = 1 + Math.cos(t*(2.0 + hh.fray*2.7) + hh.d)*(0.04 + hh.fray*0.05);
+        if (gazing) hh.gazeT += dt; else hh.gazeT = Math.max(0, hh.gazeT - dt*1.6);
         if (verseHeld && hdz<22 && hdz>0) hh.verseT += dt; else hh.verseT = Math.max(0, hh.verseT - dt);
         if (hh.gazeT>0.9 || hh.verseT>0.6){ hh.state='dissolving'; hh.dissolveT=0; hh.by = hh.gazeT>0.9 ? 'gaze' : 'verse'; blip(880, 1310, 0.35, 0.05); }
         else if (hdz<1.6 && Math.abs(hdx)<1.3){
@@ -944,13 +1340,111 @@ function frame(){
         if (hh.dissolveT>=0.7){ hh.state='gone'; hh.grp.visible = false; }
       }
     }
-    if (!anyScare && running && !dead) setWind(0.05);
+    /* --- the presence behind you: it gathers, it presses, it can be answered --- */
+    if (!presence.active && presenceIdx<PRESENCE_EVENTS.length && dist>=PRESENCE_EVENTS[presenceIdx].d){
+      var ev = PRESENCE_EVENTS[presenceIdx++];
+      presence.active = true; presence.kind = ev.kind; presence.trigger = ev.d;
+      presence.prox = 0; presence.glanced = false; presence.verseT = 0; presence.teach = !!ev.teach;
+    }
+    if (presence.active){
+      var pTarget = presence.kind==='none' ? 0.3 : 0.85;
+      presence.prox = Math.min(pTarget, presence.prox + dt*0.11);
+      if (presence.teach && presence.prox>0.35) teach('glance', 'SOMETHING IS BEHIND YOU — SWIPE DOWN TO LOOK', 3400);
+      if (presence.kind==='real' && verseHeld){
+        presence.prox -= dt*0.5;
+        if (presence.prox<=0.02) endPresence('verse');
+      }
+      if (presence.active && dist > presence.trigger + 85) endPresence('outrun');
+    }
 
     if (dist >= ROUTE_END-6) finishRun();
   }
 
   /* verse drone follows the hold */
   if (verseGain && AC) verseGain.gain.setTargetAtTime(verseHeld && running && !dead && !finished ? 0.045 : 0, AC.currentTime, 0.08);
+
+  /* wind discipline, computed every frame from the world's state:
+     a scare kills it (rule one), a glance at nothing kills it harder,
+     dawn hushes it, death stills it */
+  var anyScareNow = false;
+  for (var asi=0; asi<blockers.length; asi++){
+    var as = blockers[asi].state;
+    if (as==='sign1'||as==='sign2'||as==='ontrail'||as==='lunge'||as==='reach') anyScareNow = true;
+  }
+  if (windDuckT>0) windDuckT -= dt;
+  var windWant = 0.05;
+  if (dead) windWant = 0.002;
+  else if (finished) windWant = 0.004;
+  else if (windDuckT>0) windWant = 0.0012;
+  else if (anyScareNow) windWant = 0.003;
+  setWind(windWant);
+
+  /* the body channels: heartbeat and breath ride on how close the presence is */
+  if (AC && breathGain){
+    var bWant = 0;
+    if (running && !dead && !finished){
+      if (presence.active && presence.kind==='real')
+        bWant = presence.prox*0.055*(0.5+0.5*Math.sin(t*1.7)) * (presence.prox>0.72 ? (0.7+0.6*Math.max(0,Math.sin(t*7.3))) : 1);
+      else if (verseHeld) bWant = 0.045;
+    }
+    breathGain.gain.setTargetAtTime(bWant, AC.currentTime, 0.15);
+  }
+  if (presence.active && presence.kind==='real' && presence.prox>0.32 && running && !dead && !finished){
+    if (t > nextBeat){ nextBeat = t + (1.08 - 0.5*presence.prox); heartThump(presence.prox); }
+  } else lastHeartGain = Math.max(0, lastHeartGain - dt*0.2);
+
+  /* salt grains: thrown back, arcing, gone */
+  if (saltBurstT>0){
+    saltBurstT -= dt;
+    for (var sbi=0; sbi<SALT_GRAINS; sbi++){
+      saltVel[sbi][1] -= 6*dt;
+      saltPos[sbi*3] += saltVel[sbi][0]*dt;
+      saltPos[sbi*3+1] += saltVel[sbi][1]*dt;
+      saltPos[sbi*3+2] += saltVel[sbi][2]*dt;
+      if (saltPos[sbi*3+1] < 0.03){ saltPos[sbi*3+1] = 0.03; saltVel[sbi][1] = 0; }
+    }
+    saltGeo.attributes.position.needsUpdate = true;
+    saltPtsMat.opacity = Math.max(0, saltBurstT/0.7)*0.95;
+  } else saltPtsMat.opacity = 0;
+
+  /* the spent iron piece hangs in the air a moment, then is gone */
+  if (ironFlashT>0){
+    ironFlashT -= dt;
+    var ifs = 1 + (0.65-ironFlashT)*0.8;
+    ironFlashGrp.scale.set(ifs, ifs, ifs);
+    ironFlashGrp.rotation.y = t*2.2;
+    if (ironFlashT<=0) ironFlashGrp.visible = false;
+  }
+
+  /* the presence, embodied only where a look back can find it */
+  if (presence.active && presence.kind==='real'){
+    presenceFigReal.grp.visible = true;
+    presenceFigReal.grp.position.set(camX + Math.sin(t*0.7)*0.4, 0, -dist + (17 - 10*presence.prox));
+    presenceFigReal.grp.rotation.z = Math.sin(t*0.9)*0.02;
+  } else presenceFigReal.grp.visible = false;
+  if (presenceFadeT>0){
+    presenceFadeT -= dt;
+    var pfk = Math.max(0, presenceFadeT/0.35);
+    for (var pfm=0; pfm<pHallucMats.length; pfm++) pHallucMats[pfm].opacity = (pfm<2?0.85:0.9)*pfk;
+    if (presenceFadeT<=0) presenceFigHalluc.grp.visible = false;
+  } else if (presence.active && presence.kind==='halluc'){
+    presenceFigHalluc.grp.visible = true;
+    presenceFigHalluc.grp.position.set(camX + Math.sin(t*31)*0.05, 0, -dist + (16 - 8*presence.prox));
+    for (var phm=0; phm<pHallucMats.length; phm++) pHallucMats[phm].opacity = (phm<2?0.82:0.87) + Math.sin(t*9)*0.10;
+  } else presenceFigHalluc.grp.visible = false;
+
+  /* your shadow ahead on the trail; a second one inside it when something is near,
+     and your own shadow running a half-beat late when the woods are empty-wrong */
+  shadowMain.material.opacity += ((running && !dead ? 0.40 : 0) - shadowMain.material.opacity)*Math.min(1, dt*3);
+  if (presence.active && presence.kind==='none'){
+    shadowMain.position.x += (camX - shadowMain.position.x)*Math.min(1, dt*2.2); /* late */
+  } else shadowMain.position.x = camX;
+  shadowMain.position.z = -dist - 3.4;
+  var sh2Target = (presence.active && presence.kind!=='none' && presence.prox>0.3) ? 0.36 : 0;
+  shadowSecond.material.opacity += (sh2Target - shadowSecond.material.opacity)*Math.min(1, dt*2.5);
+  shadowSecondX += (camX + 0.38 - shadowSecondX)*Math.min(1, dt*2.2); /* it keeps up a half-beat late */
+  shadowSecond.position.x = shadowSecondX;
+  shadowSecond.position.z = -dist - 3.9;
   ffCarry += (((fireflyT>0)?1:0) - ffCarry)*Math.min(1, dt*2.5);
 
   /* recycle segments & rocks (every frame, independent of run state) */
@@ -962,27 +1456,45 @@ function frame(){
   }
   /* camera on the centreline */
   var cx = centerX(dist);
+  camXCache = camX;
   var bobY = Math.sin(bobT*2)*0.045, bobX = Math.sin(bobT)*0.03;
   var shX = shakeT>0 ? (Math.random()-0.5)*0.10*shakeT : 0;
   camera.position.set(camX + bobX + shX, 1.68 + bobY, -dist);
   var ahead = dist + 13;
   var lookX = centerX(ahead) + branchShift + offset*0.65;
-  camera.lookAt(lookX, 1.5 + bobY*0.5 + Math.sin(t*0.31)*0.05, -ahead);
+  var lookY = 1.5 + bobY*0.5 + Math.sin(t*0.31)*0.05;
+  var gNow = glanceT>0 ? glanceCurve(glanceT) : 0;
+  var lx = lookX + (camX - lookX)*gNow, ly = lookY + (1.55 - lookY)*gNow, lz = -ahead + (26)*gNow;
+  camera.lookAt(lx, ly, lz);
   steerLean += (((offset-targetOffset)*-0.012 + centerSlope(dist)*-0.35) - steerLean)*0.08;
-  camera.rotation.z += steerLean + Math.sin(bobT)*0.006 + Math.sin(t*0.23)*0.008 + (shakeT>0 ? (Math.random()-0.5)*0.02*shakeT : 0);
-  /* lantern rides just ahead of your chest; its reach is your light */
-  lantern.position.set(camX, 1.5+bobY, -dist-1.2);
-  var flick = Math.sin(t*11)*0.05 + Math.sin(t*23.7)*0.04;
-  lantern.intensity = (0.8 + light*0.008 + flare*1.1 + (verseHeld?0.45:0)) * (1+flick);
-  lantern.distance = 15 + light*0.30 + flare*9;
-  /* fog + moonlight floor: the dark deepens, but never to a void */
-  var fogT = 0.019;
-  if (inDeep(dist)) fogT = 0.030;
-  if (onWrong) fogT = Math.max(fogT, 0.026);
-  if (inMoon(dist)) fogT = 0.0155;
+  camera.rotation.z += steerLean*(1-gNow) + Math.sin(bobT)*0.006 + Math.sin(t*0.23)*0.008 + (shakeT>0 ? (Math.random()-0.5)*0.02*shakeT : 0);
+  /* the sky dome rides with you */
+  skyDome.position.set(camX, 0, -dist);
+  /* lantern rides just ahead of your chest; its reach is your light.
+     A presence behind makes the flame gutter and lean — air moving from behind —
+     and the closer it gets, the less steady the light. */
+  var gutter = (presence.active && presence.kind==='real') ? presence.prox : 0;
+  lantern.position.set(camX, 1.5+bobY, -dist-1.2 + gutter*0.55);
+  var flick = Math.sin(t*11)*(0.05 + gutter*0.30) + Math.sin(t*23.7)*(0.04 + gutter*0.22) + Math.sin(t*41.3)*gutter*0.12;
+  lantern.intensity = (1.05 + light*0.010 + flare*1.1 + (verseHeld?0.45:0)) * (1+flick);
+  lantern.distance = 18 + light*0.34 + flare*9;
+  /* the pool your light casts on the ground — always there, always readable */
+  poolMesh.position.x = camX; poolMesh.position.z = -dist + 0.4;
+  var poolS = 7.5 + light*0.06 + flare*3;
+  poolMesh.scale.set(poolS, poolS, 1);
+  poolMesh.material.opacity = 0.36 + flare*0.15;
+  /* fog + moonlight floor: the dark deepens in the vignette and the distance,
+     but the floor itself reads — shapes, trail and ground, never a void */
+  var pressNow = false;
+  for (var pni=0; pni<blockers.length; pni++) if (blockers[pni].state==='press') pressNow = true;
+  var fogT = 0.016;
+  if (inDeep(dist)) fogT = 0.026;
+  if (onWrong) fogT = Math.max(fogT, 0.023);
+  if (inMoon(dist)) fogT = 0.0135;
+  if (pressNow) fogT += 0.004;
   fogT *= (1 + Math.sin(t*0.55)*0.07); /* the fog breathes — slow, like something sleeping */
-  scene.fog.density += (fogT - scene.fog.density)*Math.min(1, dt*1.6);
-  var hemiT = inMoon(dist) ? 0.68 : (inDeep(dist) ? 0.37 : 0.5);
+  if (dawnT===0) scene.fog.density += (fogT - scene.fog.density)*Math.min(1, dt*1.6);
+  var hemiT = inMoon(dist) ? 0.85 : (inDeep(dist) ? 0.52 : 0.78);
   hemi.intensity += (hemiT - hemi.intensity)*Math.min(1, dt*1.6);
   darkveilEl.style.opacity = light<62 ? ((62-light)/62*0.60).toFixed(3) : 0;
   /* far light swells as you close in; it breathes — the false ones only blink */
@@ -996,21 +1508,38 @@ function frame(){
     fl.lure.material.opacity = blink ? 0.2 : 0.92;
     fl.grp.rotation.y = Math.atan2(camX - fl.grp.position.x, fl.d - dist);
   }
-  /* dawn, once you're out: the whole frame warms and the far light becomes the sun */
+  /* dawn, once you're out: not a wash — a scene change. The sky ahead lightens
+     in a gradient (deep blue high, pale gold low), the fog follows the sky,
+     the sun rises exactly where the far light stood, the trees ahead stand
+     silhouetted against it, and the night's dot-sprites — fireflies, eyes,
+     the false lures — do not survive sunrise. */
   if (dawnT>0 && dawnT<1) dawnT = Math.min(1, dawnT + dt/4.5);
   if (dawnT>0){
     var de = dawnT*dawnT*(3-2*dawnT);
+    dawnEase = de;
     FOGC.copy(NIGHT_FOG).lerp(DAWN_FOG, de);
-    hemi.intensity += (1.02 - hemi.intensity)*Math.min(1, dt*1.2);
+    scene.fog.density = 0.016*(1-de) + 0.010*de;
+    skyUni.topColor.value.copy(SKY_TOP_NIGHT).lerp(SKY_TOP_DAWN, de);
+    skyUni.botColor.value.copy(SKY_BOT_NIGHT).lerp(SKY_BOT_DAWN, de);
+    hemi.intensity += (1.15 - hemi.intensity)*Math.min(1, dt*1.2);
     hemi.color.copy(HEMI_NIGHT).lerp(HEMI_DAWN, de);
-    moon.intensity = 0.38 + 0.4*de;
+    moon.intensity = 0.55 + 0.5*de;
     moon.color.copy(MOON_NIGHT).lerp(MOON_DAWN, de);
-    renderer.toneMappingExposure = 1 + 0.13*de;
+    renderer.toneMappingExposure = 1.1 + 0.22*de;
     var dsc = fs + de*30;
     farGlow.scale.set(dsc, dsc, 1);
     farGlow.material.opacity = 0.75 + 0.25*de;
+    sunDisc.material.opacity = de;
+    sunDisc.position.y = 2.2 + de*9;
+    var sunS = 1 + de*1.8;
+    sunDisc.scale.set(sunS, sunS, 1);
+    for (var dfi=0; dfi<dawnFadeMats.length; dfi++)
+      dawnFadeMats[dfi].opacity = dawnFadeMats[dfi].userData.dawnBase * (1-de);
   } else {
-    renderer.toneMappingExposure = 1 + Math.sin(t*0.5)*0.03; /* the frame itself breathes a little */
+    dawnEase = 0;
+    skyUni.topColor.value.copy(SKY_TOP_NIGHT);
+    skyUni.botColor.value.copy(SKY_BOT_NIGHT);
+    renderer.toneMappingExposure = 1.1 + Math.sin(t*0.5)*0.03; /* the frame itself breathes a little */
   }
   /* watchers turn their heads to you as you pass */
   for (var wai=0; wai<watchers.length; wai++){
@@ -1020,14 +1549,17 @@ function frame(){
   /* pickup glows breathe */
   for (var pg=0; pg<pickups.length; pg++){
     var pk = pickups[pg];
-    if (!pk.taken){ var gs = (pk.kind==='oil'?1.7:1.15) * (1 + Math.sin(t*3+pg*1.3)*0.13); pk.glow.scale.set(gs, gs, 1); }
+    if (!pk.taken && pk.glow){ var gs = (pk.kind==='oil'?1.4:0.8) * (1 + Math.sin(t*3+pg*1.3)*0.13); pk.glow.scale.set(gs, gs, 1); }
   }
-  /* fireflies: ambient drift, or clustered on you while they carry your light */
+  /* fireflies: ambient drift, or clustered on you while they carry your light.
+     When something is behind you they scatter PAST you, fleeing it; at dawn they settle. */
+  var ffRush = (presence.active && presence.kind==='real') ? presence.prox : 0;
   for (var j=0;j<FF;j++){
     var sd = ffSeed[j];
     var ax = cx + Math.sin(t*0.24+sd)*7 + Math.sin(sd*7)*4;
     var ay = 0.7 + Math.sin(t*0.6+sd*3)*0.7 + (sd%1)*1.6;
-    var az = -(dist + ((sd*37)%70)) + Math.sin(t*0.4+sd)*2;
+    var rushOff = ffRush>0 ? ((sd*37 - t*9*(0.4+(sd%1)))%70 + 70)%70 : (sd*37)%70;
+    var az = -(dist + rushOff) + Math.sin(t*0.4+sd)*2;
     if (az > -dist+4) az -= 70;
     var kx = camX + Math.sin(t*1.3+sd*2)*2.3, ky = 1.3 + Math.sin(t*1.7+sd)*0.8, kz = -dist + Math.cos(t*1.1+sd)*2.3 - 0.5;
     ffPos[j*3]   = ax + (kx-ax)*ffCarry;
@@ -1035,11 +1567,12 @@ function frame(){
     ffPos[j*3+2] = az + (kz-az)*ffCarry;
   }
   ffGeo.attributes.position.needsUpdate = true;
-  ffMat.opacity = 0.55 + ffCarry*0.4;
-  /* swarm clouds drift in place */
+  ffMat.opacity = (0.55 + ffCarry*0.4) * (1 - dawnEase);
+  /* swarm clouds drift in place; at dawn they settle out of the sky */
   for (var swi=0; swi<SWARMS.length; swi++){
     var sww = SWARMS[swi];
     if (sww.taken) continue;
+    sww.mat.opacity = 0.9 * (1 - dawnEase);
     for (var qi=0; qi<26; qi++){
       var qd = sww.seed[qi];
       sww.pos[qi*3]   = trailXAt(sww.d) + Math.sin(t*0.7+qd)*2.4;
@@ -1063,7 +1596,9 @@ function frame(){
   var sl = 'SALT ×' + saltN;
   if (btnSalt.textContent !== sl) btnSalt.textContent = sl;
   btnSalt.style.opacity = saltN>0 ? 1 : 0.45;
-  camera.fov = 68 + Math.sin(t*0.4)*1.1; /* peripheral drift — the edges of sight won't sit still */
+  /* peripheral drift — the edges of sight won't sit still; the verse narrows the world */
+  var fovWant = (verseHeld && running && !dead && !finished) ? 63.5 : 68 + Math.sin(t*0.4)*1.1;
+  camera.fov += (fovWant - camera.fov)*Math.min(1, dt*3);
   camera.updateProjectionMatrix();
   renderer.render(scene, camera);
 }
