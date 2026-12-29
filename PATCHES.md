@@ -8326,3 +8326,18 @@ Three Nick reports from live play on 248/249, all fixed in this build:
   `3c58ff0f71` filled into index.html (1×) + sw.js (2×). No art
   files change. The bench is a model — Nick's phone judges the
   shipped build.
+
+## Build 251 — the duel companion stands down (Dec 28, 2026)
+
+- Nick's clarification (Dec 28, 2026, 11:29 p.m.): the companion
+  report was only ever about battles with creatures and bosses —
+  Lara hit it in a battle; the banjo duel was never part of that
+  issue. The duel figure added in build 250 was Gandalf's
+  overreach from Nick's earlier "the companion in duel" phrasing.
+- Change: `HV2.DUEL_COMPANION_250` now defaults OFF. The duel is
+  exactly its pre-250 one-on-one self; the wrap stays in the file
+  behind the flag in case the idea is ever wanted deliberately.
+  Builds 249 (duel string names) and 250 (Tamsen's exit, Peck in
+  battles) are untouched.
+- Build string 251; cache `hv-final4-251`; new hv.js sha1
+  `4e255c1755` filled into index.html (1×) + sw.js (2×).
