@@ -8341,3 +8341,181 @@ Three Nick reports from live play on 248/249, all fixed in this build:
   battles) are untouched.
 - Build string 251; cache `hv-final4-251`; new hv.js sha1
   `4e255c1755` filled into index.html (1×) + sw.js (2×).
+
+## Build 252 — the Guitar Hero duel; Cole visible in battles; Peck stays dead, and hunts only his own country (Dec 28–29, 2026)
+
+Four items, each behind its own flag; every flag off = build 251
+behaviour exactly.
+
+### 1. The banjo duel is a scrolling chart now (flag `HV2.DUEL_SCROLL_252`, default on)
+
+- What Nick asked (voice call, Dec 28, 2026): keep build 249's
+  upgrades (string names on the staff, the fiddler's note flashing
+  its pad), but "make it more like Guitar Hero… you don't have to
+  match the cadence or anything like that. You just have to hit the
+  notes on time" — and a miss must never back him out of the duel.
+  Difficulty must ramp: "start out learning how to do it… it needs
+  to get a little harder."
+- The cadence mechanism he was feeling (pre-252, in AnswerDuel):
+  the answer phase counted wrong-lane taps (`wrongs>=3` →
+  `fallApart()`), and stalling longer than `PATIENCE_BEATS` (4)
+  beats in tick's answer branch also called `fallApart()`. A first
+  fall-apart replayed the phrase at 1.3× tempo; a second lost the
+  phrase. Three lost phrases — or two stranger echoes via
+  `strangerEcho()` — called `lose()`: cleanup, the lose
+  toast/journal, **day +1, time set to morning, and
+  `game.enterArea(cfg.areaId, cfg.wake.x, cfg.wake.y)`** — the
+  player was put out of the duel and woken up elsewhere. That is
+  the "backs you out" he reported. The old `win()` had no accuracy
+  bar at all: survive every phrase of every tune.
+- What replaced it: call, breath and answer are collapsed into
+  **one continuous chart per phrase** (phase `"chart"`). The
+  phrase's whole line becomes `chartNotes` (thinned by the tier
+  gap, below); the fiddler's line is scheduled in time with the
+  chart (bend and stranger-note substitutions preserved — the
+  stranger's note rides as a haint-blue ghost and is force-kept
+  through thinning); your taps pluck the banjo. The highway lives
+  in the existing `#duel-strings` host: five lanes carrying 249's
+  string names (rows g d B G D), a strike line at 30% width with
+  receptor rings, notes spawning at the right and travelling left.
+  The staged scene, tunes/ladders data, audio, and the
+  end-of-duel booking (win()/lose() with their journal/quest
+  effects) are unchanged — the result is computed and booked at
+  the END of the duel, never mid-song.
+- Judging, per note: a tap of the correct lane inside the timing
+  window = matched (**clean** inside `tol()`, **found** at the
+  window's edge). A note that crosses the line unplayed = missed,
+  marked red on that note, and the phrase CONTINUES. A wrong-lane
+  tap while another note is due marks THAT note missed. A tap
+  with nothing due = a stray (thunk, and the phrase's clean bonus
+  is lost; nothing is marked). **Nothing ejects mid-song**: no
+  fallApart, no patience ejection, no stranger ejection in chart
+  mode — a fully missed phrase just plays out and the duel moves
+  on. Booking (`finishDuel252()`, through the existing
+  win()/lose()): **win iff matched ≥ 50% of all chart notes AND
+  strangerEchoes < 2**; two or more stranger echoes book a loss
+  at the end, never mid-song. (The 50% bar replaces the old
+  per-phrase ejection bar with the same effective standard —
+  hold about half the line — applied once, at the end.)
+- Difficulty is one function, `diff252()`, so it can be retuned
+  from one place. Tier comes from the duel ladder (`cfg.songId`:
+  annie 0, rail 1, oldchristmas 2, thunder 3, haintblue 4; a
+  thunder duel with a one-tune cfg is the rematch → tier 4).
+  Heat = min(6, phraseIdx + tuneIdx×2), so later phrases and
+  later tunes run hotter inside the same duel.
+  - Note travel time = max(.95, 1.8 − .2·tier − .06·heat) seconds
+    — 1.8s at tier 0 (the lesson), 1.0s at tier 4.
+  - Note density: the chart keeps the phrase's notes at a minimum
+    beat gap of max(.25, [1, .75, .5, .375, .25][tier] − .125·heat)
+    — tier 0 keeps only notes a full beat apart (sparse), the top
+    tiers keep the tune's in-between notes down to a quarter beat.
+    No new chart format; the tune data's own note set, thinned.
+  - Timing window = max(.34, (tol()+.22) × winMul), winMul =
+    max(.85, [1.25, 1.15, 1.05, 1, .92][tier] − .03·heat) —
+    generous early, tighter late.
+- Verified in the harness (fake-context duel): the diff table
+  returns exactly the numbers above; a tier-0 chart thins an
+  8-note quarter-beat phrase to 2 notes while the top tier keeps
+  all 8; notes scroll and cross the strike line; a correct-lane
+  tap in the window scores clean; a fully missed phrase marks
+  every note missed and the duel advances, still active (no
+  ejection); finishDuel252 books 60%→win, 40%→lose, 50%→win,
+  2 stranger echoes→lose; flag off restores the 251
+  call-and-answer path intact (staff dots, noteIdx input). No
+  page errors.
+
+### 2. The battle companion was under the hero (flag `HV2.ALLY_VISIBLE_252`, default on)
+
+- Lara's report: her companion Cole (the Ferryman) never showed
+  up in any creature/haint fight. Proven cause, from her decoded
+  save: state, portraits and ally logic were all correct — the
+  battle had `ally={cole}`, the ally figure was `display:block`,
+  and "Ferryman Cole stands with you." was in the log. He was
+  **rendered underneath the hero**: `.tb-allyfig` sat at
+  `left:16.5%`, z-index 2, ~90px wide, entirely inside the hero
+  figure's footprint (~269px wide, z-index 3) — invisible in
+  every battle, for every companion, since the ally stage was
+  built. (Build 250's Peck ally-stage fix was a separate, real
+  bug; it was not Lara's case.)
+- Fix: in TurnBattle's `injectCss()`, the `.tb-allyfig` rule is
+  conditional on the flag — on: `left:0.5%`, z-index 4, so the
+  companion stands at the hero's left edge, in front of it, and
+  reads as a second person standing with her. Off: the original
+  rule string exactly.
+- Verified in a real driven battle (Cole following, night at the
+  gallows): portrait 393px — ally box l=30 r=112 vs hero l=40
+  r=157 (not contained), z 4 above hero's 3, name chip "Ferryman
+  Cole" readable, foes start at x=139 (no overlap); landscape
+  852px — ally l=109 vs hero l=128, not contained, foes at 317
+  clear. Flag off restored the old geometry.
+
+### 3. Peck stays dead (flag `HV2.PECK_STAYS_DEAD_252`, default on)
+
+- The bug (proven by the Peck-case investigation): a hostile
+  line in Peck's dialogue sets `state.flags.peck_hostile`, and
+  nothing ever clears it. A block in `Game.pickDialog` then ran
+  after ANY dialog choice resolved: if `peck_hostile` and no
+  live jonas_peck entity in the current area, it spawned a boss
+  Peck 36px from the hero — inside the battle trigger radius,
+  in whatever area she was in. It never checked his defeat
+  record, so every conversation anywhere re-armed a boss fight
+  with a man already killed.
+- Fix (the investigation's minimal proposal — one clause): the
+  respawn condition now also requires, when the flag is on,
+  `!(HV2.storyBossBeaten && HV2.storyBossBeaten(state,
+  "jonas_peck"))` — the game's own settled-test (the same one
+  spawnArea uses for Whitey/Howler): `peck_beaten || chose_peck
+  || killCount.jonas_peck || questDone("peck_problem") ||
+  hasItem("night_ridge_carbine")`. It works retroactively on
+  existing saves, including Lara's. Flag off removes the clause
+  (251 behaviour). The hostile-but-unbeaten pursuit is
+  unchanged; the optional syncWorld `peck_hostile` clear was
+  deliberately NOT added.
+- Verified in the harness: hostile+beaten state → a dialog
+  choice spawns NO Peck; the same state with the flags off →
+  he spawns at 36px (251 behaviour); hostile + NOT beaten →
+  he still spawns. (Harness note: the build-123 prose-gallery
+  wrapper turns a dialog's pages before a choice executes, so
+  the test picks until `applyDialogChoice` actually fires —
+  the same path a player's taps take.)
+
+### 4. The Peck hunt stays in Peck's country (flag `HV2.PECK_HOME_GROUND_252`, default on)
+
+- Nick's decision (Dec 29, 2026, 12:05 a.m.): confine the hunt
+  to Peck's country, and let her see him coming. Independent of
+  item 3's flag; flag off = the ambush works anywhere, at 36px
+  (251 behaviour).
+- Peck country (`HV2.PECK_COUNTRY_252`), from the game's own
+  data:
+  - `bald_knob` — Bald Knob, Peck's seat: his NPC/ally instance
+    (`jonas_peck_ally`) is placed there, the peck_problem quest
+    ("The Bald Knobbers") is about it, and the quest text says
+    "find Jonas Peck on Bald Knob".
+  - `bolin_camp` — Bolin's Camp, the Bushwhack camp: his
+    ending/carbine ground, directly adjoining Bald Knob.
+  - `howler_run` — Howler Run, the road that directly joins the
+    two: both bald_knob and bolin_camp exit into it, and it
+    exits into both.
+  Town areas (yarrow_crossing and the like) are OUT.
+  post_oak_ridge and high_ledge were considered and excluded:
+  they are ridges, but no Peck placement or quest text touches
+  them, and post_oak_ridge exits straight into yarrow_crossing
+  and ila_cabin. The set is one array — easy to extend if Nick
+  wants it wider.
+- Placement: when the ambush fires, Peck no longer spawns 36px
+  away inside the trigger radius. `HV2.peckAmbushSpot252(game)`
+  finds a walkable tile centre 150–300px from the hero —
+  preferring ~248px — using the game's own walk test
+  (`HV2.getTile` + `HV2.tileWalkable`, the four-corner clean
+  test from `Game.snapToWalkable`). If no such tile exists the
+  ambush simply does not fire that time — never inside 150.
+  He is the same boss entity under the existing foe behaviour;
+  the battle now triggers by his approach or hers (bossNear is
+  150), not instantly. Placement only — no new AI.
+- Verified in the harness: hostile+unbeaten in yarrow_crossing
+  → NO spawn; the same state in bald_knob → spawn at 250px on
+  a walkable tile; in bolin_camp → spawn at 250px; flag off in
+  yarrow_crossing → spawn at 36px (251 behaviour).
+
+- Build string 252; cache `hv-final4-252`; new hv.js sha1
+  `61f6874073` filled into index.html (1×) + sw.js (2×).
