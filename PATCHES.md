@@ -9179,7 +9179,7 @@ defence, thorns and self-hex terms only bite with
 
 ## Build 258 — the hero's ward stops harm; the mark never sits on a corpse (Dec 30, 2026)
 
-Two bug fixes on top of Build 257, one switch: `HV2.WARD_MARK_258`
+Three bug fixes on top of Build 257, one switch: `HV2.WARD_MARK_258`
 (default ON; false restores Build 257 exactly). Numbers: `REPORT.md`.
 
 - **Wards.** Cedar Smoke and every other ward the hero called up were
@@ -9195,8 +9195,13 @@ Two bug fixes on top of Build 257, one switch: `HV2.WARD_MARK_258`
   now moves to the first living foe and the log says "The mark moves to
   the …"; with nobody left it clears. Attack and Veil-shot check it again
   when pressed.
+- **Burn and poison deaths.** A foe that died of a burn or poison at
+  round's end got no "Down goes" line, its figure stayed standing, and its
+  reward was lost if the hero then ran. It is now booked like any other
+  death, once. If the hero falls in the same tick it is still a loss, with
+  no reward for that foe.
 
 ### Packaging
 
 - Build string 258 (`HV_BUILD_162`); cache `hv-final4-258`; new hv.js
-  sha1 `aeec4806cc` filled into index.html (1×) + sw.js (2×).
+  sha1 `4b9f326ba3` filled into index.html (1×) + sw.js (2×).

@@ -3282,7 +3282,13 @@ function tickStatusesRound(){
   function tickRound(unit){for(let i=0;i<ROUND_S*2;i++){try{HV2.tickStatuses&&HV2.tickStatuses(unit,0.5)}catch(e){}}}
   tickRound(hero);
   B.ens.slice().forEach(en=>{
+    const stood258=en.alive;
     if(en.alive)tickRound(en);
+    /* Build 258: the tick itself marks a foe dead, so the line below never
+       saw it. Book a burn or poison death like any other: line, fallen
+       figure, reward. Not when the hero fell in the same tick: a level-up
+       here would heal him out of a lost fight. */
+    if(HV2.WARD_MARK_258!==!1&&stood258&&!en.alive&&(hero.hp||0)>0)foeDied(en);
     if(en.alive&&(en.hp||0)<=0){en.alive=!1;foeDied(en)}
   });
   adoptSplits();

@@ -1,7 +1,7 @@
 # Build 258 — wards that work, a mark that moves
 
 Branch `claude-258-ward-mark-fixes`, on top of Build 257 (`0494221`).
-Switch: `HV2.WARD_MARK_258` (off = Build 257). hv.js SHA-1 starts `aeec4806cc`.
+Switch: `HV2.WARD_MARK_258` (off = Build 257). hv.js SHA-1 starts `4b9f326ba3`.
 The Build 257 report follows below, unchanged.
 
 ## Fix 1 — hero wards
@@ -38,6 +38,19 @@ already added it (179 before and after).
 | Attack pressed on a dead mark | 0 | 12 |
 | Last foe dies | mark left on it | mark clears, battle won |
 
+## Fix 3 — burn and poison deaths (added at the owner's request)
+
+A foe worth 9 XP and 5 coin dies of its burn at round's end. Poison gave the
+same numbers.
+
+| | 257 | 258 |
+|---|---|---|
+| Log | nothing | "Down goes the left-hand woods hog." |
+| Figure | stays standing | falls |
+| Hero then runs: kills / XP / coin | 0 / 0 / 0 | 1 / 9 / 7 |
+| Hero then wins: kills | the battle stalled on the dead mark | 2 for 2 foes, so paid once |
+| Hero and foe both die in the same tick | loss | loss, no reward |
+
 ## Regression
 
 - 258 switch off: 70/70 field traces and 35/35 battles identical to 257, and
@@ -59,11 +72,11 @@ already added it (179 before and after).
    Cedar Smoke, which was always the same status in both places.
 4. Veil-shot had the same dead button as Attack, so it got the same check.
 5. The 15% off comes before the haint ward and the tutorial damage cap.
+6. If the hero dies in the same tick as the foe, that foe pays nothing: a
+   level-up there would heal the hero out of a lost fight.
 
 ## Found, not fixed
 
-- A foe that dies of burn or poison in battle gets no "Down goes" line and its
-  figure stays standing. Its reward is only paid if you win, not if you run.
 - Ward skills share one status, so a later ward replaces the earlier one's
   strength, even with a weaker one. Dropping a stance can take Cedar Smoke along.
 - Cedar Smoke's extra protection against haints is still read by nothing.
