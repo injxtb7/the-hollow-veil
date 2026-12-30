@@ -9176,3 +9176,27 @@ defence, thorns and self-hex terms only bite with
 - Harness: 58 field checks; 70/70 field traces identical to 256 with the
   flag off; 35/35 battle traces identical to 256 with it on; zero page or
   console errors.
+
+## Build 258 — the hero's ward stops harm; the mark never sits on a corpse (Dec 30, 2026)
+
+Two bug fixes on top of Build 257, one switch: `HV2.WARD_MARK_258`
+(default ON; false restores Build 257 exactly). Numbers: `REPORT.md`.
+
+- **Wards.** Cedar Smoke and every other ward the hero called up were
+  ignored when a foe hit the hero, in battle and in the field:
+  `Game._harmHero` read only the derived sheet, never the ward status. It
+  now uses the two terms `resolveStrike` already gives a warded target:
+  the status ward joins the ward figure in `hitDamage`, and a warded
+  target takes 85% of the result. With a Build 257 ring as well, all the
+  ward is added into one figure and the 85% is taken once. Foe-side wards
+  are untouched.
+- **The mark.** When the marked foe died of a burn or poison, or to a
+  companion, the mark stayed on the corpse and Attack did nothing. The mark
+  now moves to the first living foe and the log says "The mark moves to
+  the …"; with nobody left it clears. Attack and Veil-shot check it again
+  when pressed.
+
+### Packaging
+
+- Build string 258 (`HV_BUILD_162`); cache `hv-final4-258`; new hv.js
+  sha1 `aeec4806cc` filled into index.html (1×) + sw.js (2×).

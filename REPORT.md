@@ -1,3 +1,77 @@
+# Build 258 — wards that work, a mark that moves
+
+Branch `claude-258-ward-mark-fixes`, on top of Build 257 (`0494221`).
+Switch: `HV2.WARD_MARK_258` (off = Build 257). hv.js SHA-1 starts `aeec4806cc`.
+The Build 257 report follows below, unchanged.
+
+## Fix 1 — hero wards
+
+Same foe, same roll (no crit), sheet defence 9 and ward 4. Battle hits came from
+the foe's own turn after a skill picked from the menu; field hits from a foe's
+swing in the running game with real-time combat on.
+
+| Hit on the hero | 257 | 258 |
+|---|---|---|
+| Battle, no ward (ordinary / heavy foe) | 8 / 263 | 8 / 263 |
+| Battle, Cedar Smoke (28) | 8 / 263 | 4 / 129 |
+| Field, no ward | 8 / 263 | 8 / 263 |
+| Field, Cedar Smoke (28) | 8 / 263 | 4 / 129 |
+| Field, Inscribe Ward ring only (30) | 147 | 147 |
+| Field, ring + Cedar Smoke | 147 | 88 |
+
+Reference: the game's own `resolveStrike` on a target with the same sheet gives
+263 unwarded, 129 with ward 28, and **88** with one ward of 58. The overlap case
+matches that exactly, so nothing is counted twice.
+
+**How the overlap works:** the ring's ward and the status ward are added into the
+one ward figure of the one damage roll; the 15% off for a warded target is taken
+once. Call the Meeting's field ward is skipped in the new sum because 257 has
+already added it (179 before and after).
+
+## Fix 2 — the mark
+
+| Case | 257 | 258 |
+|---|---|---|
+| Marked foe burns to death at round's end, Attack pressed | 0 damage, no action, no line | "The mark moves to the middle woods hog.", 12 damage, 1 action |
+| Marked foe killed by Attack | mark moved, no line | mark moves, line printed, next Attack 12 |
+| Marked foe killed by Sheriff Wren | mark stuck, Attack 0 | mark moves, line printed, Attack 12 |
+| Attack pressed on a dead mark | 0 | 12 |
+| Last foe dies | mark left on it | mark clears, battle won |
+
+## Regression
+
+- 258 switch off: 70/70 field traces and 35/35 battles identical to 257, and
+  every row above goes back to its 257 number.
+- All 58 of the Build 257 field checks pass on 258 with the switch on.
+- Wide Sweep on a pack of three: 17, 17, 17, same as 257. A full three-foe
+  battle fought to a win, 3 kills booked.
+- Zero page or console errors. Not tested on a phone.
+
+## Judgement calls
+
+1. **Battles get easier for warded heroes.** The battle versions of Inscribe
+   Ward, Call the Meeting and Post-Oak Stance use the same ward status, so they
+   now work too (Inscribe Ward: 263 → 125).
+2. Bald Knobber Stance in battle is stored as a ward of −4. It now costs what it
+   says (263 → 294), and does not get the 15% off, which would have turned a
+   lowered guard into protection.
+3. Field buffs still do not carry into a battle, except an ordinary ward such as
+   Cedar Smoke, which was always the same status in both places.
+4. Veil-shot had the same dead button as Attack, so it got the same check.
+5. The 15% off comes before the haint ward and the tutorial damage cap.
+
+## Found, not fixed
+
+- A foe that dies of burn or poison in battle gets no "Down goes" line and its
+  figure stays standing. Its reward is only paid if you win, not if you run.
+- Ward skills share one status, so a later ward replaces the earlier one's
+  strength, even with a weaker one. Dropping a stance can take Cedar Smoke along.
+- Cedar Smoke's extra protection against haints is still read by nothing.
+- Build 257's report below lists wards and the dead Attack button as broken. Both
+  are fixed here.
+
+---
+
 # Build 257 — field skills that did nothing
 
 Branch `claude-257-field-skills`, from main at Build 256 (`801db83`).
