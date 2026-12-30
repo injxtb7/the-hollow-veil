@@ -8519,3 +8519,211 @@ behaviour exactly.
 
 - Build string 252; cache `hv-final4-252`; new hv.js sha1
   `61f6874073` filled into index.html (1×) + sw.js (2×).
+
+## Build 253 — the wrap build: the battle wedge guard, Peck re-joins on entry, Len's dollar, the congregation set completed, the ending step-back (Dec 29, 2026)
+
+Source: the final sweep on build 248 (`~/workspace/hollow-veil-final-sweep/`),
+defects D1–D5 plus the dead-content pair, the hearth hint and the XP display
+note. Nick's authorisation: "Fix whatever you need to from your test and
+let's wrap it" (Dec 29, 2026, 7:57 a.m.) and the explicit go-ahead at
+7:59 a.m. Every behavioural fix is flag-gated (`HV2.<NAME>_253`, default
+on); flag off restores build 252 behaviour exactly. All verification below
+was done in the headless harness on this tree (build string 253), one tab,
+real inputs where the harness allows; phone feel is Nick's verdict, as
+always.
+
+### D1 — SEVERE: the battle wedge (GUARD, not a proven root-cause fix)
+
+Sweep finding: after the first hostile-Peck encounter, the turn-based
+battle layer could wedge for the rest of the session — no battle would
+start again (foes damaged the hero in real time, boss fights could not be
+fought); runtime-only, a page reload cleared it. The sweep's A/B proof:
+`G.attack()` 20px from a feral dog produced no battle while the dog mauled
+the hero; after reload the identical test converted.
+
+Diagnosis (documented serious attempt, on the 252 tree via 252's actual
+spawn path — full log in the build-253 session notes):
+
+- The wedge signature is exactly reproduced by one latch state:
+  `TurnBattle.active === true` while the game sits in mode `"play"` with
+  no live battle. With the latch set, all three conversion hooks no-op or
+  fall through exactly as the sweep observed: `G.attack` returns early,
+  `G._harmHero` skips conversion and deals real-time damage,
+  `HV2.resolveStrike` skips conversion. Proven synthetically on 253 with
+  the guard flag OFF: forcing that latch state next to a foe, `G.attack()`
+  produced no battle and mode stayed `"play"`; clearing the latch by hand
+  made the identical call convert.
+- `closeBattle` is the only place `B.active` is cleared, and it runs on
+  every win/lose/flee path inspected. No healthy path was found that
+  leaves the latch set in play mode.
+- Live reproductions attempted and NOT wedging: the Peck ambush via the
+  real dialog (clean 67-round win, dog A/B converts after); Peck ambush →
+  flee → re-engage → 64-round win → A/B converts; the Howler scripted-
+  floor handover three times (dialog opens while the battle is still
+  latched — `active/busy` true, 106 pending timers — and the battle
+  self-closes ~2s later, every time); the spare picked after the close
+  (DOM click) applies cleanly. Zero page errors across all sessions.
+  The one cell the serial harness could not land in was a dialog pick
+  inside the ~1.5s handover window while the latch was still set; that
+  window is a suspect, not a proof.
+
+Fix (guard): `wedgeCheck253()` runs at the top of the three conversion
+wrappers (`G.attack`, `G._harmHero`, `HV2.resolveStrike`). If the latch
+is set while the game is in open play — mode `"play"`, not busy, not
+resolving — the battle is stale by definition (in every healthy battle
+state the mode is `"battle"` or `"dialogue"`, or a turn is mid-flight),
+so the guard clears it through the layer's own `closeBattle("win")`
+teardown and the player's requested conversion proceeds. Kill switch:
+`HV2.BATTLE_WEDGE_GUARD_253`.
+
+Verified: guard ON + synthetically latched state next to a Night Rider →
+`G.attack()` cleared the latch and opened the real battle (rider +
+captain). Guard OFF + same latch → no battle (252 behaviour, the wedge
+signature). Ordinary battles all session (Peck, Whitey, Howler, thief,
+dog, hoop snake, night riders) converted and closed normally; the guard
+is a no-op in every healthy state by construction (mode test).
+
+What remains unproven: the original trigger that set the latch in the
+sweep's session was not isolated. If it ever fires again, the guard makes
+it self-healing at the next conversion request instead of session-ending;
+a phone report of a battle that "hiccuped" once would be the tell.
+
+### D2 — hostile Peck stranded: the ambush also runs on area entry
+
+Sweep finding: if the first Bald Knob fight was interrupted (fled/died),
+hostile Peck never respawned on the Knob — his only spawn point was the
+dialog-close handler — while the hint still said "Settle with Jonas Peck
+here on Bald Knob."
+
+Fix: an appended layer wraps `Game.enterArea` (the single funnel for all
+area entry — travel, respawn, scripted moves) and runs the build-252
+ambush check there too: same flags (`peck_hostile`, stays-dead via
+`storyBossBeaten`, home-ground country list), same edge-of-sight
+placement via `HV2.peckAmbushSpot252`. Guarded against preview mode.
+Kill switch: `HV2.PECK_ENTRY_253`.
+
+Verified (harness, save with `peck_hostile` set and Peck unbeaten):
+entering `bald_knob` on foot → boss Peck present at 205px, no
+conversation needed; entering `yarrow_crossing` → nothing; with Peck
+marked beaten → re-entering `bald_knob` → nothing.
+
+### D3 — Len's inn drains ALL gold
+
+Sweep finding: resting took every carried coin (72→0, 10→0) though Len's
+text prices "a dollar, or what you have if you have less."
+
+What was found: the HV146 rest wrapper computed the fee as
+`Math.min(100, gold)` — everything up to a hundred. Fixed in place to
+`Math.min(1, gold)` (flag `HV2.INN_FEE_253`; off restores the old cap).
+The rest itself (HP refill, day advance) is untouched.
+
+Verified via the game's own `applyDialogChoice` with a rest choice:
+72 gold → 71 (restFee 1); 0 gold → 0 (restFee 0); flag off → 72 → 0
+(build 252 behaviour).
+
+### Dead content pair — the congregation set can be completed
+
+Sweep finding: `preacher_cedar` and `promenade_boots` were annotated
+`drop:{quest:"congregation_lamp"}` / `drop:{quest:"spook_light"}` — no
+code reads `drop.quest`, so neither item could ever be obtained.
+
+Fix: an appended layer wraps `HV2.advanceQuest`; when `congregation_lamp`
+or `spook_light` transitions to done, the matching item is granted
+through the game's own `HV2.giveUnique` (refuses duplicates, respects
+the equipped set) with a "Found:" toast. Kill switch:
+`HV2.QUEST_GRANTS_253`.
+
+Verified: completing `congregation_lamp` → `preacher_cedar` in the pack;
+completing `spook_light` → `promenade_boots`; re-completing grants no
+duplicate. (The quests' own completion paths are pre-existing game
+content; the grant hook is what was missing and is what was tested.)
+
+### D4 — the Under-Stone choice card's between-state
+
+Sweep finding: the ending choice card first surfaced while mode read
+"play"; a first pick might not register; re-talking reopened it cleanly.
+
+What was found (proven live at the Howler's identical handover): a
+scripted post-fight dialog (an `after_win` node, the ending card) opens
+from inside the battle's win sequence; ~1.5s later the battle's
+`closeBattle("win")` unconditionally set `G.mode = "play"`, leaving a
+live dialog in play mode — visible and tappable, but keyboard picks did
+not route and the state was inconsistent. That is the between-state, and
+it is a clear ordering slip in `closeBattle`.
+
+Fix (in place, one expression): when a dialog is live (`G._dlg`),
+`closeBattle` now leaves the mode at `"dialogue"` instead of forcing
+`"play"`. Kill switch: `HV2.DIALOG_MODE_253`.
+
+Verified at the Howler handover on 253: after the battle closed
+(`active` false), mode read `"dialogue"` with the choice open in six
+consecutive samples (252 read `"play"`); the spare was then picked with
+the keyboard-driven harness pick on the first attempt (on 252 that pick
+looped without effect in this state) and applied cleanly.
+
+### D5 — the ending confirmation has a road back
+
+Sweep finding: the ending-choice confirmation ("I accept the cost" /
+"I will keep it") had no road back to the choice itself; a mistap was
+final.
+
+Fix: an appended layer gives each of the six Under-Stone confirmation
+nodes (`seal`, `purge`, `warden`, `tear`, `drown`, `true`) a choicesFn
+that appends one plain step-back — "Not yet — let me think." — returning
+to the `heart` choice node. No ending's text, content or availability
+changed. Kill switch: `HV2.ENDING_STEPBACK_253`.
+
+Verified: all six nodes present the step-back (flag off → the original
+single choice); in the live dialog flow, heart → "Burn the thin places
+shut." → confirmation → "Not yet — let me think." → heart again →
+confirmation → "I accept the cost." → the purge ending applied
+(`flags.ending = "purge"`, mode `"ending"`).
+
+### Hearth hint names the right Ila
+
+Sweep friction: the hearth hint sent players to "Granny Ila" for a
+conversation that lives in her Yarrow Crossing tree, not the cabin tree —
+one wasted trip.
+
+Fix (smallest true change, in place in `HV2.nextHint`): at Ila's cabin
+the hint now falls through to the travel form, which names the place —
+"Talk to Granny Ila in Yarrow Crossing. …" In Yarrow Crossing itself the
+hint is unchanged (she is there). The conversation was not duplicated.
+Kill switch: `HV2.HEARTH_HINT_253`.
+
+Verified via `HV2.nextHint` with the hearth step staged: from
+`ila_cabin` → "Talk to Granny Ila in Yarrow Crossing. The first mark was
+cut in the hearth at Harthall. Head east from Ila's Cabin: Post Oak
+Ridge > Yarrow Crossing."; from `yarrow_crossing` → "Talk to Granny Ila
+(look for the !). …"; from `bald_knob` → names Yarrow Crossing with the
+westward route.
+
+### XP display — the battle spoils line dropped earned XP at a level-up
+
+Sweep note (investigate only; level math verified correct): XP counters
+read inconsistently between surfaces.
+
+What was found: the turn-based spoils line computed the battle's XP as
+`hero.xp − snap.xp`. But `hero.xp` is progress *within* the current
+level — it wraps at a level-up — so any battle that crossed a level
+boundary produced a negative delta and the spoils line silently omitted
+the XP (the "level N!" note still printed). That is a display-side
+cause, so it is fixed display-side only: `xpEarned253()` prices the
+battle's true XP across the boundary from the game's own curve
+(`HV2.xpToNext`). The save's per-level counter and the level math are
+untouched; the two surfaces now agree because the battle total is the
+real total. Kill switch: `HV2.XP_SPOILS_253`.
+
+Verified in a real battle: snapshot level 5 at 425/433 XP; the hero
+killed a Hoop Snake, levelled to 6 and ended at 12 XP. True earned =
+(433−425)+12 = 20 — the spoils line read "Spoils: 13 coin · 20 XP ·
+level 6!". On the old formula the XP would have been dropped (12−425
+< 0).
+
+### Not in scope (sweep judged fine / by design — untouched)
+
+Gallows-Shade early gate, Under-Stone difficulty, travel battle density,
+Headless Raider despawn-on-linger.
+
+- Build string 253; cache `hv-final4-253`; new hv.js sha1
+  `76e98b6be1` filled into index.html (1×) + sw.js (2×).
