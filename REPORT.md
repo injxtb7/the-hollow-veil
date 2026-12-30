@@ -1,7 +1,7 @@
 # Build 258 — wards that work, a mark that moves
 
 Branch `claude-258-ward-mark-fixes`, on top of Build 257 (`0494221`).
-Switch: `HV2.WARD_MARK_258` (off = Build 257). hv.js SHA-1 starts `4b9f326ba3`.
+Switch: `HV2.WARD_MARK_258` (off = Build 257). hv.js SHA-1 starts `54af6bdd6e`.
 The Build 257 report follows below, unchanged.
 
 ## Fix 1 — hero wards
@@ -51,6 +51,20 @@ same numbers.
 | Hero then wins: kills | the battle stalled on the dead mark | 2 for 2 foes, so paid once |
 | Hero and foe both die in the same tick | loss | loss, no reward |
 
+## Fix 4 — a weaker ward no longer replaces a stronger one (owner's request)
+
+Hits from the same heavy foe; 263 with no ward.
+
+| Case | Ward in 257 | Ward in 258 | Hit in 258 |
+|---|---|---|---|
+| Field: Cedar Smoke 28, then 16 | 16 | 28 | 129 |
+| Field: Cedar Smoke 16, then 28 | 28 | 28 | 129 |
+| Same Cedar Smoke twice | 28 | 28, one entry | 129 |
+| Battle: Cedar Smoke 28, then Post-Oak 10 | 10 | 28 | 129 |
+| Battle: the same, then Post-Oak let go | none | 28 | 129 |
+| Battle: Cedar Smoke 28, then Bald Knobber −4 | −4 | 28 − 4 | 137 |
+| Battle: Cedar Smoke 28, then Call the Meeting 18 | 18 | 28 | 83 (the crowded foes also hit softer) |
+
 ## Regression
 
 - 258 switch off: 70/70 field traces and 35/35 battles identical to 257, and
@@ -74,11 +88,15 @@ same numbers.
 5. The 15% off comes before the haint ward and the tutorial damage cap.
 6. If the hero dies in the same tick as the foe, that foe pays nothing: a
    level-up there would heal the hero out of a lost fight.
+7. Two wards never add up: the strongest standing one counts. Each runs its own
+   time. Before, a strong ward cast over a longer weak one also borrowed its
+   longer time; it no longer does. The Build 257 ground ring still adds, as before.
 
 ## Found, not fixed
 
-- Ward skills share one status, so a later ward replaces the earlier one's
-  strength, even with a weaker one. Dropping a stance can take Cedar Smoke along.
+- In battle, the game remembers a stance after the fight ends. If you finish a
+  battle holding one, using that stance first in the next battle lifts it
+  instead of setting it.
 - Cedar Smoke's extra protection against haints is still read by nothing.
 - Build 257's report below lists wards and the dead Attack button as broken. Both
   are fixed here.

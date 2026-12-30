@@ -12333,15 +12333,31 @@ const HV2=root.HV=root.HV||{};
 if(HV2.WARD_MARK_258===void 0)HV2.WARD_MARK_258=!0;
 const terms=hero=>{
   if(HV2.WARD_MARK_258===!1||!HV2.hasStatus||!HV2.hasStatus(hero,"ward"))return 0;
-  let w=0;
+  let w=0,best=0;
   (hero.statuses||[]).forEach(s=>{
     if(s.id==="meeting257")return;
-    const d=HV2.STATUS[s.id];
-    if(s.ward)w+=s.ward;else if(d&&d.ward)w+=d.ward;
+    const d=HV2.STATUS[s.id],v=s.ward||(d&&d.ward)||0;
+    if(s.id==="ward"&&v>0)best=Math.max(best,v);else w+=v;
   });
-  return w;
+  return w+best;
 };
 HV2.heroWard258=terms;
 /* A negative "ward" is Bald Knobber's lowered guard: no share taken off. */
 HV2.heroWardHit258=(hero,dmg)=>terms(hero)>0?Math.max(1,Math.round(dmg*.85)):dmg;
+/* Wards of different strength used to share one status, so a weaker one
+   cast second overwrote a stronger one. Each now keeps its own entry and
+   its own clock on the hero, and the strongest standing counts (they never
+   add up). Same strength again just refreshes. The others are lifted out
+   while the game's own addStatus runs, so its rules still apply. */
+const add=HV2.addStatus;
+HV2.addStatus=function(unit,id,dur,extra){
+  const g=HV2.Game,hero=g&&g.state&&g.state.hero;
+  if(HV2.WARD_MARK_258===!1||id!=="ward"||!unit||unit!==hero||!unit.statuses)return add.apply(this,arguments);
+  const base=HV2.STATUS.ward.ward,v=extra&&extra.ward||base,st=!!(extra&&extra._stance256);
+  const other=s=>s.id==="ward"&&((s.ward||base)!==v||!!s._stance256!==st);
+  const held=unit.statuses.filter(other);
+  unit.statuses=unit.statuses.filter(s=>!other(s));
+  try{return add.apply(this,arguments)}finally{unit.statuses=held.concat(unit.statuses||[])}
+};
+Object.keys(add).forEach(k=>{HV2.addStatus[k]=add[k]});
 })(typeof window<"u"?window:globalThis);
