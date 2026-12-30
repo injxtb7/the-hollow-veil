@@ -9130,3 +9130,49 @@ have the fork take me for a while like it usually does when I fail."
   build-string assertion, now correctly reading 256) + the 254
   regression re-run 35/35, zero page errors
   (`~/workspace/hollow-veil-256-harness/`).
+
+## Build 257 — Field skills that did nothing (Dec 30, 2026)
+
+One switch: `HV2.FIELD_SKILLS_257` (default ON; false restores Build 256
+field behaviour exactly). Appended layer at the end of `hv.js`, plus one
+in-place hook in `Game.cast` (`HV2._freeCast257===id&&(cost.veil=0)`,
+inert unless the layer sets it). Full numbers: `REPORT.md`.
+
+Build 256 fixed these skills in battle and left the field caster alone.
+`applySkillEffect` had no handler for ten effect families, so eleven
+skills took their cost and cooldown in the open world and did nothing (or
+dropped their rider).
+
+- **trap** (Trap Line): one snare on the ground at the hero, 30s. The
+  first foe within 22px takes the damage and is rooted; then it is spent.
+- **aria** (Shape-Note): +pow / +crit for the hero, and for a companion
+  within 140px.
+- **hex** (Name-Taking): nearest foe within 160px. Damage to it is divided
+  by `defMul`; damage it deals is multiplied by `powMul`.
+- **tauntPull** (Call the Meeting): foes in the radius come 40px nearer,
+  never inside 48px. Bosses are not pulled. Ward for the duration.
+- **zone** (Draw the Thin Place): a ring on the ground. Spirit-element
+  skills cast from inside it are multiplied; haints inside it are lit.
+- **wardZone** (Inscribe Ward): a ring that gives ward while stood in.
+- **overcharge** (Maker's Mark): +pow and +light for 12s.
+- **stance** (Post-Oak, Bald Knobber): a real toggle. One at a time;
+  letting go is free. Rides the save.
+- **selfHex** (Open the Mark): the hero takes more for 6s.
+- **nextCharmFree** (The Unwritten Verse): `flags._charmFree257`; the next
+  charm-tree cast costs 0 veil.
+
+A cast of these families that would do nothing is refused or refunded in
+full, and says why.
+
+Battle is untouched: every hook stands aside while a battle is live.
+**In normal play, touching a foe opens a battle, so the field's ward,
+defence, thorns and self-hex terms only bite with
+`HV2.TURNBASED_PROTO=false`.** See REPORT.md.
+
+### Packaging
+
+- Build string 257 (`HV_BUILD_162`); cache `hv-final4-257`; new hv.js
+  sha1 `1b85d39f07` filled into index.html (1×) + sw.js (2×).
+- Harness: 58 field checks; 70/70 field traces identical to 256 with the
+  flag off; 35/35 battle traces identical to 256 with it on; zero page or
+  console errors.
