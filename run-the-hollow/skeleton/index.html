@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Salt on the Trail</title>
+  
+  <!-- Toolchain note (foundation step, Dec 29 2026): the Pillowfort export's
+       import map pointed at the jsDelivr CDN for Three.js (and listed Rapier,
+       which the source never imports). Our rebuilt bundle vendors Three.js
+       0.186.1 in, so the import map is removed and the game has no CDN
+       dependency. Nothing else in this file was changed. -->
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #040406;
+      color: #e8dcc8;
+      font-family: 'Spectral', Georgia, serif;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Diegetic atmosphere overlays (zero text during gameplay) */
+    #vignette-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0) 48%, rgba(2,2,4,0.78) 100%);
+      transition: opacity 0.25s ease;
+    }
+
+    #dread-pulse {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      opacity: 0;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0) 35%, rgba(16,4,4,0.88) 100%);
+    }
+
+    #dawn-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 7;
+      opacity: 0;
+      background: radial-gradient(ellipse at center, rgba(255,222,150,0.92) 0%, rgba(220,152,62,0.55) 60%, rgba(0,0,0,0) 100%);
+    }
+
+    /* Subtle top-right mute icon (no text) */
+    #mute-btn {
+      position: fixed;
+      top: max(16px, env(safe-area-inset-top));
+      right: max(16px, env(safe-area-inset-right));
+      z-index: 25;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(232, 214, 180, 0.22);
+      background: rgba(8, 8, 12, 0.45);
+      color: #e8d6b4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      pointer-events: auto;
+      backdrop-filter: blur(4px);
+      transition: border-color 0.2s, background 0.2s, opacity 0.2s;
+      opacity: 0.72;
+    }
+    #mute-btn:hover, #mute-btn:focus-visible {
+      opacity: 1;
+      border-color: rgba(242, 198, 118, 0.65);
+      background: rgba(16, 14, 18, 0.72);
+      outline: none;
+    }
+    #mute-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    /* Minimal atmospheric Title & End Overlays over the live 3D forest */
+    .screen-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+               max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+      text-align: center;
+      background: radial-gradient(ellipse at center, rgba(5, 5, 8, 0.24) 0%, rgba(3, 3, 5, 0.76) 100%);
+      transition: opacity 0.5s ease;
+    }
+
+    .screen-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .screen-overlay.hidden * {
+      pointer-events: none !important;
+    }
+
+    .title-crest {
+      width: 72px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(240, 192, 108, 0.85), transparent);
+      margin-bottom: 18px;
+    }
+
+    .game-title {
+      font-size: clamp(2.1rem, 6.2vw, 4.1rem);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #f2e5cc;
+      text-shadow: 0 4px 28px rgba(0, 0, 0, 0.92), 0 0 42px rgba(235, 168, 72, 0.22);
+      line-height: 1.1;
+      margin-bottom: 12px;
+    }
+
+    .game-subtitle {
+      font-size: clamp(0.95rem, 2.2vw, 1.18rem);
+      font-weight: 400;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(226, 206, 174, 0.76);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+      margin-bottom: 34px;
+      max-width: 640px;
+    }
+
+    .cta-btn {
+      min-width: 164px;
+      min-height: 48px;
+      padding: 12px 34px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: clamp(1rem, 2.3vw, 1.15rem);
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #f5e9d3;
+      background: rgba(14, 12, 10, 0.72);
+      border: 1px solid rgba(235, 185, 102, 0.58);
+      border-radius: 2px;
+      cursor: pointer;
+      pointer-events: auto;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7), inset 0 0 20px rgba(235, 168, 72, 0.10);
+      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cta-btn:hover:not(:disabled), .cta-btn:focus-visible:not(:disabled) {
+      border-color: rgba(250, 212, 134, 0.95);
+      background: rgba(34, 24, 14, 0.86);
+      box-shadow: 0 8px 34px rgba(0, 0, 0, 0.85), 0 0 24px rgba(240, 176, 78, 0.26);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .cta-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .cta-btn:disabled {
+      opacity: 0.48;
+      cursor: wait;
+    }
+
+    .end-reason {
+      font-size: clamp(1.0rem, 2.4vw, 1.25rem);
+      letter-spacing: 0.14em;
+      color: rgba(232, 214, 186, 0.82);
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
+      margin-bottom: 28px;
+      max-width: 440px;
+    }
+
+    /* Subtle non-text touch hint rings only on touch devices, fading after start */
+    #touch-zones-hint {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 24px max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+    @media (pointer: coarse) {
+      #touch-zones-hint {
+        display: flex;
+      }
+    }
+    .touch-ring {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 1px solid rgba(232, 212, 176, 0.28);
+      background: radial-gradient(circle, rgba(232, 212, 176, 0.08) 0%, transparent 70%);
+    }
+
+    /* Salt / Iron ward flash overlay */
+    #ward-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8;
+      opacity: 0;
+      transition: opacity 0.12s ease-out;
+    }
+
+    /* Diegetic Salt & Iron defensive ward HUD */
+    #ward-hud {
+      position: fixed;
+      left: max(16px, env(safe-area-inset-left));
+      bottom: max(18px, env(safe-area-inset-bottom));
+      z-index: 15;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.35s ease;
+    }
+    #ward-hud.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .ward-btn {
+      position: relative;
+      min-width: 78px;
+      min-height: 46px;
+      padding: 6px 12px 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Spectral', Georgia, serif;
+      color: #efe4cf;
+      background: rgba(10, 10, 14, 0.68);
+      border: 1px solid rgba(226, 206, 170, 0.32);
+      border-radius: 3px;
+      cursor: pointer;
+      pointer-events: auto;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+      transition: transform 0.12s ease, border-color 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+    }
+    .ward-btn:hover:not(:disabled), .ward-btn:focus-visible:not(:disabled) {
+      border-color: rgba(246, 214, 152, 0.85);
+      background: rgba(24, 20, 18, 0.84);
+      outline: none;
+    }
+    .ward-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+    .ward-btn.on-cooldown {
+      opacity: 0.48;
+      border-color: rgba(180, 170, 155, 0.2);
+    }
+    .ward-btn.empty {
+      opacity: 0.32;
+      border-color: rgba(140, 130, 120, 0.16);
+      cursor: default;
+    }
+    .ward-btn.iron-btn {
+      border-color: rgba(176, 198, 224, 0.36);
+    }
+    .ward-btn.iron-btn:hover:not(:disabled) {
+      border-color: rgba(206, 228, 255, 0.88);
+    }
+    .ward-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      fill: currentColor;
+    }
+    .ward-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      line-height: 1.05;
+    }
+    .ward-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(242, 228, 202, 0.92);
+    }
+    .ward-count {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #f6e6c4;
+    }
+    .ward-key {
+      position: absolute;
+      top: -7px;
+      right: -6px;
+      width: 18px;
+      height: 18px;
+      border-radius: 2px;
+      background: rgba(18, 16, 14, 0.92);
+      border: 1px solid rgba(226, 202, 162, 0.45);
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #e8d5b2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    @media (pointer: coarse) {
+      .ward-key {
+        display: none;
+      }
+      #ward-hud {
+        bottom: max(22px, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+      }
+    }
+
+    /* Weathered parchment tree-note folk lore overlay */
+    #note-overlay {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      z-index: 14;
+      width: min(460px, 84vw);
+      padding: 12px 18px 14px;
+      pointer-events: none;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(22, 17, 12, 0.86) 0%, rgba(14, 11, 8, 0.82) 100%);
+      border: 1px solid rgba(214, 186, 140, 0.42);
+      border-radius: 2px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.72), inset 0 0 22px rgba(196, 148, 78, 0.08);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.45s ease, transform 0.45s ease, visibility 0.45s ease;
+    }
+    #note-overlay.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+    #note-title {
+      font-size: clamp(0.76rem, 1.8vw, 0.86rem);
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #e4be82;
+      margin-bottom: 5px;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+    }
+    #note-body {
+      font-size: clamp(0.88rem, 2.0vw, 1.0rem);
+      font-style: italic;
+      line-height: 1.42;
+      color: #ece0cb;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.95);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Salt on the Trail 3D Forest"></canvas>
+
+  <div id="vignette-layer"></div>
+  <div id="dread-pulse"></div>
+  <div id="dawn-flash"></div>
+  <div id="ward-flash"></div>
+
+  <!-- Weathered Tree Note Folk Tale Overlay (non-blocking, fades in under lantern light) -->
+  <div id="note-overlay" aria-live="polite">
+    <div id="note-title"></div>
+    <p id="note-body"></p>
+  </div>
+
+  <!-- Diegetic Salt & Iron Defensive Ward Controls -->
+  <div id="ward-hud" aria-label="Defensive Wards">
+    <button id="salt-btn" class="ward-btn" type="button" aria-label="Scatter Salt (Key 1)" title="Scatter Salt (1 / C)">
+      <svg class="ward-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2L9.5 6h5L12 2zm-4 6c-1.8 2.2-3 5.2-3 8.2C5 19.6 8.1 22 12 22s7-2.4 7-5.8c0-3-1.2-6-3-8.2H8zm2 5a1.2 1.2 0 110 2.4 1.2 1.2 0 010-2.4zm4.2 1.4a1.1 1.1 0 110 2.2 1.1 1.1 0 010-2.2zM11.6 17a1 1 0 110 2 1 1 0 010-2z" />
+      </svg>
+      <span class="ward-meta">
+        <span class="ward-label">Salt</span>
+        <span id="salt-count" class="ward-count">3</span>
+      </span>
+      <span class="ward-key">1</span>
+    </button>
+    <button id="iron-btn" class="ward-btn iron-btn" type="button" aria-label="Strike Cold Iron (Key 2)" title="Strike Cold Iron (2 / V / Right-Click)">
+      <svg class="ward-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M16.5 2.5L21.5 7.5L19.4 9.6L17.8 8L9.6 16.2L11 17.6L9.4 19.2L7.4 17.2L3.5 21.1L2.9 20.5L6.8 16.6L4.8 14.6L6.4 13L7.8 14.4L16 6.2L14.4 4.6L16.5 2.5Z" />
+      </svg>
+      <span class="ward-meta">
+        <span class="ward-label">Iron</span>
+        <span id="iron-count" class="ward-count">2</span>
+      </span>
+      <span class="ward-key">2</span>
+    </button>
+  </div>
+
+  <button id="mute-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">
+    <svg id="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />
+    </svg>
+    <svg id="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true" style="display:none;">
+      <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" />
+    </svg>
+  </button>
+
+  <div id="touch-zones-hint" aria-hidden="true">
+    <div class="touch-ring"></div>
+    <div class="touch-ring"></div>
+  </div>
+
+  <!-- Title Overlay (Minimal, live 3D forest behind) -->
+  <div id="title-overlay" class="screen-overlay">
+    <div class="title-crest"></div>
+    <h1 class="game-title">Salt on the Trail</h1>
+    <p class="game-subtitle">Follow the salt. Guard your light. Reach the dawn.</p>
+    <button id="start-btn" class="cta-btn" type="button" data-gate="loading" disabled>Run</button>
+  </div>
+
+  <!-- End / Restart Overlay -->
+  <div id="end-overlay" class="screen-overlay hidden">
+    <div class="title-crest"></div>
+    <h2 id="end-title" class="game-title">Caught</h2>
+    <p id="end-reason" class="end-reason">The shadow overtook you in the dark.</p>
+    <button id="restart-btn" class="cta-btn" type="button">Run Again</button>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>
