@@ -8867,3 +8867,133 @@ No journal code was changed in this build; there is no
   `9fd500c9d7` filled into index.html (1×) + sw.js (2×). Harness:
   35/35 checks, zero page errors, zero console errors
   (`~/workspace/hollow-veil-254-harness/run.js`, log `run-full.log`).
+
+## Build 255 — Hill Book cleanup: findable lore pages, honest empty leaves, the Fiddler booked, one Joint-Snake (Dec 29, 2026)
+
+Lara's play report on live Build 254, four items. One appended patch layer
+at the end of hv.js; kill switches `HV2.LORE_PAGES_255`,
+`HV2.BOOK_LEAVES_255`, `HV2.FIDDLER_BOOK_255`, `HV2.BOOK_DEDUPE_255`
+(all default ON; each off restores Build 254 behaviour for its item).
+Full evidence: the 255 package REPORT.md; harness
+`~/workspace/hollow-veil-255-harness/` (72/72 new checks + the 254
+regression suite re-run 35/35, zero page/console errors).
+
+### Item 1 — the 12 lore pages were unfindable (`HV2.LORE_PAGES_255`)
+
+Root cause: nothing in the world showed where a page was. No render code
+anywhere referenced HV2.FOLKLORE — no marker, no decal, no prompt (the
+only on-screen USE prompt in the game is the exit prompt). The book said
+"Tap USE near a marked place", but no place was marked. The pickup code
+itself was sound (standing on a spot and pressing USE fired all 12 in the
+baseline harness); players simply never had a reason to press USE on an
+unremarkable mid-area tile, and one spot — the Gowrow page at (24,18) in
+gowrow_ravine — is listed on a solid-rock tile.
+
+- Each unfound page now draws a loose page on the ground (a parchment
+  leaf with a folded corner and ink lines) through the landmark sprite
+  pass — the game's own mark/decal language, no quest sparkle. Within 3
+  tiles it carries a small plate: "A loose page — tap USE".
+- Pickup is anchored: a page's effective spot is the nearest walkable
+  tile to its listed spot (Manhattan ring search). Eleven pages anchor
+  on their listed tile; the Gowrow page anchors at (26,18), the walkable
+  tile two steps east of the rock. The marker, the prompt and the pickup
+  all use the anchor, and the original spot check still runs behind it.
+- The Lore leaf's lead line now says to look for a loose page.
+- Verified individually for all 12: marker sprite present while unfound
+  and gone once found; the real `Game.interact()` USE path at each
+  anchor increments the count (0 → 12 of 12); flag off removes the
+  markers and restores the 254 pickup exactly.
+
+### Item 2 — ridiculous placeholders (`HV2.BOOK_LEAVES_255`, rendering only)
+
+Root cause: the grid's unwritten-entry rendering was three different
+accidents — Items fell back to an ink silhouette whose default shape is
+a person (head-and-shoulders bust, hence people among the items), while
+Haints/Critters/Places showed the entry's real art under a faded blur
+(the spoiler smudge), all of them named "—".
+
+- One treatment everywhere now, applied as a post-render pass on
+  HillBook.html: an empty dark leaf card (`.cb-empty255`), labelled
+  "Not yet seen" — "Not yet found" in Items. No silhouette, no real art,
+  no "—". Applies to the index grid and the single-page view.
+- Known entries with real art render byte-for-byte as before. A known
+  entry with NO art key (33 items, e.g. Ash Pole) previously showed the
+  person silhouette even when found; it now gets the same empty leaf
+  under its real name.
+- Unpressed stamps showed their real art faded grey; they now show the
+  plain stamp face (·) and keep their hint text.
+- Grid templates and plate geometry are untouched; the empty leaf is a
+  fixed-aspect card inside the same plate box.
+
+### Item 3 — the Fiddler not booked as seen (`HV2.FIDDLER_BOOK_255`)
+
+The book entry is `crossroads_fiddler`, "The Fork Fiddler" (Haints) —
+not Josie Fiddler (a companion, People leaf) and not a separate Dark Hat
+entry: the Man in the Dark Hat at the crossroads IS this fiddler (NPC id
+"fiddler", dialog "fiddler"). The book reads
+`state.bestiary.crossroads_fiddler.seen`, but nothing in the encounter
+ever set it on a meeting: he is an NPC, not a combat entity, and the
+only bookings were duel WINS (the old path's "defeat", the 252 path's
+held "seen" on the answer-duel thunder win, plus the load heal keyed to
+`showdown_won` / crossroads_letter done). Meet him, talk to him, even
+duel and lose — the book still said unseen.
+
+- `Game.openDialog("fiddler")` now sets `flags.met_fiddler` and books
+  him as seen (seen, not defeated — no kill count, no toast spam:
+  silent).
+- A heal on book open (`HillBook.ensure`) and on save load
+  (`healBookReach` chain) backfills the seen row from any proof an older
+  save already carries: `showdown_won`, `jam_unlocked`, `second_duel`,
+  `second_string`, a `killCount.crossroads_fiddler`, or the
+  crossroads_letter quest done. Lara's current save corrects itself the
+  first time the book opens — no restart.
+- Verified: fresh save unseen; dialog opens → seen, name + real art on
+  the card; each old-flag-only save backfills on book open; flag off =
+  no backfill.
+
+### Item 4 — duplicates and the full section sweep (`HV2.BOOK_DEDUPE_255`)
+
+The audit (every entry: id, name, art, category — full inventory in the
+255 REPORT.md) found NO literal duplicate id, name or art inside any
+section. The "two joint snakes" is real but it is not a data double:
+
+- `joint_bit` ("Snake Joint") is the Joint-Snake's own split-off
+  segment. `bookReach` shows it is reachable ONLY as a split from
+  `joint_snake` (`maybeEnemySplit`); it spawns in no area. The book was
+  listing one creature twice, under two names, with two snake pictures.
+- The book now lists the Joint-Snake once: `HillBook.haints()` filters
+  `joint_bit` out, the Accounts leaf renders against the filtered
+  bestiary while it paints (header and counts say 40, matching), and a
+  `joint_bit` sighting/kill mirrors onto `joint_snake`
+  (`Journal.unlockBeast` wrap + ensure-time mirror). The enemy in play
+  is untouched; saves keep their `joint_bit` row harmlessly and the
+  book never resurrects the second entry, because the list is derived
+  fresh on every render.
+- Category check: the animal cards under the Haints tab (Yard Dog,
+  Booger Dog, Cottonmouth, the snakes…) are NOT tab mixing — Haints is
+  the bestiary, and those are combat foes; the Critters tab is the
+  separate ambient-wildlife list (23, no overlap in ids or art). It is
+  leaf pagination in Lara's screenshots, not misfiled entries. No
+  change.
+- Placeholder/random art on real entries: none in Haints, Critters or
+  Places (every entry's art key resolves). Items: 33 entries have no
+  art key at all — listed in the REPORT — handled under Item 2.
+- People leaf: companions render with their portraits/standing by
+  design (no unwritten state); Roads and Lore leaves carry no entry
+  images. Stamps: 12, no doubles; see Item 2 for their art treatment.
+
+### Regression spot-checks (253/254 paths)
+
+- The full 254 harness re-run on this tree: 35/35 — Veil-shot battle
+  command (button, −10 stamina, exact damage, winded refusal, kill
+  booked), Veil-shot field opener (damage carries in, lethal throw
+  opens no battle), plain attack/contact unchanged, D1 wedge guard
+  clears the latch and opens the real battle, both 254 flags off
+  restore 253, Journal Roads tap-to-track, save/load round-trip, a full
+  battle fought to a win. Zero page errors, zero console errors.
+
+- Build string 255 (`HV_BUILD_162`); cache `hv-final4-255`; new hv.js
+  sha1 `67e47c2473` filled into index.html (1×) + sw.js (2×). Harness:
+  72/72 new checks + 35/35 regression, zero page errors, zero console
+  errors (`~/workspace/hollow-veil-255-harness/run.js` + `run-full.log`,
+  `run-regression.js` + `run-regression.log`).
