@@ -8727,3 +8727,143 @@ Headless Raider despawn-on-linger.
 
 - Build string 253; cache `hv-final4-253`; new hv.js sha1
   `76e98b6be1` filled into index.html (1×) + sw.js (2×).
+
+## Build 254 — the Veil-shot comes home: a battle command and a field opener; the Journal's roads verified (Dec 29, 2026)
+
+Source: Lara's report (via Nick, Dec 29, 2026) that the ranged attack
+"wasn't working," and Nick's decisions the same evening: BOTH homes for
+the Veil-shot (battle command + field opener), plain hits must still open
+battles exactly as before, and a check of the Journal's mission list —
+all "at your own pace." Diagnosis, confirmed in the 253 source before
+any fix: the Veil-shot was never removed. `Game.chargedShot` and its
+teaching (hint strip, guide text, toasts) are intact — but since the
+turn-based conversion (Dec 25–26, 2026) it only fires in field "play"
+mode, and the battle layer's `HV2.resolveStrike` wrap converts a field
+throw into a battle BEFORE the strike lands: the throw paid its 10
+stamina, floatered a "0", and the foe opened the battle whole. In a game
+where every real fight is a battle, the move was orphaned — for a
+player, the same thing as removed. Every fix below is flag-gated
+(`HV2.<NAME>_254`, default on); flag off restores build 253 behaviour
+for that item. All verification was done in the headless harness on this
+tree (build string 254); phone feel is Nick's and Lara's verdict, as
+always.
+
+### Item 1 — the Veil-shot as a battle command (`HV2.VEILSHOT_BATTLE_254`)
+
+In-place edits inside the turn-based layer (the build-253 precedent for
+this layer), plus a teaching line:
+
+- The battle panel gains a sixth button, **Veil-shot** ("Hurl a shot at
+  the marked foe · costs 10 Stam"), beside Attack/Defend/Skill/Poultice/
+  Run. `onAction` routes it to a new `doVeilShot`, modelled line-for-line
+  on `doAttack`: it strikes the currently marked foe (`B.target` — the
+  same mark the companion's shot uses) through `HV2.resolveStrike` with
+  the battle Attack's own context, including the howl-status adjustment.
+  It is therefore recognisably the same move as the field throw: one
+  hero strike, the game's own damage formula, crits and all. Log line in
+  plain words: "You hurl a Veil-shot at the Yard Dog — 14." (crit: "A
+  telling throw! …"). Kills book through the battle's own `foeDied`
+  path; boss phase checks run as for any hit.
+- **Cost: 10 stamina — the field throw's exact cost**, charged from the
+  same well the battle HUD already displays ("Veil · Stam"). Why this
+  limiter: battles already track the hero's stamina and already charge
+  it for skills, so the field price carries over with no new economy;
+  and battle stamina does not refill mid-fight (it returns in the
+  field), so the cost is self-limiting — a fresh well (64 at level 1)
+  buys a handful of throws alongside skill use, never an endless rain.
+  Under 10 stamina the throw is refused with the field's own words —
+  "Too winded to throw — a Veil-shot takes 10 stamina." — and, like a
+  refused skill cast, the turn is NOT spent.
+- Teaching: the button carries its own explanation, and the first battle
+  of a save logs once (flag `flags.hv254_veil_hint`): "Your Veil-shot is
+  on the menu in a fight, too — a thrown shot at the marked foe, for 10
+  stamina."
+
+Verified: button present on the menu; a throw at 64 stamina left the
+hero at 54 (exactly −10); the foe's battle HP fell by exactly the logged
+damage (42 → 28 on a logged 14); the winded refusal left HP, the action
+count and the turn untouched; a Veil-shot kill at 1 HP ended the foe and
+the battle with the kill booked (killCount 1). Flag off: the button is
+not rendered and the menu is build 253's.
+
+### Item 2 — the Veil-shot as a field opener (`HV2.VEILSHOT_OPENER_254`)
+
+Appended patch layer at the end of hv.js. Two wraps:
+
+- `Game.chargedShot` is wrapped to mark its duration
+  (`HV2._veilThrow254`), so the opener can tell a thrown strike from any
+  other field strike.
+- The outermost `HV2.resolveStrike` wrap: when a marked throw strikes a
+  battle-eligible foe in play mode, the battle layer's own resolving
+  gate holds its conversion off for this one strike, so the throw lands
+  for real under the game's own strike rules. Then:
+  - **Foe dies** → nothing more. `chargedShot`'s own `onKill` books the
+    kill (loot, XP, kill count, bestiary) exactly as a field kill, and
+    NO battle opens.
+  - **Foe lives** → the battle is opened on the wounded foe through the
+    game's own harm hook (`Game._harmHero`, whose battle wrap converts
+    without dealing harm). Packmates join per the existing gather rules,
+    unhurt. Because `applySturdy` scales from the foe's CURRENT HP, the
+    throw's share of damage carries into the battle exactly: a 28 HP
+    Yard Dog thrown for 14 entered its battle with a battle-original HP
+    of 14 (harness-measured, `_tbOrig.hp`).
+  - **No target / no foe in reach** → untouched: the current silent
+    behaviour (build 188) is preserved.
+- Plain contact and plain melee are NOT touched: they convert through
+  `Game.attack` / `Game._harmHero` as they always have. Nick asked
+  explicitly; the harness regression proves a plain attack still opens
+  its battle with the foe at full health (`_tbOrig.hp` = full raw HP).
+  The opener is a head start, never a requirement.
+
+Verified: throw at 250px (beyond melee conversion range) dealt 14,
+opened the battle on that foe with the damage already in; lethal throw
+(foe at 1 HP) killed outright — no battle, kill booked, stamina paid;
+flag off restored build 253 exactly (battle opened, foe whole).
+
+### Item 3 — the Journal's roads: ALREADY WORKING (verified, no change)
+
+Nick remembered a list of accepted missions you could switch between at
+will, and asked whether it was removed. It was not removed — it moved.
+Since the build-183 fold, the pause menu's separate Journal button is
+retired and the one book (pause → **Hill Book**) carries the Journal's
+leaves; the mission list is its **Roads** leaf, rendered by the
+Journal's own `roadsHtml`. Harness proof on this tree, end to end:
+
+- With a main quest and two side quests active, the Roads leaf listed
+  all three, each card showing the quest's name and its CURRENT step
+  text (e.g. Haint-Blue: "Ila says a haint-blue shawl — …").
+- Untouched side cards read "Tap to follow"; tapping one set
+  `state.trackedQuest` to it, the repainted card gained the gold
+  **Following** marker, and the game's hint (`HV2.nextHint`) became that
+  quest's tracked hint verbatim ("Haint-Blue: Find the haint-blue dye
+  box at Granny Ila's cabin. Head north from Yarrow Crossing: Post Oak
+  Ridge > Ila's Cabin."). Tapping the other side road switched tracking
+  to it. The book closed back to play.
+- One by-design note: the MAIN story road cannot be tracked — it is the
+  default the directions follow whenever nothing else is followed
+  (`HV2.setTrackedQuest` returns null for main quests, and the Roads
+  leaf shows the main card as the followed one in that state). Side
+  roads are the switchable ones, as Nick remembered.
+- Save/load round-trip preserved the active quest set and the tracked
+  quest.
+
+No journal code was changed in this build; there is no
+`HV2.<NAME>_254` journal flag because there was nothing to restore.
+
+### Regression spot-checks (253 paths)
+
+- A full battle fought to a win on mixed Attack/Veil-shot actions,
+  kill booked, hero standing. *(see harness log)*
+- D1 wedge guard: with the latch synthetically forced (`TurnBattle.
+  active` true in open play), `Game.attack()` beside a foe cleared the
+  latch and opened the real battle (guard intact, build 254 wraps
+  delegate around it).
+- Peck paths: untouched by this build (no 254 code on the dialog-spawn,
+  home-ground or entry-ambush paths); the guard/entry behaviour rides on
+  the same conversion hooks exercised above.
+- Zero page errors across the whole harness run.
+
+- Build string 254; cache `hv-final4-254`; new hv.js sha1
+  `9fd500c9d7` filled into index.html (1×) + sw.js (2×). Harness:
+  35/35 checks, zero page errors, zero console errors
+  (`~/workspace/hollow-veil-254-harness/run.js`, log `run-full.log`).
