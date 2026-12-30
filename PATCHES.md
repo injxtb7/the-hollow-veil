@@ -8997,3 +8997,136 @@ section. The "two joint snakes" is real but it is not a data double:
   72/72 new checks + 35/35 regression, zero page errors, zero console
   errors (`~/workspace/hollow-veil-255-harness/run.js` + `run-full.log`,
   `run-regression.js` + `run-regression.log`).
+
+## Build 256 — Battle skills that did nothing, fast travel that wouldn't say why, and the banjo duel (Dec 29, 2026)
+
+Lara's first three reports in her reports space, one build. Kill switches
+(all default ON; each off restores Build 255 behaviour for its item):
+`HV2.BATTLE_SKILLS_256` (item 1), `HV2.FAST_TRAVEL_REASONS_256`
+(item 2), `HV2.DUEL_SPEED_256`, `HV2.DUEL_COLORS_256`,
+`HV2.DUEL_LEAVE_256`, `HV2.DUEL_PROMPT_FAIL_256` (item 3). Full
+evidence: the 256 package REPORT.md; harness
+`~/workspace/hollow-veil-256-harness/`.
+
+### Item 1 — battle skills announced "done" that did nothing (`HV2.BATTLE_SKILLS_256`)
+
+Lara: "Some of the skills aren't working as described, I'll use one in
+a battle and nothing happens, especially the ones that are supposed
+to be used against groups like wide sweep and split the rail. It will
+say skill done, but nothing happens."
+
+Root causes, all in the old resolution path: the battle menu's
+`doSkill` delegated to the FIELD caster (`G.cast`), and —
+
+1. **World distance.** The field caster strikes by pixel distance from
+   the hero (melee/sweep 70–78px, cone 90px). A battle pack stands
+   where it gathered — packmates up to 520px away are never
+   repositioned — so Wide Sweep, Powder Burn, Scatter, Hymn of the
+   Fork, True Verse and Open the Mark only ever clipped the nearest
+   foe. Reproduced on 255: Wide Sweep vs a pack at 60/200/300px dealt
+   [16, 0, 0].
+2. **Unhandled effect families.** `aria`, `hex`, `trap`, `zone`,
+   `wardZone`, `tauntPull`, `overcharge`, `stance`, `selfHex` and
+   `nextCharmFree` have no handler anywhere in the field caster, so
+   Trap Line, Shape-Note, Name-Taking, Call the Meeting, Draw the
+   Thin Place, Inscribe Ward, Maker's Mark and both stances were
+   inert by construction — the stances didn't even spend the turn or
+   log a line.
+3. **Dropped riders.** Split the Rail's knockdown, Killing Stroke's
+   threshold bonus, Double Tap's second shot, Guard Break's stagger,
+   Talk the Fire Out's heal, Shot and Patch's cleanse, Nightshade's
+   sleep chance, Last Round's crit/free-load and Open the Mark's
+   self-hex were all silently ignored by the field caster.
+4. **The "done" lie.** `cast()` pays the cost and starts the cooldown
+   BEFORE effects run, so `doSkill`'s "paid" test passed even when
+   the effect no-oped: turn spent, cost charged, log said "done."
+5. **No battle translation.** Statuses that landed (root, slow,
+   chill) never gated a foe's battle action — `enemyAct` only reads
+   the `_tb*` flags that ally/boss code sets — so Binding Vine/Word
+   and Bind Spirit "held" nothing in a battle.
+
+Fix: `doSkill256`, a battle-native resolver inside the battle module.
+Single strikes hit the marked foe; sweeps/cones/spreads/novas hit
+every living foe in the pack; riders land as their descriptions say
+(control riders use the battle's own `_tbRoot`/`_tbStagger`/`_tbSlow`
+flags, and `enemyAct` now also honours carried root/sleep/slow/chill/
+stagger statuses); buffs (Shape-Note, Maker's Mark, stances, Draw
+the Thin Place) are tracked against battle actions and strengthen
+battle strikes and plain Attacks. Hard rule: a skill that changes
+nothing observable refunds its cost and cooldown and does NOT spend
+the turn; refusals (cooling, can't pay, no living foe) spend nothing
+and say why in plain words. Costs charge exactly once. The field
+caster is untouched — field behaviour of these skills is unchanged
+(the unhandled families are inert in the field too; that is
+pre-existing and flagged in REPORT.md, out of scope here). Aimed
+Shot now hits its described single target (the marked foe) instead
+of everything within 300px.
+
+### Item 2 — fast travel refusals were silent (`HV2.FAST_TRAVEL_REASONS_256`)
+
+Lara: "Sometimes I'm able to fast travel but sometimes I'm not.
+Currently in the flowering glade where the Snawfus is at, and I
+can't fast travel to the crossroads."
+
+Diagnosis: the gates are the game's design, not a bug — the roads
+only run between the seven campfires (`FAST_TRAVEL_CAMPS`; the
+Crossroads is not one), and the Flowering Glade is on the fast-travel
+layer's own no-road-out list (`TRAVEL_BLOCK_FROM`). But the County
+Map's place card simply hid the "Take the road" button and left its
+status line empty, so every refusal was silent and read as
+intermittent breakage. No gate changes: `HV2.fastTravelBlock256`
+mirrors `canFastTravel` check by check and returns the plain-words
+reason for the first gate that refuses (not a camp, not yet walked,
+no road out of here, a shut way, something too close, the hard
+road's rested-fire rule), and the map card — edited in place — now
+prints that reason in its status line whenever the road is refused.
+Harness sweep: all 33 origins × 10 destinations — every allowed pair
+travels, every refused pair carries a reason.
+
+### Item 3 — the banjo duel: speed, colours, no way out, slow fail
+
+Lara: "The speed is way too fast and can you color code the letters
+to match the notes on the scale. Also it wouldn't let me back out or
+have the fork take me for a while like it usually does when I fail."
+
+- **Speed (`HV2.DUEL_SPEED_256`).** Note crossing time came from
+  `diff252`: `max(.95, 1.8 − .2·tier − .06·heat)` seconds. The whole
+  curve shifts down in speed (up in time) with the same ramp shape:
+  `max(1.5, 2.6 − .2·tier − .06·heat)`. Lesson tier (Tamsen's annie):
+  1.8s → 2.6s fresh, 1.44s → 2.24s hot. Top tier floor: .95s → 1.5s.
+- **Colours (`HV2.DUEL_COLORS_256`).** Each of the five strings now
+  owns a colour — D #FF6B35, G #FFC53D, B #51CF66, d #4DABF7,
+  g #DA77F2 — worn consistently by the falling notes, the lane
+  letters on the scale, the strike rings and the pad letters, in the
+  highway and the staff view alike. Letters stay; colour is an
+  addition. The stranger's note keeps its haint-blue.
+- **Backing out (`HV2.DUEL_LEAVE_256`).** There was no exit control
+  at all: the duel bar ignores pointer input, the duel replaces the
+  touch controls (MENU included), and the keyboard handler only knew
+  the string keys. A started duel could only end in a win or in the
+  song playing out. Now a visible "✕ Leave the duel" button sits on
+  the duel bar (Escape works too): leaving books nothing — no
+  result, no journal, no night spent — and the duel can be taken up
+  again from the top.
+- **Prompt fail (`HV2.DUEL_PROMPT_FAIL_256`).** Build 252 moved all
+  booking to the end of the whole song sequence ("nothing ends the
+  duel mid-song"), so a failing player in the Fiddler's six-tune
+  ladder had to sit through up to 24 phrases before the fork took
+  her. The old bar now applies at the phrase line: a phrase with
+  under half its notes answered is a lost phrase, three lost phrases
+  end the night on the spot (the usual lose() — morning, wake, the
+  "keeps you" toast), and two stranger echoes lose at once again.
+  `finishDuel252` still books any duel that reaches the end.
+
+### Packaging
+
+- Build string 256 (`HV_BUILD_162`); cache `hv-final4-256`; new hv.js
+  sha1 `c3ab6d3fda` filled into index.html (1×) + sw.js (2×).
+  Harness: 123 checks in the 256 harness (118 pass; the four
+  first-pass failures were harness calibration errors, corrected
+  and re-verified green; one zero-console-error check recorded
+  host-memory resource-load failures with zero JS page errors) +
+  the 255 harness re-run 71/72 (the one failure is its own
+  build-string assertion, now correctly reading 256) + the 254
+  regression re-run 35/35, zero page errors
+  (`~/workspace/hollow-veil-256-harness/`).
