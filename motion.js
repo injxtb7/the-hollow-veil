@@ -253,6 +253,8 @@
       var en = opts.en;
       if (!en || !en._mv || !ctx) return prev.apply(this, args);
       var t = opts.t || 0, amp = lowFx() ? 0.5 : 1;
+      /* Build 259: a foe breathing by its own frames stands still under them */
+      if (!en.flying && !en._mv.moving && HV.idleLive259 && HV.idleLive259(en)) return prev.apply(this, args);
       ctx.save();
       ctx.translate(x, y);
       if (en.flying) {
@@ -271,6 +273,7 @@
     if (wrap(HV, 'hv124KidDraw', function (prev, args) {
       var ctx = args[0], kid = args[1], x = args[2], y = args[3];
       if (!kid || !kid._mv || !ctx) return prev.apply(this, args);
+      if (!kid._mvMoving && HV.idleLive259 && HV.idleLive259('spr122_npc_kid_' + String(kid.name).toLowerCase())) return prev.apply(this, args);
       ctx.save();
       ctx.translate(x, y + 13);
       if (kid._mvMoving) ctx.rotate(Math.sin(kid._mv.gait * Math.PI * 2) * 0.05);

@@ -9209,3 +9209,31 @@ Four bug fixes on top of Build 257, one switch: `HV2.WARD_MARK_258`
 
 - Build string 258 (`HV_BUILD_162`); cache `hv-final4-258`; new hv.js
   sha1 `54af6bdd6e` filled into index.html (1×) + sw.js (2×).
+
+## Build 259 — the breathing goes in (Dec 31, 2026)
+
+Presentation only. Kill switch: `HV2.IDLE_259` (default on; false is Build
+258: the same stills, the same behaviour, no idle file fetched).
+
+- **What plays.** 79 idle sets (branch `claude-idle-frames`), 50 frames, 2.5 s,
+  straight through and looping, for the base standing pose of 35 creatures,
+  27 townsfolk, 14 side views and the hero's three coats. Down poses and every
+  special pose (Porch Haint, Snawfus, Last Harthall, Josie's fiddle, all
+  walking and attack pictures) win as before.
+- **Files.** `art/idle259/<sprite>.webp`, one sheet a set, 14.9 MB in all.
+  NOT in sw.js: each is fetched when its sprite comes within about 300 px of
+  the view, kept by the worker once seen, and let go from memory after 90 s
+  unused. Do not add them to ASSETS or ART, or to `HV122_SPRITES`.
+- **Until a sheet is in, or if it never comes,** the still is drawn.
+- **The Howler** breathes in the battle panel only.
+- **Six folk without a side set** keep their breathing front picture when the
+  hero comes near.
+- **motion.js** changed (one line each for foes and kids): a sprite breathing
+  by its own frames is no longer also stretched by the patch's idle breath.
+  The painter's own 1.2% stretch is off for the same sprites.
+
+### Packaging
+
+- Build string 259 (`HV_BUILD_162`); cache `hv-final4-259`; new hv.js
+  sha1 `d27f6dedee` filled into index.html (1×) + sw.js (2×); new motion.js
+  sha1 `8d253e1c59` in index.html (1×) + sw.js (1×).
