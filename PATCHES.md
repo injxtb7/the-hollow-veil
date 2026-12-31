@@ -9225,7 +9225,12 @@ Presentation only. Kill switch: `HV2.IDLE_259` (default on; false is Build
   the view, kept by the worker once seen, and let go from memory after 90 s
   unused. Do not add them to ASSETS or ART, or to `HV122_SPRITES`.
 - **Until a sheet is in, or if it never comes,** the still is drawn.
-- **The Howler** breathes in the battle panel only.
+- **The Howler** breathes in the battle panel only. On the field his still has
+  its eyes set down in the sockets (a small box laid over the still when it is
+  drawn; the art file is unchanged).
+- **The hero and ally portraits** in the battle panel are canvases while they
+  breathe. `data-r` and `TurnBattle.els.heroImg` / `allyImg` point at whichever
+  element is on screen.
 - **Six folk without a side set** keep their breathing front picture when the
   hero comes near.
 - **motion.js** changed (one line each for foes and kids): a sprite breathing
@@ -9235,5 +9240,5 @@ Presentation only. Kill switch: `HV2.IDLE_259` (default on; false is Build
 ### Packaging
 
 - Build string 259 (`HV_BUILD_162`); cache `hv-final4-259`; new hv.js
-  sha1 `d27f6dedee` filled into index.html (1×) + sw.js (2×); new motion.js
+  sha1 `f43156a9df` filled into index.html (1×) + sw.js (2×); new motion.js
   sha1 `8d253e1c59` in index.html (1×) + sw.js (1×).

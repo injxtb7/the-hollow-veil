@@ -101,7 +101,7 @@ Idle sets with no matching sprite: none. All 79 line up with the game's art.
 | Place | Treatment |
 |---|---|
 | Battle panel | breathes |
-| Field sprite | still, as today |
+| Field sprite | still; eyes now set down in the sockets |
 | Falling and fallen on the field, fallen in battle | still (down pose) |
 | Boss card "THE OZARK HOWLER" before the fight | still: a separate painting, not his sprite. Flagged |
 | Loading/title splash, Hill Book pictures, talk portrait, icon | still: separate paintings |
@@ -137,5 +137,32 @@ Idle sets with no matching sprite: none. All 79 line up with the game's art.
 ## Seen, not changed
 
 - Breathing pictures have the art's holes filled, so a figure looks more solid standing than walking or fallen, and the change shows once when a set arrives.
-- The Howler's field still has the eyes sitting above the sockets; his battle set has them seated.
 - In battle the hero's portrait is cut off at the shins (same in 258).
+
+# Follow-up fix: the hero's battle portrait, and the Howler's field eyes
+
+## The hero's battle portrait
+
+- Cause: when the breathing canvas replaced the still in the panel, the panel's own name for the hero (`data-r='heroImg'`, `TurnBattle.els.heroImg`) stayed on the still that had been taken out. Anything looking the hero up that way found a picture that never changed. On screen the plain coat was already moving in 867a312.
+- Fix: the name moves to the canvas with the swap, and back when the still returns. The same helper serves the ally portrait, so that name follows too.
+- The portrait asks the idle path for its frame every time it is painted, from the set of the coat being worn.
+
+| Coat | Set in the panel | Set on the field | Flag on | Flag off |
+|---|---|---|---|---|
+| Plain (wool coat) | hero_lara_t1_idle | same | breathes, 10 different set frames sampled | still, identical to 258 |
+| Better (linsey shawl) | hero_lara_B_idle | same | breathes, 11 sampled | still, identical to 258 |
+| Legendary (haint-blue shawl) | hero_lara_t3_idle | same | breathes, 10 sampled | still, identical to 258 |
+
+- Looked up by the panel's own name each time. Fewer than the set's 31 different frames show because the test machine runs slowly.
+- Cost of one repaint here: hero 0.16 ms, foe figure 0.22 ms.
+
+## The Howler's eyes on the field
+
+- His red glow now sits in the sockets wherever the game draws his field sprite. Only a 74 by 41 pixel box round the eyes changes; it is the same as in his battle set. Behind `HV2.IDLE_259`; off shows the old still.
+- It rides inside hv.js (about 6 KB), so there is no new file.
+- The small spare portrait and the drawn title backdrop use the same sprite, so they get the eyes too. In battle, the old still can show for a moment if his set has not loaded yet.
+
+## Rerun
+
+- Flag off: 79 of 79 sprites identical to 258. Battle outcomes 35 of 35 and field outcomes 70 of 70 identical to 258. No page errors.
+- Files changed: hv.js, index.html, sw.js, PATCHES.md, REPORT.md.
